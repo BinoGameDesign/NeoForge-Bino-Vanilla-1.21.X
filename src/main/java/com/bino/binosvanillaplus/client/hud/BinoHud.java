@@ -254,8 +254,7 @@ public final class BinoHud {
         hands(g, mc, p);
         alpha = aXp;
         if (alpha > 0.01f) {
-            String bars = String.valueOf(p.experienceLevel);
-            text(g, mc, bars, -BARS_RIGHT - mc.font.width(bars) * BARS_SCALE, -SLOT_BOTTOM - 7 * BARS_SCALE, BARS_SCALE, 0x20FF27);
+            barsNumber(g, mc, p);
         }
         alpha = 1f;
         if (ClientTemperature.has()) temperature(g, mc);   // sempre, ate no criativo
@@ -280,19 +279,127 @@ public final class BinoHud {
         return (a << 24) | (argb & 0xFFFFFF);
     }
 
-    // ---------------------------------------------------------------- experiencia
-    private static int lastLevel = -1;
-    private static long levelUpAt = -100000;
+    // ---------------------------------------------------------------- experiencia (animacoes de 30/11, ideias do Bino)
+    //  - bolhas dentro da parte cheia: de vez em quando uma se mexe; ao ganhar XP todas chacoalham;
+    //  - ponta viva (xp_tip.png, desenho do Bino, 13 quadros): ao ganhar XP a estrela cresce ate o quadro 7, fica
+    //    enquanto continua ganhando, e depois termina (8 a 13); faiscas saem da ponta;
+    //  - completou uma barra: uma onda clara atravessa a barra cheia e depois ela "derrete" ate o novo valor;
+    //  - numero de barras: o antigo desce (animacao do Bino ao contrario) e o novo sobe (branco -> amarelo -> verde).
+    private static final ResourceLocation XP_TIP = tex("xp_tip");
+    private static final int XP_GREEN = 0xFF79FF26;
+    private static int lastLevel = -1, shownLevel = -1;
+    private static float lastProgress = -1;
+    private static long levelUpAt = -100000, gainAt = -100000, gainStart = -100000, numberAt = -100000;
+    private static final java.util.List<float[]> SPARKS = new java.util.ArrayList<>();   // x, y, vx, vy, nascimento
+    private static final java.util.Random RND = new java.util.Random();
 
     private static void xpBar(GuiGraphics g, Player p, float x0, int w, int h, float s) {
-        if (lastLevel >= 0 && p.experienceLevel > lastLevel) levelUpAt = net.minecraft.Util.getMillis();
-        lastLevel = p.experienceLevel;
-        float y0 = h - XP_TOP * s, y1 = y0 + XP_H * s;
+        long now = net.minecraft.Util.getMillis();
+        float prog = Mth.clamp(p.experienceProgress, 0f, 1f);
+        if (lastLevel >= 0 && p.experienceLevel > lastLevel) { levelUpAt = now; numberAt = now; }
+        else if (lastLevel >= 0 && p.experienceLevel < lastLevel) shownLevel = p.experienceLevel;   // gastou barras: sem animacao
+        if (lastProgress >= 0 && (prog > lastProgress + 1e-4f || p.experienceLevel > lastLevel)) {
+            if (now - gainAt > 600) gainStart = now;
+            gainAt = now;
+            float fx = x0 + (w - x0) * prog;
+            for (int i = 0; i < 5; i++)
+                SPARKS.add(new float[]{fx, h - (XP_TOP - XP_H / 2f) * s, (RND.nextFloat() - 0.3f) * 40f * s, -(20f + RND.nextFloat() * 40f) * s, now});
+        }
+        lastLevel = p.experienceLevel; lastProgress = prog;
+        if (shownLevel < 0) shownLevel = p.experienceLevel;
+
+        float y0 = h - XP_TOP * s, y1 = y0 + XP_H * s, bh = y1 - y0;
         fillF(g, x0, y0, w, y1, fade(0x55FFFFFF));
-        float fill = x0 + (w - x0) * Mth.clamp(p.experienceProgress, 0f, 1f);
-        fillF(g, x0, y0, fill, y1, fade(0xFF79FF26));
-        long t = net.minecraft.Util.getMillis() - levelUpAt;   // subiu uma barra: a barra inteira brilha e apaga
-        if (t < 600) fillF(g, x0, y0, w, y1, fade(((int) (200 * (1f - t / 600f)) << 24) | 0xFFFFFF));
+        // completou uma barra: cheia com a onda (0,5 s), depois derrete ate o novo valor (0,4 s)
+        long tl = now - levelUpAt;
+        float shown = prog;
+        if (tl < 500) shown = 1f;
+        else if (tl < 900) { float k = (tl - 500) / 400f; k = k * k; shown = Mth.lerp(k, 1f, prog); }
+        float fill = x0 + (w - x0) * shown;
+        fillF(g, x0, y0, fill, y1, fade(XP_GREEN));
+        // bolhas
+        bubbles(g, x0, fill, y0, bh, s, now);
+        // onda clara atravessando a barra
+        if (tl < 500) {
+            float cx = x0 + (w - x0) * (tl / 500f), band = 40 * s;
+            for (int i = 0; i < 8; i++) {
+                float a = 1f - Math.abs(i - 3.5f) / 4f;
+                fillF(g, cx - band / 2 + band * i / 8f, y0, cx - band / 2 + band * (i + 1) / 8f, y1, fade(((int) (200 * a) << 24) | 0xFFFDE0));
+            }
+        }
+        // ponta viva
+        long tg = now - gainStart, since = now - gainAt;
+        int frame = -1;
+        if (since < 2000) {
+            int up = (int) (tg / 60);                       // 0..6 crescendo
+            if (up < 6) frame = up;
+            else if (since < 350) frame = 6;                // segura enquanto continua ganhando
+            else { int down = 7 + (int) ((since - 350) / 60); frame = down <= 12 ? down : -1; }
+        }
+        if (frame >= 0 && shown > 0.002f) {
+            float k = bh / 10f * 1.6f;                      // a estrela passa um pouco da altura da barra
+            tinted(g, XP_TIP, fill - 15.5f * k, (y0 + y1) / 2f - 13.5f * k, 31 * k, 26 * k, frame * 31, 0, 31, 26, 31 * 13, 26, 0xFFFFFFFF);
+        }
+        // faiscas da ponta (ganho de XP)
+        for (java.util.Iterator<float[]> it = SPARKS.iterator(); it.hasNext(); ) {
+            float[] sp = it.next();
+            float t = (now - sp[4]) / 1000f;
+            if (t > 0.5f) { it.remove(); continue; }
+            float x = sp[0] + sp[2] * t, y = sp[1] + sp[3] * t + 60f * s * t * t;
+            int a = (int) (255 * (1f - t / 0.5f));
+            float sz = s * (t < 0.2f ? 1.2f : 0.8f);
+            fillF(g, x, y, x + sz, y + sz, fade((a << 24) | (t < 0.15f ? 0xFFE6C8 : 0xFF9A1E)));
+        }
+    }
+
+    // bolhas: quadradinhos claros dentro da parte cheia (posicoes fixas por indice); de vez em quando uma sobe/desce,
+    // e ao ganhar XP todas chacoalham por 0,6 s
+    private static void bubbles(GuiGraphics g, float x0, float x1, float y0, float bh, float s, long now) {
+        float step = 9f * s, px = Math.max(1f, bh / 5f);
+        float shake = Mth.clamp(1f - (now - gainAt) / 600f, 0f, 1f);
+        int n = (int) ((x1 - x0) / step);
+        for (int i = 0; i < n; i++) {
+            long seed = i * 2654435761L;
+            float bx = x0 + i * step + ((seed >>> 8) % 100) / 100f * step * 0.6f;
+            float row = ((seed >>> 16) % 3);                  // 0, 1 ou 2 (altura dentro da barra)
+            float by = y0 + bh * 0.2f + row * bh * 0.22f;
+            float size = ((seed >>> 4) % 3 == 0) ? px * 1.5f : px;
+            // de vez em quando esta bolha se mexe (cada uma no seu tempo)
+            long period = 3000 + (seed >>> 12) % 5000, ph = (now + (seed >>> 20) % 4000) % period;
+            float dy = ph < 400 ? -Mth.sin(ph / 400f * Mth.PI) * px : 0f;
+            float dx = 0f;
+            if (shake > 0) { dx = Mth.sin(now * 0.08f + i) * px * shake; dy += Mth.cos(now * 0.11f + i * 1.7f) * px * shake; }
+            float x = bx + dx, y = Mth.clamp(by + dy, y0, y0 + bh - size);
+            if (x + size > x1) continue;
+            fillF(g, x, y, x + size, y + size, fade(0x90D8FFB0));
+        }
+    }
+
+    // numero de barras: o antigo desce e o novo sobe (quadros do Bino: sobe 3/8 da altura por quadro, branco ->
+    // amarelo -> verde); fica no lugar no fim
+    private static final int[] NUM_COLORS = {0xFFFFFF, 0xF6FF63, 0xF0FF00, 0xB8FF00, 0x7CFF00, 0x53FF00, 0x53FF00};
+    private static final float[] NUM_OFF = {19f, 16f, 12f, 9f, 6f, 3f, 0f};   // pixels (de 8 de altura) abaixo do lugar
+
+    private static void barsNumber(GuiGraphics g, Minecraft mc, Player p) {
+        long t = net.minecraft.Util.getMillis() - numberAt;
+        int fps = 14, n = NUM_OFF.length;
+        int level = p.experienceLevel;
+        String txt; int f;
+        if (t < (long) n * 1000 / fps) {                  // o antigo descendo (ao contrario)
+            txt = String.valueOf(Math.max(0, shownLevel)); f = n - 1 - (int) (t * fps / 1000);
+        } else if (t < (long) 2 * n * 1000 / fps) {        // o novo subindo
+            txt = String.valueOf(level); f = (int) ((t - (long) n * 1000 / fps) * fps / 1000);
+        } else {
+            shownLevel = level; txt = String.valueOf(level); f = n - 1;
+        }
+        f = Mth.clamp(f, 0, n - 1);
+        float gh = 7 * BARS_SCALE;
+        float dy = NUM_OFF[f] / 8f * gh;
+        float x = -BARS_RIGHT - mc.font.width(txt) * BARS_SCALE, y = -SLOT_BOTTOM - gh + dy;
+        float keep = alpha;
+        if (f <= 1) alpha *= f == 0 ? 0.45f : 0.8f;          // entrando por baixo
+        text(g, mc, txt, x, y, BARS_SCALE, NUM_COLORS[f]);
+        alpha = keep;
     }
 
     private static void fillF(GuiGraphics g, float x0, float y0, float x1, float y1, int c) {
