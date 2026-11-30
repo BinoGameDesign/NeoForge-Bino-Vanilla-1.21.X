@@ -2,7 +2,6 @@ package com.bino.binosvanillaplus.client.hud;
 
 import com.bino.binosvanillaplus.BinosVanillaMod;
 import com.bino.binosvanillaplus.client.stats.ClientStats;
-import com.bino.binosvanillaplus.client.stats.HudDigits;
 import com.bino.binosvanillaplus.client.thirst.ClientTemperature;
 import com.bino.binosvanillaplus.client.thirst.ClientThirst;
 import com.bino.binosvanillaplus.client.ui.RoundRect;
@@ -76,12 +75,14 @@ public final class BinoHud {
             "minecraft:experience_level", "binosvanillaplus:thirst", "binosvanillaplus:temperature");
 
     // ---------------------------------------------------------------- medidas (pixels de interface, escala 1)
-    private static final float BUST_W = 114;                       // o busto vai do canto ate aqui (a barra de XP comeca aqui)
+    // (30/11) vida, estamina, fome e sede mais para a direita (o busto inteiro, com armadura, chega ate ~160)
+    private static final float DX = 48;
+    private static final float BUST_W = 114 + DX;                  // a barra de XP comeca aqui
     private static final float HEAD_X = 62, HEAD_Y = 62, HEAD = 73; // centro e tamanho da cabeca
     private static final float LVL_X = 26.5f, LVL_TOP = 133.5f, LVL_H = 28.5f, LVL_TEXT = 2.6f;
-    private static final float RING_X = 143, RING_Y = 57.5f, RING_R = 23.25f;
-    private static final float STAT_ICON_X = 176, STAT_NUM_X = 193, FOOD_TOP = 76, THIRST_TOP = 55, NUM = 1.25f;
-    private static final float HEART_X = 124, HEART_BOTTOM = 11, HEART_STEP = 19.45f, HEART_TEX = 17f / 29f, ROW_STEP = 16;
+    private static final float RING_X = 143 + DX, RING_Y = 57.5f, RING_R = 23.25f;
+    private static final float STAT_ICON_X = 176 + DX, STAT_NUM_X = 193 + DX, FOOD_TOP = 76, THIRST_TOP = 55, NUM = 1.25f;
+    private static final float HEART_X = 124 + DX, HEART_BOTTOM = 11, HEART_STEP = 19.45f, HEART_TEX = 17f / 29f, ROW_STEP = 16;
     private static final float XP_TOP = 7, XP_H = 6;
     private static final float MAIN_X = 57.5f, MAIN_Y = 59, MAIN_R = 40, MAIN_ITEM = 3f;
     private static final float ARROW_L = 105, ARROW_R = 11, ARROW_H = 8;
@@ -98,6 +99,40 @@ public final class BinoHud {
         float fit = Minecraft.getInstance().getWindow().getGuiScaledHeight() / 450f;
         return fit * HudScale.scale / 1.15f;
     }
+
+    /** x (pixels de interface) onde comeca o que fica a direita do busto: nomes de regiao etc. */
+    public static float leftInset() { return active() ? (RING_X - RING_R) * scale() : 0; }
+
+    // ---------------------------------------------------------------- visor que se esconde (30/11)
+    // Normal: so o busto, o nivel, as maos e a temperatura (como no criativo). Cada informacao aparece quando muda e
+    // fica uns segundos antes de apagar; tambem fica a mostra enquanto: vida nao esta cheia, estamina recarregando,
+    // fome/sede abaixo de 50%, sem ar. Segurando a tecla "Mostrar visor" (Alt esquerdo) aparece tudo, ate no criativo.
+    public static final net.minecraft.client.KeyMapping SHOW = new net.minecraft.client.KeyMapping("key.binosvanillaplus.show_hud",
+            net.neoforged.neoforge.client.settings.KeyConflictContext.IN_GAME, com.mojang.blaze3d.platform.InputConstants.Type.KEYSYM,
+            org.lwjgl.glfw.GLFW.GLFW_KEY_LEFT_ALT, "key.categories.binosvanillaplus");
+    private static final long HOLD_MS = 3000;
+    private static boolean showAll;
+    private static long lastFrame;
+    private static float frameMs;
+
+    @SubscribeEvent
+    public static void registerKeys(net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent e) { e.register(SHOW); }
+
+    private static final class Fade {
+        long last = -100000; float a; long key = Long.MIN_VALUE;
+        float update(boolean cond, long value) {
+            long now = net.minecraft.Util.getMillis();
+            if (key != Long.MIN_VALUE && value != key) last = now;
+            key = value;
+            boolean on = cond || showAll || now - last < HOLD_MS;
+            a = on ? Math.min(1f, a + frameMs / 150f) : Math.max(0f, a - frameMs / 700f);
+            return a;
+        }
+    }
+    private static final Fade F_HEARTS = new Fade(), F_STAMINA = new Fade(), F_FOOD = new Fade(), F_THIRST = new Fade(),
+            F_XP = new Fade(), F_AIR = new Fade();
+    /** transparencia do que esta sendo desenhado agora (0..1) */
+    private static float alpha = 1f;
 
     /** quantos pixels de interface o canto de baixo a direita ocupa (para o minimapa subir) */
     public static int rightHeight() { return active() ? Math.round(RIGHT_H * scale()) : 0; }
@@ -144,6 +179,10 @@ public final class BinoHud {
     private static void render(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.options.hideGui || !active() || !(mc.getCameraEntity() instanceof Player p)) return;
+        long nowF = net.minecraft.Util.getMillis();
+        frameMs = lastFrame == 0 ? 16f : Mth.clamp(nowF - lastFrame, 0, 200);
+        lastFrame = nowF;
+        showAll = SHOW.isDown() && mc.screen == null;
         float pt = dt.getGameTimeDeltaPartialTick(false);
         int w = g.guiWidth(), h = g.guiHeight();
         float s = scale();
@@ -151,37 +190,71 @@ public final class BinoHud {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
 
+        // o que aparece agora (cada um com a sua transicao)
+        LivingEntity mount = p.getVehicle() instanceof LivingEntity v && v.showVehicleHealth() ? v : null;
+        boolean hurt = mount != null ? mount.getHealth() < mount.getMaxHealth() : p.getHealth() < p.getMaxHealth() || p.getAbsorptionAmount() > 0;
+        float hpKey = mount != null ? mount.getHealth() : p.getHealth() * 31f + p.getAbsorptionAmount();
+        float aHearts = F_HEARTS.update(survival && hurt, Float.floatToIntBits(hpKey));
+        float aStamina = F_STAMINA.update(Stamina.shown() && Stamina.fraction() < 0.999f, Math.round(Stamina.fraction() * 400));
+        int food = p.getFoodData().getFoodLevel(), water = ClientThirst.level();
+        float aFood = F_FOOD.update(survival && food < 10, food);
+        float aThirst = F_THIRST.update(survival && water < com.bino.binosvanillaplus.thirst.Thirst.MAX / 2f, water);
+        float aXp = F_XP.update(false, p.experienceLevel * 100000L + Math.round(p.experienceProgress * 10000));
+        float aAir = F_AIR.update(p.isEyeInFluid(FluidTags.WATER) || p.getAirSupply() < p.getMaxAirSupply(), p.getAirSupply());
+        if (!survival && !showAll) { aHearts = 0; aStamina = 0; aFood = 0; aThirst = 0; aAir = 0; }
+
         // barra de experiencia: em toda a base, do busto ate a borda direita
-        if (mc.gameMode.hasExperience()) xpBar(g, p, BUST_W * s, w, h, s);
+        alpha = aXp;
+        if (alpha > 0.01f) xpBar(g, p, BUST_W * s, w, h, s);
 
         // ---- canto esquerdo
         g.pose().pushPose();
         g.pose().translate(0, h, 0);
         g.pose().scale(s, s, 1f);
+        alpha = 1f;
         bust(g, mc, p, pt);
         level(g, mc);
-        if (survival) {
-            int rows = hearts(g, p, mc);
-            g.pose().pushPose();
-            g.pose().translate(0, -(rows - 1) * ROW_STEP, 0);   // mais fileiras de coracoes: o resto sobe junto
-            if (Stamina.shown()) stamina(g);
-            foodAndThirst(g, p);
-            g.pose().popPose();
-        }
+        int rows = hearts(g, p, mc, mount, aHearts, aAir);
+        g.pose().pushPose();
+        g.pose().translate(0, -(rows - 1) * ROW_STEP, 0);   // mais fileiras de coracoes: o resto sobe junto
+        alpha = aStamina;
+        if (alpha > 0.01f) stamina(g);
+        foodAndThirst(g, mc, p, aFood, aThirst);
+        g.pose().popPose();
         g.pose().popPose();
 
         // ---- canto direito
         g.pose().pushPose();
         g.pose().translate(w, h, 0);
         g.pose().scale(s, s, 1f);
+        alpha = 1f;
         hands(g, mc, p);
-        if (mc.gameMode.hasExperience()) {
+        alpha = aXp;
+        if (alpha > 0.01f) {
             String bars = String.valueOf(p.experienceLevel);
-            HudDigits.draw(g, bars, -BARS_RIGHT - HudDigits.width(bars) * BARS_SCALE, -SLOT_BOTTOM - HudDigits.GH * BARS_SCALE, BARS_SCALE, 0x20FF27);
+            text(g, mc, bars, -BARS_RIGHT - mc.font.width(bars) * BARS_SCALE, -SLOT_BOTTOM - 7 * BARS_SCALE, BARS_SCALE, 0x20FF27);
         }
-        if (survival && ClientTemperature.has()) temperature(g);
+        alpha = 1f;
+        if (ClientTemperature.has()) temperature(g, mc);   // sempre, ate no criativo
         g.pose().popPose();
+        alpha = 1f;
         RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    /** texto com a fonte do jogo (com sombra), no tamanho k, na transparencia atual */
+    private static void text(GuiGraphics g, Minecraft mc, String str, float x, float y, float k, int rgb) {
+        int a = Math.round(alpha * 255);
+        if (a < 8) return;
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(k, k, 1f);
+        g.drawString(mc.font, str, 0, 0, (a << 24) | (rgb & 0xFFFFFF), true);
+        g.pose().popPose();
+    }
+
+    private static int fade(int argb) {
+        int a = Math.round(((argb >>> 24) & 255) * alpha);
+        return (a << 24) | (argb & 0xFFFFFF);
     }
 
     // ---------------------------------------------------------------- experiencia
@@ -192,11 +265,11 @@ public final class BinoHud {
         if (lastLevel >= 0 && p.experienceLevel > lastLevel) levelUpAt = net.minecraft.Util.getMillis();
         lastLevel = p.experienceLevel;
         float y0 = h - XP_TOP * s, y1 = y0 + XP_H * s;
-        fillF(g, x0, y0, w, y1, 0x55FFFFFF);
+        fillF(g, x0, y0, w, y1, fade(0x55FFFFFF));
         float fill = x0 + (w - x0) * Mth.clamp(p.experienceProgress, 0f, 1f);
-        fillF(g, x0, y0, fill, y1, 0xFF79FF26);
+        fillF(g, x0, y0, fill, y1, fade(0xFF79FF26));
         long t = net.minecraft.Util.getMillis() - levelUpAt;   // subiu uma barra: a barra inteira brilha e apaga
-        if (t < 600) fillF(g, x0, y0, w, y1, ((int) (200 * (1f - t / 600f)) << 24) | 0xFFFFFF);
+        if (t < 600) fillF(g, x0, y0, w, y1, fade(((int) (200 * (1f - t / 600f)) << 24) | 0xFFFFFF));
     }
 
     private static void fillF(GuiGraphics g, float x0, float y0, float x1, float y1, int c) {
@@ -235,7 +308,7 @@ public final class BinoHud {
             EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
             d.overrideCameraOrientation(new Quaternionf().rotateY((float) Math.PI));
             d.setRenderShadow(false);
-            Draw.entity(d, p, g);
+            Draw.entity(d, p, g, d.getPackedLightCoords(p, pt));
             g.flush();
             RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);   // o resto do visor por cima
             d.setRenderShadow(true);
@@ -252,8 +325,10 @@ public final class BinoHud {
 
     // o desenho em si (separado para o RenderSystem.runAsFancy, como no inventario do jogo)
     private static final class Draw {
-        static void entity(EntityRenderDispatcher d, Player p, GuiGraphics g) {
-            RenderSystem.runAsFancy(() -> d.render(p, 0.0, 0.0, 0.0, 0.0F, 1.0F, g.pose(), g.bufferSource(), 0xF000F0));
+        // luz do lugar onde o personagem esta (escuro na caverna/de noite, claro ao sol): o shader do Iris nao alcanca
+        // o visor, entao o busto pelo menos acompanha a luz do mundo
+        static void entity(EntityRenderDispatcher d, Player p, GuiGraphics g, int light) {
+            RenderSystem.runAsFancy(() -> d.render(p, 0.0, 0.0, 0.0, 0.0F, 1.0F, g.pose(), g.bufferSource(), light));
         }
     }
 
@@ -319,7 +394,7 @@ public final class BinoHud {
         BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
         boolean any = false;
         for (int i = 0; i < SEG; i++) {
-            int c = cols == null ? argb : cols[i];
+            int c = fade(cols == null ? argb : cols[i]);
             if ((c >>> 24) == 0) continue;
             any = true;
             int a = (c >>> 24) & 255, rr = (c >> 16) & 255, gg = (c >> 8) & 255, bb = c & 255;
@@ -346,7 +421,8 @@ public final class BinoHud {
     private static void tinted(GuiGraphics g, ResourceLocation t, float x, float y, float w, float h, int u, int v, int uw, int vh, int tw, int th, int argb) {
         g.flush();
         RenderSystem.enableBlend();
-        RenderSystem.setShaderColor(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, ((argb >>> 24) & 255) / 255f);
+        if (alpha * ((argb >>> 24) & 255) < 2) return;
+        RenderSystem.setShaderColor(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, ((argb >>> 24) & 255) / 255f * alpha);
         g.pose().pushPose();
         g.pose().translate(x, y, 0);
         g.pose().scale(w / uw, h / vh, 1f);
@@ -357,24 +433,33 @@ public final class BinoHud {
     }
 
     // ---------------------------------------------------------------- fome e sede
-    private static void foodAndThirst(GuiGraphics g, Player p) {
+    private static void foodAndThirst(GuiGraphics g, Minecraft mc, Player p, float aFood, float aThirst) {
         int food = p.getFoodData().getFoodLevel(), water = ClientThirst.level();
         boolean hungry = p.hasEffect(MobEffects.HUNGER), sick = p.hasEffect(MobEffects.CONFUSION);
         int fi = Mth.clamp((food + 1) / 2, 0, 10), ti = Mth.clamp((water + 1) / 2, 0, 10);
-        tinted(g, FOOD, STAT_ICON_X, -FOOD_TOP, 14.5f, 15f, fi * 29, 0, 29, 30, 29 * 11, 30, hungry ? 0xFFA0FF70 : 0xFFFFFFFF);
-        tinted(g, THIRST, STAT_ICON_X, -THIRST_TOP, 14.5f, 13.5f, ti * 29, 0, 29, 27, 29 * 11, 27, sick ? 0xFFA0FF70 : 0xFFFFFFFF);
-        HudDigits.draw(g, String.valueOf(Math.round(food * 5f)), STAT_NUM_X, -FOOD_TOP + 2, NUM, 0xFFFFFF);
-        HudDigits.draw(g, String.valueOf(Math.round(water * 100f / com.bino.binosvanillaplus.thirst.Thirst.MAX)), STAT_NUM_X, -THIRST_TOP + 2, NUM, 0xFFFFFF);
+        alpha = aFood;
+        if (alpha > 0.01f) {
+            tinted(g, FOOD, STAT_ICON_X, -FOOD_TOP, 14.5f, 15f, fi * 29, 0, 29, 30, 29 * 11, 30, hungry ? 0xFFA0FF70 : 0xFFFFFFFF);
+            text(g, mc, String.valueOf(Math.round(food * 5f)), STAT_NUM_X, -FOOD_TOP + 3, NUM, 0xFFFFFF);
+        }
+        alpha = aThirst;
+        if (alpha > 0.01f) {
+            tinted(g, THIRST, STAT_ICON_X, -THIRST_TOP, 14.5f, 13.5f, ti * 29, 0, 29, 27, 29 * 11, 27, sick ? 0xFFA0FF70 : 0xFFFFFFFF);
+            text(g, mc, String.valueOf(Math.round(water * 100f / com.bino.binosvanillaplus.thirst.Thirst.MAX)), STAT_NUM_X, -THIRST_TOP + 2, NUM, 0xFFFFFF);
+        }
+        alpha = 1f;
     }
 
     // ---------------------------------------------------------------- coracoes, absorcao, ar, montaria
     /** desenha e devolve quantas fileiras usou */
-    private static int hearts(GuiGraphics g, Player p, Minecraft mc) {
+    private static int hearts(GuiGraphics g, Player p, Minecraft mc, LivingEntity mount, float aHearts, float aAir) {
+        alpha = aHearts;
         int ticks = mc.gui.getGuiTicks();
         var rnd = net.minecraft.util.RandomSource.create(ticks * 312871L);
         float hw = 29 * HEART_TEX, hh = 24 * HEART_TEX;
         int count, rows;
-        if (p.getVehicle() instanceof LivingEntity v && v.showVehicleHealth()) {
+        if (mount != null) {
+            LivingEntity v = mount;
             // montado: a vida da montaria com cenouras (cheia, metade, perdida)
             int hp = (int) Math.ceil(v.getHealth()), n = Math.min(30, (int) Math.ceil(v.getMaxHealth() / 2f));
             for (int i = 0; i < n; i++) {
@@ -406,7 +491,8 @@ public final class BinoHud {
         }
         // ar: bolhas do Bino a direita do ultimo coracao (ou do ultimo amarelo), so debaixo d'agua / sem ar cheio
         int air = p.getAirSupply(), maxAir = p.getMaxAirSupply();
-        if (p.isEyeInFluid(FluidTags.WATER) || air < maxAir) {
+        alpha = aAir;
+        if (alpha > 0.01f) {
             int fullB = Mth.ceil((air - 2) * 10.0 / maxAir), burst = Mth.ceil(air * 10.0 / maxAir) - fullB;
             float bx = HEART_X + count * HEART_STEP + 3, size = 12, step = 12.5f;
             float by = -HEART_BOTTOM - hh / 2f - size / 2f;
@@ -416,10 +502,14 @@ public final class BinoHud {
                 g.pose().translate(bx + i * step, by, 0);
                 g.pose().scale(size / 9f, size / 9f, 1f);
                 RenderSystem.enableBlend();
+                RenderSystem.setShaderColor(1f, 1f, 1f, alpha);
                 g.blitSprite(spr, 0, 0, 9, 9);
+                g.flush();
+                RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
                 g.pose().popPose();
             }
         }
+        alpha = 1f;
         return rows;
     }
 
@@ -442,7 +532,7 @@ public final class BinoHud {
 
         // numero do slot escolhido (1-9)
         String slot = String.valueOf(p.getInventory().selected + 1);
-        HudDigits.draw(g, slot, -SLOT_RIGHT - HudDigits.width(slot) * SLOT_SCALE, -SLOT_BOTTOM - HudDigits.GH * SLOT_SCALE, SLOT_SCALE, 0xFFFFFF);
+        text(g, mc, slot, -SLOT_RIGHT - mc.font.width(slot) * SLOT_SCALE, -SLOT_BOTTOM - 7 * SLOT_SCALE, SLOT_SCALE, 0xFFFFFF);
     }
 
     private static void item(GuiGraphics g, Minecraft mc, ItemStack st, float cx, float cy, float k) {
@@ -464,18 +554,18 @@ public final class BinoHud {
             float ns = k >= 2 ? 1.6f : 1.1f;
             g.pose().pushPose();
             g.pose().translate(0, 0, 200);
-            HudDigits.draw(g, n, cx + 8 * k - HudDigits.width(n) * ns, cy + 8 * k - HudDigits.GH * ns, ns, 0xFFFFFF);
+            text(g, mc, n, cx + 8 * k - mc.font.width(n) * ns, cy + 8 * k - 7 * ns, ns, 0xFFFFFF);
             g.pose().popPose();
         }
     }
 
     // ---------------------------------------------------------------- temperatura
-    private static void temperature(GuiGraphics g) {
+    private static void temperature(GuiGraphics g, Minecraft mc) {
         int c = ClientTemperature.ambient();
         boolean f = com.bino.binosvanillaplus.ClientConfig.fahrenheit();
         String txt = (f ? Math.round(c * 9f / 5f + 32f) : c) + (f ? "°F" : "°C");
-        float tw = HudDigits.width(txt) * TEMP_TEXT;
-        HudDigits.draw(g, txt, -TEMP_X - tw / 2f, -TEMP_TOP, TEMP_TEXT, 0xFFFFFF);
+        float tw = mc.font.width(txt) * TEMP_TEXT;
+        text(g, mc, txt, -TEMP_X - tw / 2f, -TEMP_TOP, TEMP_TEXT, 0xFFFFFF);
         // termometro do Bino: liquido na cor da faixa, subindo com a temperatura (-10 °C vazio, 45 °C cheio)
         float k = THERMO_TEX, x = -TEMP_X - 15 * k / 2f, y = -THERMO_TOP;
         int band = com.bino.binosvanillaplus.client.thirst.ClientTemperature.band(c);

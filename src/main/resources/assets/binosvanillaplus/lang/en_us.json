@@ -135,5 +135,6 @@
   "item.binosvanillaplus.king_rat_spawn_egg": "King Rat Spawn Egg",
   "item.binosvanillaplus.rat_flute": "Rat Flute",
   "block.binosvanillaplus.king_rat_nest": "King Rat Nest",
-  "tooltip.binosvanillaplus.rat_flute": "Calls a band of rats that defends you for 60 s (nearby rats too)"
+  "tooltip.binosvanillaplus.rat_flute": "Calls a band of rats that defends you for 60 s (nearby rats too)",
+  "key.binosvanillaplus.show_hud": "Show HUD (hold)"
 }
