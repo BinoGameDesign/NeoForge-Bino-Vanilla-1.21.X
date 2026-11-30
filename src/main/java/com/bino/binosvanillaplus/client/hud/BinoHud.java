@@ -72,11 +72,11 @@ public final class BinoHud {
     // camadas do jogo (e as antigas do Vanilla+) que saem
     private static final Set<String> REPLACED = Set.of("minecraft:hotbar", "minecraft:player_health", "minecraft:armor_level",
             "minecraft:food_level", "minecraft:vehicle_health", "minecraft:air_level", "minecraft:experience_bar",
-            "minecraft:experience_level", "binosvanillaplus:thirst", "binosvanillaplus:temperature");
+            "minecraft:experience_level", "minecraft:selected_item_name", "binosvanillaplus:thirst", "binosvanillaplus:temperature");
 
     // ---------------------------------------------------------------- medidas (pixels de interface, escala 1)
     // (30/11) vida, estamina, fome e sede mais para a direita (o busto inteiro, com armadura, chega ate ~160)
-    private static final float DX = 48;
+    private static final float DX = 24;   // (30/11) 48 era demais
     private static final float BUST_W = 114 + DX;                  // a barra de XP comeca aqui
     private static final float HEAD_X = 62, HEAD_Y = 62, HEAD = 73; // centro e tamanho da cabeca
     private static final float LVL_X = 26.5f, LVL_TOP = 133.5f, LVL_H = 28.5f, LVL_TEXT = 2.6f;
@@ -91,7 +91,8 @@ public final class BinoHud {
     private static final float OFF_X = 133.5f, OFF_Y = 37.5f, OFF_R = 24, OFF_ITEM = 1.4f;
     private static final float TEMP_X = 182, TEMP_TOP = 51.5f, TEMP_TEXT = 1.3f, THERMO_TOP = 36, THERMO_TEX = 20f / 29f;
     /** altura do canto direito (o minimapa fica em cima dele) */
-    private static final float RIGHT_H = MAIN_Y + MAIN_R + 6;
+    private static final float NAME_K = 0.95f;   // nome do item (um pouco menor que o do jogo), acima do circulo
+    private static final float RIGHT_H = MAIN_Y + MAIN_R + 6 + 9 * NAME_K + 3;
 
     // (30/11) o tamanho acompanha a altura da tela, como no desenho (1600x900): o mesmo pedaco da tela em qualquer
     // "Escala da interface" do jogo. O "Tamanho do visor" (115% por padrao) aumenta/diminui a partir dai.
@@ -131,6 +132,10 @@ public final class BinoHud {
     }
     private static final Fade F_HEARTS = new Fade(), F_STAMINA = new Fade(), F_FOOD = new Fade(), F_THIRST = new Fade(),
             F_XP = new Fade(), F_AIR = new Fade();
+    /** shader do busto (bino_bust, registrado em MapClientEvents) e se ele esta valendo agora (GameRendererBustShaderMixin) */
+    public static net.minecraft.client.renderer.ShaderInstance bustShader;
+    public static boolean shading;
+
     /** transparencia do que esta sendo desenhado agora (0..1) */
     private static float alpha = 1f;
 
@@ -308,7 +313,9 @@ public final class BinoHud {
             EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
             d.overrideCameraOrientation(new Quaternionf().rotateY((float) Math.PI));
             d.setRenderShadow(false);
-            Draw.entity(d, p, g, d.getPackedLightCoords(p, pt));
+            bustLight(mc, p, pt);
+            shading = bustShader != null;
+            try { Draw.entity(d, p, g, d.getPackedLightCoords(p, pt)); } finally { shading = false; }
             g.flush();
             RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);   // o resto do visor por cima
             d.setRenderShadow(true);
@@ -321,6 +328,38 @@ public final class BinoHud {
             p.setXRot(xRot); p.xRotO = xRotO;
             p.yHeadRot = head; p.yHeadRotO = headO;
         }
+    }
+
+    // (30/11) "shader" proprio do busto (o Iris nao alcanca o visor): a luz estilizada do inventario, tingida pela hora
+    // do dia (dia neutro, por do sol alaranjado, noite azulada), mais neutra/quente longe do ceu (caverna, tocha), e o
+    // recorte de luz na cor do ceu. A escuridao do lugar vem do lightmap (luz do bloco onde o personagem esta).
+    private static void bustLight(Minecraft mc, Player p, float pt) {
+        if (bustShader == null || mc.level == null) return;
+        var lvl = mc.level;
+        float r = 1f, gr = 1f, b = 1f, rr = 0.45f, rg = 0.65f, rb = 1f;
+        if (lvl.dimensionType().hasSkyLight()) {
+            float tod = lvl.getTimeOfDay(pt);
+            float day = Mth.clamp(Mth.cos(tod * Mth.TWO_PI) * 2f + 0.5f, 0f, 1f);
+            r = Mth.lerp(day, 0.62f, 1.04f); gr = Mth.lerp(day, 0.70f, 1.00f); b = Mth.lerp(day, 0.98f, 0.94f);
+            float[] sun = lvl.effects().getSunriseColor(tod, pt);
+            if (sun != null) {
+                float k = sun[3] * 0.55f;
+                r = Mth.lerp(k, r, 0.6f + sun[0] * 0.6f); gr = Mth.lerp(k, gr, 0.5f + sun[1] * 0.5f); b = Mth.lerp(k, b, 0.45f + sun[2] * 0.45f);
+            }
+            var sky = lvl.getSkyColor(p.position(), pt);
+            float mx = (float) Math.max(0.2, Math.max(sky.x, Math.max(sky.y, sky.z)));
+            rr = (float) sky.x / mx; rg = (float) sky.y / mx; rb = (float) sky.z / mx;
+            // longe do ceu (caverna): a cor da hora some, fica a luz quente das tochas
+            float open = lvl.getBrightness(net.minecraft.world.level.LightLayer.SKY, p.blockPosition().above()) / 15f;
+            r = Mth.lerp(open, 1.06f, r); gr = Mth.lerp(open, 0.97f, gr); b = Mth.lerp(open, 0.88f, b);
+            rr = Mth.lerp(open, 1.0f, rr); rg = Mth.lerp(open, 0.75f, rg); rb = Mth.lerp(open, 0.45f, rb);
+        } else if (lvl.dimensionType().ultraWarm()) {   // Nether
+            r = 1.08f; gr = 0.88f; b = 0.78f; rr = 1f; rg = 0.45f; rb = 0.2f;
+        } else {                                         // End
+            r = 0.92f; gr = 0.86f; b = 1.04f; rr = 0.75f; rg = 0.5f; rb = 1f;
+        }
+        bustShader.safeGetUniform("BustTint").set(r, gr, b);
+        bustShader.safeGetUniform("BustRim").set(rr, rg, rb);
     }
 
     // o desenho em si (separado para o RenderSystem.runAsFancy, como no inventario do jogo)
@@ -530,9 +569,37 @@ public final class BinoHud {
         item(g, mc, p.getMainHandItem(), -MAIN_X, -MAIN_Y, MAIN_ITEM);
         item(g, mc, p.getOffhandItem(), -OFF_X, -OFF_Y, OFF_ITEM);
 
+        itemName(g, mc, p.getMainHandItem());
+
         // numero do slot escolhido (1-9)
         String slot = String.valueOf(p.getInventory().selected + 1);
         text(g, mc, slot, -SLOT_RIGHT - mc.font.width(slot) * SLOT_SCALE, -SLOT_BOTTOM - 7 * SLOT_SCALE, SLOT_SCALE, 0xFFFFFF);
+    }
+
+    // nome do item ao trocar: a direita, em cima do circulo, um pouco menor que o do jogo (some depois de 2 s)
+    private static net.minecraft.world.item.Item lastItem;
+    private static Component lastName;
+    private static long nameAt = -100000;
+
+    private static void itemName(GuiGraphics g, Minecraft mc, ItemStack st) {
+        long now = net.minecraft.Util.getMillis();
+        Component name = st.isEmpty() ? null : st.getHoverName();
+        if (name != null && (st.getItem() != lastItem || !name.equals(lastName))) nameAt = now;
+        lastItem = st.isEmpty() ? null : st.getItem();
+        lastName = name;
+        long t = now - nameAt;
+        if (name == null || t > 2500) return;
+        float a = t < 2000 ? 1f : 1f - (t - 2000) / 500f;
+        int ai = Math.round(a * 255);
+        if (ai < 8) return;
+        Component c = Component.empty().append(name).withStyle(st.getRarity().color());
+        if (st.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME)) c = c.copy().withStyle(net.minecraft.ChatFormatting.ITALIC);
+        float w = mc.font.width(c) * NAME_K;
+        g.pose().pushPose();
+        g.pose().translate(-ARROW_R - w, -(MAIN_Y + MAIN_R) - 3 - 9 * NAME_K, 0);
+        g.pose().scale(NAME_K, NAME_K, 1f);
+        g.drawString(mc.font, c, 0, 0, (ai << 24) | 0xFFFFFF, true);
+        g.pose().popPose();
     }
 
     private static void item(GuiGraphics g, Minecraft mc, ItemStack st, float cx, float cy, float k) {
@@ -542,14 +609,16 @@ public final class BinoHud {
         g.pose().scale(k, k, 1f);
         g.renderItem(st, -8, -8);
         g.pose().popPose();
-        // barra de durabilidade menor que o item (a quantidade vem abaixo)
-        float kd = Math.min(k, 1.6f);
-        g.pose().pushPose();
-        g.pose().translate(cx, cy + 8 * k - 8 * kd, 0);
-        g.pose().scale(kd, kd, 1f);
-        g.renderItemDecorations(mc.font, st, -8, -8, "");
-        g.pose().popPose();
-        if (st.getCount() > 1) {
+        // durabilidade em porcentagem no canto (como a quantidade), na cor da barra do jogo (verde ate vermelho)
+        if (st.isDamageableItem() && st.isDamaged()) {
+            int pct = Math.max(1, Math.round(100f * (st.getMaxDamage() - st.getDamageValue()) / st.getMaxDamage()));
+            String n = pct + "%";
+            float ns = k >= 2 ? 1.25f : 0.9f;
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
+            text(g, mc, n, cx + 8 * k - mc.font.width(n) * ns, cy + 8 * k - 7 * ns, ns, st.getBarColor());
+            g.pose().popPose();
+        } else if (st.getCount() > 1) {
             String n = String.valueOf(st.getCount());
             float ns = k >= 2 ? 1.6f : 1.1f;
             g.pose().pushPose();

@@ -12,7 +12,8 @@
         "client.ItemInHandRendererAccessor",
         "client.CreativeSearchAccessor",
         "client.IntegratedServerHeartbeatMixin",
-        "client.CameraChestMixin"
+        "client.CameraChestMixin",
+        "client.GameRendererBustShaderMixin"
     ],
     "injectors": {
         "defaultRequire": 1
