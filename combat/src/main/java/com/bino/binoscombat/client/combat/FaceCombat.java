@@ -16,10 +16,13 @@ import net.minecraft.world.entity.player.Player;
 //  - Parry: olhos arregalados e sobrancelhas no alto (o instante do reflexo), depois firme;
 //  - Issen: olhos fechados (calma) ate o corte, depois abre com a testa franzida;
 //  - Rajada: grita a cada golpe; Critico e Facada pelas costas: olhar frio (meio fechado), boca fechada;
-//  - rolamento: olhos apertados; guarda quebrada (atordoado): boca aberta, sobrancelhas de dor, olhos meio fechados.
+//  - rolamento: olhos apertados; guarda quebrada (atordoado): boca aberta, sobrancelhas de dor, olhos meio fechados;
+//  - em todo golpe: uma piscada rapida no instante de cada impacto (marcador de acerto).
 // Vale para o proprio jogador e para os outros jogadores (os golpes deles chegam pelo servidor).
 public final class FaceCombat {
     private FaceCombat() {}
+
+    private static final java.util.Map<Integer, float[]> LAST = new java.util.HashMap<>();   // golpe e progresso da ultima vez
 
     static void apply(LivingEntity e, float age, float[] t) {
         Minecraft mc = Minecraft.getInstance();
@@ -40,6 +43,13 @@ public final class FaceCombat {
         float first = hits.length > 0 ? hits[0] : 0.4f;
         boolean nearHit = false;
         for (float h : hits) if (u >= h - 0.06f && u <= h + 0.14f) nearHit = true;
+        // (30/11) piscada no instante do impacto: quando o golpe passa por um marcador de acerto
+        float[] prev = LAST.get(e.getId());
+        if (prev != null && (int) prev[0] == m.ordinal() && prev[1] < u) {
+            for (float h : hits) if (prev[1] < h && u >= h) { Face.blinkNow(e); break; }
+        }
+        LAST.put(e.getId(), new float[]{m.ordinal(), u});
+        if (LAST.size() > 256) LAST.clear();
         int tick = (int) age;
         switch (m) {
             case HEAVY, JUDGMENT, GUARD_BREAK, TEMPEST, TORMENTA, SURPRISE, METEOR, LAUNCHER, PIERCE, ROLL_THRUST, DANCE -> {

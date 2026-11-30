@@ -65,6 +65,12 @@ public final class Face {
     public interface Mod { void apply(LivingEntity e, float age, float[] targets); }
     public static Mod combatMod = null;
 
+    /** pisca agora (o Combat chama no instante do impacto de um golpe) */
+    public static void blinkNow(LivingEntity e) {
+        State s = STATES.get(e.getId());
+        if (s != null && s.lastAge >= 0 && s.lastAge - s.blinkAt > 4f) s.blinkAt = s.lastAge;
+    }
+
     @SubscribeEvent
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void addLayers(EntityRenderersEvent.AddLayers e) {
