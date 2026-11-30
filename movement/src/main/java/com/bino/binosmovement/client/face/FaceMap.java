@@ -83,11 +83,25 @@ final class FaceMap {
     }
 
     /** pixel que pode ser olho: diferente da pele e nao e' cabelo descendo pela borda */
-    private static boolean eyeish(Px[][] g, int c, int r, int skin, int hair, int edge) {
+    // (30/11) cabelo = parecido com alguma cor das 2 linhas de cima E ligado a borda do rosto por pixels de cabelo
+    // (ou com cabelo logo acima): assim a mecha roxa da borda nao vira parte do olho
+    private static boolean eyeish(Px[][] g, int c, int r, int skin, int[] hair, int edge) {
         int px = g[c][r].rgb();
         if (dist(px, skin) < 40) return false;
-        boolean hairy = dist(px, hair) < 30 && (c == edge || (r > 0 && dist(g[c][r - 1].rgb(), hair) < 30));
-        return !hairy;
+        return !hairy(g, c, r, hair, edge, 0);
+    }
+
+    private static boolean hairLike(int px, int[] hair) {
+        for (int h : hair) if (dist(px, h) < 45) return true;
+        return false;
+    }
+
+    private static boolean hairy(Px[][] g, int c, int r, int[] hair, int edge, int depth) {
+        if (!hairLike(g[c][r].rgb(), hair)) return false;
+        if (c == edge) return true;
+        if (r > 0 && hairLike(g[c][r - 1].rgb(), hair) && r - 1 <= 1) return true;
+        int out = edge == 0 ? c - 1 : c + 1;   // vizinho do lado da borda
+        return depth < 3 && out >= 0 && out < 8 && hairy(g, out, r, hair, edge, depth + 1);
     }
 
     // NativeImage guarda ABGR
@@ -135,7 +149,9 @@ final class FaceMap {
         // (30/11) olho de qualquer tamanho: em cada metade, o pedaco continuo de "nao-pele" mais perto do meio da metade
         // (sem contar cabelo que desce pela borda do rosto); a altura vai descendo enquanto as linhas de baixo tambem
         // forem olho. Pupila = as colunas mais escuras; branco = a mais clara (se forem bem diferentes).
-        int hair = g[3][0].rgb();
+        // cores do cabelo: as das 2 linhas de cima do rosto (o cabelo costuma descer pelas bordas)
+        int[] hair = new int[16];
+        for (int c = 0; c < 8; c++) { hair[c] = g[c][0].rgb(); hair[8 + c] = g[c][1].rgb(); }
         int maxH = 1;
         for (int side = 0; side < 2; side++) {
             int c0 = side * 4, mid = side == 0 ? 2 : 5, edge = side == 0 ? 0 : 7;
