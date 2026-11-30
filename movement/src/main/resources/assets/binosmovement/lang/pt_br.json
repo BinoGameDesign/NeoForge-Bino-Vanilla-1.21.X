@@ -7,5 +7,7 @@
   "binosmovement.configuration.shortSpins": "Giro curto (conforto)",
   "binosmovement.configuration.shortSpins.tooltip": "Para quem enjoa: cambalhotas, rodopios e tombos viram só uma inclinação da câmera.",
   "binosmovement.configuration.firstPersonBody": "Ver o próprio corpo",
-  "binosmovement.configuration.firstPersonBody.tooltip": "Em primeira pessoa, olhando para baixo, você vê o tronco e as pernas."
+  "binosmovement.configuration.firstPersonBody.tooltip": "Em primeira pessoa, olhando para baixo, você vê o tronco e as pernas.",
+  "binosmovement.configuration.faceAnimations": "Rosto vivo",
+  "binosmovement.configuration.faceAnimations.tooltip": "Piscar, olhos que acompanham, sobrancelhas e boca mexendo com os pixels da sua skin. Desligue se a sua skin ficar estranha."
 }

@@ -30,6 +30,12 @@ public final class Stamina {
 
     private static long now() { return System.currentTimeMillis(); }
 
+    // rosto vivo (Movement): ofega cansado e franze a testa em guarda
+    static {
+        com.bino.binosmovement.client.face.Face.tiredFn = e -> e == Minecraft.getInstance().player && !free() && (winded || fraction() < 0.15f);
+        com.bino.binosmovement.client.face.Face.guardFn = e -> e == Minecraft.getInstance().player && Defense.blocking();
+    }
+
     private static boolean free() {
         LocalPlayer p = Minecraft.getInstance().player;
         return p == null || p.isCreative() || p.isSpectator();

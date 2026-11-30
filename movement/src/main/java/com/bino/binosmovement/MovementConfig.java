@@ -17,6 +17,9 @@ public final class MovementConfig {
     // ver o proprio corpo (tronco e pernas) em primeira pessoa
     public static final ModConfigSpec.BooleanValue FIRST_PERSON_BODY = B.define("firstPersonBody", true);
 
+    // rosto vivo: piscar, olhos, sobrancelhas e boca com os pixels da skin (desligue se a sua skin ficar estranha)
+    public static final ModConfigSpec.BooleanValue FACE_ANIMATIONS = B.define("faceAnimations", true);
+
     public static final ModConfigSpec SPEC = B.build();
 
     public static final float SHORT_SPIN_MAX = 35f;
@@ -25,5 +28,6 @@ public final class MovementConfig {
     public static boolean headCamera() { return SPEC.isLoaded() ? HEAD_CAMERA.get() : true; }
     public static float intensity() { return SPEC.isLoaded() ? CAMERA_INTENSITY.get() / 100f : 1f; }
     public static boolean shortSpins() { return SPEC.isLoaded() && SHORT_SPINS.get(); }
+    public static boolean faceAnimations() { return SPEC.isLoaded() ? FACE_ANIMATIONS.get() : true; }
     public static boolean firstPersonBody() { return SPEC.isLoaded() ? FIRST_PERSON_BODY.get() : true; }
 }
