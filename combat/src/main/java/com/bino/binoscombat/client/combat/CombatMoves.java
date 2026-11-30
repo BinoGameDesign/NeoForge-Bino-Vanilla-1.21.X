@@ -805,6 +805,12 @@ public final class CombatMoves {
             if (e.getHand() == InteractionHand.MAIN_HAND) { arms3D(e, mc, p, a, now); springReset(); }
             return;
         }
+        // (30/11) olhando para baixo sem golpe: a arma vai na mao do braco do corpo (Movement), nada na frente da camera
+        if (a == null && com.bino.binosmovement.client.FirstPersonBody.active() && com.bino.binosmovement.client.FirstPersonBody.lookingDown(p)) {
+            e.setCanceled(true);
+            springReset();
+            return;
+        }
         if (e.getHand() != InteractionHand.MAIN_HAND) return;
         ItemStack stack = e.getItemStack();
         if (CombatEvents.weapon(stack) == CombatEvents.Weapon.NONE || p.isUsingItem() && p.getUsedItemHand() == InteractionHand.MAIN_HAND) {

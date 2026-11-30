@@ -47,10 +47,17 @@ public final class FirstPersonBody {
     private static boolean down;
     /** maos ocupadas por outro mod (golpe do Combat desenhando as maos dele): ai fica como antes */
     public static java.util.function.Predicate<Player> handsBusyFn = p -> false;
+    private static long actionAt = -100000;
     public static boolean lookingDown(Player p) {
         float pitch = p.getXRot();
         down = down ? pitch > 45f : pitch > 55f;
-        return down && !p.isUsingItem() && !handsBusyFn.test(p);
+        // (30/11) usando as maos (quebrando/atacando/colocando bloco, comendo, bebendo, arco, escudo): fica a mao do jogo,
+        // e so volta para o braco do corpo meio segundo depois de parar
+        Minecraft mc = Minecraft.getInstance();
+        long now = System.currentTimeMillis();
+        if (p.swinging || p.isUsingItem() || mc.options.keyAttack.isDown() || mc.options.keyUse.isDown()
+                || (mc.gameMode != null && mc.gameMode.isDestroying())) actionAt = now;
+        return down && now - actionAt > 500 && !handsBusyFn.test(p);
     }
 
     // a mao deste lado e' desenhada pelo jogo (tem item)? entao o braco do corpo nao aparece (sem braco duplicado)
