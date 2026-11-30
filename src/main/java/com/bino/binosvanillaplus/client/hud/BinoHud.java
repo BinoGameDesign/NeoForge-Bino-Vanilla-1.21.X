@@ -537,15 +537,16 @@ public final class BinoHud {
             int abs = (int) Math.ceil(p.getAbsorptionAmount()), an = (abs + 1) / 2;
             int kind = p.hasEffect(MobEffects.WITHER) ? 2 : p.hasEffect(MobEffects.POISON) ? 1 : p.isFullyFrozen() ? 3 : 0;
             int total = n + an;
+            // (30/11) animacoes do Bino (HeartAnim): perder, ganhar, piscar branco, batimento, regeneracao, brilho
+            HeartAnim.Frame[] fr = HeartAnim.update(full, n, p.hasEffect(MobEffects.REGENERATION), net.minecraft.Util.getMillis());
             for (int i = 0; i < total; i++) {
                 float x = HEART_X + (i % 10) * HEART_STEP, y = -HEART_BOTTOM - hh - (i / 10) * ROW_STEP;
-                if (full <= 4) y += rnd.nextInt(2);   // pouca vida: os coracoes tremem
                 if (i < n) {
-                    int col = full >= i * 2 + 2 ? 0 : full == i * 2 + 1 ? 1 : 2;
-                    tinted(g, HEARTS, x, y, hw, hh, col * 29, kind * 24, 29, 24, 87, 120, 0xFFFFFFFF);
+                    HeartAnim.Frame f = i < fr.length ? fr[i] : new HeartAnim.Frame(HeartAnim.LOSS, 0);
+                    heartFrame(g, kind, f.anim(), f.frame(), x, y);
                 } else {
-                    int j = i - n, col = abs >= j * 2 + 2 ? 0 : 1;
-                    tinted(g, HEARTS, x, y, hw, hh, col * 29, 4 * 24, 29, 24, 87, 120, 0xFFFFFFFF);
+                    int j = i - n;
+                    heartFrame(g, 4, HeartAnim.LOSS, abs >= j * 2 + 2 ? 0 : 10, x, y);   // absorcao (amarelo)
                 }
             }
             count = Math.min(total, 10);
@@ -573,6 +574,14 @@ public final class BinoHud {
         }
         alpha = 1f;
         return rows;
+    }
+
+    private static final ResourceLocation HEARTS_ANIM = tex("hearts_anim");
+
+    /** um quadro da folha de animacoes (31x26: 1 texel de folga em volta do coracao de 29x24) */
+    private static void heartFrame(GuiGraphics g, int kind, int anim, int frame, float x, float y) {
+        float k = HEART_TEX;
+        tinted(g, HEARTS_ANIM, x - k, y - k, 31 * k, 26 * k, frame * 31, (kind * 6 + anim) * 26, 31, 26, 527, 780, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- maos (canto direito)

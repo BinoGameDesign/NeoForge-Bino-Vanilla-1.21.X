@@ -139,3 +139,31 @@ prev = Image.new('RGBA', (360, 140), (70, 120, 50, 255))
 prev.alpha_composite(hs, (2, 2)); prev.alpha_composite(cs, (95, 2)); prev.alpha_composite(food, (2, 125 - 30 - 25))
 prev.alpha_composite(thirst, (2, 108)); prev.alpha_composite(th, (190, 2))
 prev.resize((prev.width * 3, prev.height * 3), Image.NEAREST).save('/tmp/claude-0/hud_prev.png')
+
+# ---------------------------------------------------------------- animacoes dos coracoes (30/11, Piskel do Bino)
+# Folhas do Bino em tools/ui/coracao_*.png (quadros de 31x26, em grade, na ordem do Piskel). Gera hearts_anim.png:
+# colunas = quadros; linhas = (tipo de coracao) x 6 animacoes: 0 perda (17), 1 ganhar (14), 2 pisca (5),
+# 3 batimento (6), 4 regeneracao (9), 5 cheio brilhando (8). Tipos: normal, veneno, wither, congelado, absorcao
+# (o vermelho/escuro repintado, como os estaticos; branco e as faiscas ficam iguais).
+ANIMS = [('coracao_1_perda.png', 17), ('coracao_4_ganhar.png', 14), ('coracao_2_pisca.png', 5),
+         ('coracao_3_batimento.png', 6), ('coracao_5_regeneracao.png', 9), ('coracao_6_cheio.png', 8)]
+FW, FH = 31, 26
+def frames(path, n):
+    im = Image.open('tools/ui/' + path).convert('RGBA'); cols = im.width // FW
+    return [im.crop(((i % cols) * FW, (i // cols) * FH, (i % cols) * FW + FW, (i // cols) * FH + FH)) for i in range(n)]
+def recolor_exact(im, full, empty):
+    o = im.copy(); px = o.load()
+    for y in range(o.height):
+        for x in range(o.width):
+            r, g, b, a = px[x, y]
+            if a == 0: continue
+            if (r, g, b) == RED: px[x, y] = full + (a,)
+            elif (r, g, b) == DARK: px[x, y] = empty + (a,)
+    return o
+sheet = Image.new('RGBA', (FW * 17, FH * 6 * len(KINDS)), (0, 0, 0, 0))
+for k, (f, e) in enumerate(KINDS):
+    for a, (path, n) in enumerate(ANIMS):
+        for i, fr in enumerate(frames(path, n)):
+            sheet.alpha_composite(recolor_exact(fr, f, e), (i * FW, (k * 6 + a) * FH))
+sheet.save(OUT + 'hearts_anim.png')
+print('hearts_anim', sheet.size)
