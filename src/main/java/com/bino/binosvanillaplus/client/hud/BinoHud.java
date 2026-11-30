@@ -546,7 +546,7 @@ public final class BinoHud {
                     heartFrame(g, kind, f.anim(), f.frame(), x, y);
                 } else {
                     int j = i - n;
-                    heartFrame(g, 4, HeartAnim.LOSS, abs >= j * 2 + 2 ? 0 : 10, x, y);   // absorcao (amarelo)
+                    heartFrame(g, 4, HeartAnim.LOSS, abs >= j * 2 + 2 ? 0 : 11, x, y);   // absorcao (amarelo)
                 }
             }
             count = Math.min(total, 10);

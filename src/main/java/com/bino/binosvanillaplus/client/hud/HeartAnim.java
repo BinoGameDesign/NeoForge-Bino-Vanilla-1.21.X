@@ -4,7 +4,7 @@ import net.minecraft.util.Mth;
 
 // Animacoes dos coracoes do HUD (30/11, desenhos do Bino no Piskel - tools/ui/coracao_*.png -> hearts_anim.png).
 // Cada coracao guarda o que mostra (0 vazio, 1 metade, 2 cheio) e toca:
-//  - PERDA (17 quadros): cheio = quadro 1, metade = 11, vazio = 17. Perdeu meio coracao: 1->11 ou 11->17; um inteiro: 1->17.
+//  - PERDA (17 quadros): cheio = quadro 1, metade = 12, vazio = 17 (contando do 1). Perdeu meio coracao: 1->12 ou 12->17; um inteiro: 1->17.
 //    Antes, o coracao pisca em branco (quadro branco da folha "pisca") por um instante.
 //  - GANHAR (14 quadros): vazio = 1, metade = 8, cheio = 14.
 //  - BATIMENTO (pouca vida, 2 coracoes ou menos): alterna o normal e o menor de cada estado (cheio 1/2, metade 3/4,
@@ -15,7 +15,7 @@ final class HeartAnim {
     private HeartAnim() {}
 
     static final int LOSS = 0, GAIN = 1, FLASH = 2, BEAT = 3, REGEN = 4, IDLE = 5;
-    private static final int LOSS_FULL = 0, LOSS_HALF = 10, LOSS_EMPTY = 16;
+    private static final int LOSS_FULL = 0, LOSS_HALF = 11, LOSS_EMPTY = 16;   // (30/11) metade = quadro 12 do Bino (o 11 tem um pixel solto)
     private static final int GAIN_EMPTY = 0, GAIN_HALF = 7, GAIN_FULL = 13;
     private static final float LOSS_FPS = 24f, GAIN_FPS = 20f, REGEN_FPS = 18f, IDLE_FPS = 14f;
     private static final long FLASH_MS = 90;
