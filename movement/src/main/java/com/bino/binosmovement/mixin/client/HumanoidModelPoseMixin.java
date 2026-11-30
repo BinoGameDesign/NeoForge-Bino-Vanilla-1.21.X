@@ -22,7 +22,14 @@ public abstract class HumanoidModelPoseMixin<T extends LivingEntity> {
         if (entity instanceof Player p) {
             HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;
             // animacoes do dia a dia do Blockbench; sem elas (ou na guarda de combate), a vida procedural
-            if (!Locomotion.pose(m, p, ageInTicks)) PlayerLife.pose(m, p, limbSwing, limbSwingAmount, ageInTicks);
+            if (!Locomotion.pose(m, p, ageInTicks)) {
+                // (30/11) sem a animacao do Blockbench (na agua, nadando, voando...): as posicoes que ela mexeu e que o
+                // jogo nao zera (x/z do tronco e da cabeca, x das pernas) voltam ao lugar - antes, entrando na agua,
+                // as pernas ficavam onde a ultima pose deixou e pareciam separadas do corpo
+                m.body.x = 0f; m.body.z = 0f; m.head.x = 0f; m.head.z = 0f;
+                m.rightLeg.x = -1.9f; m.leftLeg.x = 1.9f;
+                PlayerLife.pose(m, p, limbSwing, limbSwingAmount, ageInTicks);
+            }
             for (MovementHooks.BodyPoser poser : MovementHooks.POSERS) poser.pose(m, p);
             m.hat.copyFrom(m.head);   // a camada do cabelo/chapeu segue a cabeca (o jogo copia antes deste ponto)
         }
