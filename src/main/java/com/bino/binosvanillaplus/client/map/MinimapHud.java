@@ -27,8 +27,15 @@ public class MinimapHud {
     private static final int BOX = 76;         // tamanho da caixa em pixels
     private static final float[] DISTS = {30f, 43f, 60f};   // distancia da camera por nivel de zoom (teclas de zoom)
     private static final int MARGIN_X = 9;
-    // (30/11) o minimapa fica em cima do canto direito do HUD novo (item da mao, temperatura)
-    private static int marginY() { return 9 + com.bino.binosvanillaplus.client.hud.BinoHud.rightHeight(); }
+    // (30/11) o minimapa fica no canto de cima a direita (dia/hora embaixo dele); os efeitos do jogo vao para a esquerda
+    private static final int MARGIN_TOP = 9;
+
+    /** largura que o minimapa ocupa no canto de cima a direita (0 se nao aparece) - os icones de efeito desviam */
+    public static int topRightWidth() {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level == null || mc.options.hideGui || !com.bino.binosvanillaplus.map.MapGate.hasMap(mc.player)) return 0;
+        return BOX + MARGIN_X + 6;
+    }
     private static final int SLICE = 4;        // altura do corte (acima dos pes) em cavernas
 
     static final int N = 2 * R + 1, MAXR = 8;   // ate 8 camadas por coluna (arvores grandes: folhas, galhos, cachos, tronco + chao)
@@ -184,7 +191,8 @@ public class MinimapHud {
     // canto direito e altura logo ACIMA do "Day N, hh:mm" do minimapa (onde empilham as notificacoes de itens)
     public static int[] notifyAnchor(int guiW, int guiH, Minecraft mc) {
         float ts = smallScale(mc);
-        return new int[]{guiW - MARGIN_X, (int) (guiH - BOX - marginY() - 4 - 9 * ts - 4)};
+        // (30/11) itens recolhidos: logo acima do nome do item, no canto de baixo a direita
+        return new int[]{guiW - MARGIN_X, guiH - com.bino.binosvanillaplus.client.hud.BinoHud.rightHeight() - 3};
     }
 
     // escala do texto pequeno do HUD: ~14 px reais de altura qualquer que seja a escala da interface
@@ -209,7 +217,7 @@ public class MinimapHud {
         MapOptions.ensureLoaded();
 
         int a = (int) (255 * MapOptions.minimapOpacity / 100f) << 24;
-        int x0 = g.guiWidth() - BOX - MARGIN_X, y0 = g.guiHeight() - BOX - marginY();
+        int x0 = g.guiWidth() - BOX - MARGIN_X, y0 = MARGIN_TOP;
         g.fill(x0 - 2, y0 - 2, x0 + BOX + 2, y0 + BOX + 2, a | 0x2E302F);   // moldura cinza escura (Figma)
         g.fill(x0 - 1, y0 - 1, x0 + BOX + 1, y0 + BOX + 1, a | 0x4A4D4B);
         g.fill(x0, y0, x0 + BOX, y0 + BOX, a | 0x0B0F14);
@@ -297,7 +305,7 @@ public class MinimapHud {
         float ts = smallScale(mc);
         String day = WorldMapScreen.dayTime(mc.level.getDayTime());
         float dw = mc.font.width(day) * ts;
-        com.bino.binosvanillaplus.client.ui.BinoUi.text(g, mc.font, day, x0 + BOX / 2f - dw / 2f, y0 - 4 - 9 * ts, ts, 0xFFFFFFFF, true);
+        com.bino.binosvanillaplus.client.ui.BinoUi.text(g, mc.font, day, x0 + BOX / 2f - dw / 2f, y0 + BOX + 5, ts, 0xFFFFFFFF, true);   // embaixo do mapa
         String pos = p.getBlockX() + ", " + p.getBlockY() + ", " + p.getBlockZ();
         float pw = mc.font.width(pos) * ts;
         com.bino.binosvanillaplus.client.ui.BinoUi.text(g, mc.font, pos, x0 + BOX / 2f - pw / 2f + 4, y0 + BOX - 3 - 8 * ts, ts, 0xFFFFFFFF, true);

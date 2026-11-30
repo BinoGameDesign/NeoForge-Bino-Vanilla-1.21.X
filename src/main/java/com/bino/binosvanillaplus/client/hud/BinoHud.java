@@ -174,6 +174,24 @@ public final class BinoHud {
         chatPushed = true;
     }
 
+    // icones de efeito do jogo (canto de cima a direita): vao para a esquerda do minimapa quando ele aparece
+    private static boolean effectsPushed;
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onEffects(RenderGuiLayerEvent.Pre e) {
+        if (!e.getName().equals(VanillaGuiLayers.EFFECTS) || e.isCanceled()) return;
+        int dx = com.bino.binosvanillaplus.client.map.MinimapHud.topRightWidth();
+        if (dx <= 0) return;
+        e.getGuiGraphics().pose().pushPose();
+        e.getGuiGraphics().pose().translate(-dx, 0, 0);
+        effectsPushed = true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onEffectsPost(RenderGuiLayerEvent.Post e) {
+        if (effectsPushed && e.getName().equals(VanillaGuiLayers.EFFECTS)) { e.getGuiGraphics().pose().popPose(); effectsPushed = false; }
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onChatPost(RenderGuiLayerEvent.Post e) {
         if (chatPushed && e.getName().equals(VanillaGuiLayers.CHAT)) { e.getGuiGraphics().pose().popPose(); chatPushed = false; }
@@ -304,7 +322,12 @@ public final class BinoHud {
         FirstPersonBody.gui++;
         try {
             g.pose().pushPose();
-            g.pose().translate(HEAD_X, -HEAD_Y, 50);
+            // (30/11) bem "fundo" (z -4000) com o fundo de profundidade limpo antes: o jogo afasta a armadura do corpo
+            // escalando 0,99975 a partir do olho (no mundo isso evita a armadura brigar com a pele); no visor isso so
+            // funciona longe do z 0 - perto dele a parte de cima do elmo ficava listrada
+            g.flush();
+            RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            g.pose().translate(HEAD_X, -HEAD_Y, -4000);
             g.pose().scale(k, k, -k);
             g.pose().translate(0, p.getEyeHeight() + 0.12f, 0);   // centro da cabeca no ponto (HEAD_X, HEAD_Y)
             Quaternionf q = new Quaternionf().rotateZ((float) Math.PI);
