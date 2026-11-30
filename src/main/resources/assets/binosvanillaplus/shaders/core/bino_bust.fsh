@@ -1,10 +1,11 @@
 #version 150
 
-// Luz do busto (mesma ideia do personagem do inventario):
-//  - frente bem iluminada, luz principal de cima/esquerda, sombra marcada no lado direito/baixo
-//  - recorte de luz na borda da sombra, na cor do ceu (BustRim)
-//  - tudo tingido pela luz do momento (BustTint: por do sol alaranjado, noite azulada) e pela luz do lugar (lightmap)
-//  - vermelho do dano (overlay) como no jogo
+// Luz do busto (30/11, mais marcada): "shader" proprio do HUD, ja que o Iris nao alcanca o visor.
+//  - luz principal forte de cima/esquerda com brilho quente nas faces que pegam luz;
+//  - sombra profunda e fria do outro lado (as sombras puxam para o azul, as luzes para o tom da hora);
+//  - contorno de luz (fresnel) nas bordas que viram para o lado, na cor do ceu (BustRim), mais forte na sombra;
+//  - cores um pouco mais saturadas e tudo tingido pela hora do dia (BustTint) e pela luz do lugar (lightmap);
+//  - vermelho do dano (overlay) como no jogo.
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
 uniform vec3 BustTint;
@@ -27,10 +28,22 @@ void main() {
     float front = abs(n.z);
     float key = max(0.0, dot(n.xy, keyDir));
     float shade = max(0.0, dot(n.xy, -keyDir));
-    float light = 0.50 + front * 0.48 + key * 0.40;
-    vec3 col = tex.rgb * light * BustTint;
-    col += BustTint * pow(key, 3.0) * 0.10;                         // brilho no topo/esquerda
-    col += BustRim * shade * (1.0 - front) * 0.22;                   // recorte na borda da sombra
-    col *= mix(vec3(1.0), lightMapColor.rgb, 0.85);                  // luz do lugar (caverna/noite escurece)
+    float side = 1.0 - front;
+
+    // luz: frente media, lado da luz bem claro, lado da sombra escuro (sem ficar preto)
+    float light = 0.34 + front * 0.46 + key * 0.62;
+    vec3 col = tex.rgb * light;
+    // cores mais vivas
+    float gray = dot(col, vec3(0.299, 0.587, 0.114));
+    col = mix(vec3(gray), col, 1.28);
+    // luz da hora nas partes claras, frio nas sombras
+    col *= mix(vec3(1.0), BustTint, 0.85 + key * 0.3);
+    col = mix(col, col * vec3(0.72, 0.82, 1.12), shade * 0.65);
+    // brilho quente no topo/esquerda
+    col += BustTint * vec3(1.0, 0.92, 0.75) * pow(key, 4.0) * 0.28;
+    // contorno de luz na cor do ceu
+    col += BustRim * pow(side, 2.0) * (0.18 + shade * 0.55);
+    // luz do lugar (caverna/noite escurece; tocha esquenta)
+    col *= mix(vec3(1.0), lightMapColor.rgb, 0.9);
     fragColor = vec4(clamp(col, 0.0, 1.0), tex.a) * ColorModulator;
 }

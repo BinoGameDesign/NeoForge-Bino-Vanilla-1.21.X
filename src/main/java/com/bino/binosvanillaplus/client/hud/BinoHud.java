@@ -363,10 +363,10 @@ public final class BinoHud {
         if (lvl.dimensionType().hasSkyLight()) {
             float tod = lvl.getTimeOfDay(pt);
             float day = Mth.clamp(Mth.cos(tod * Mth.TWO_PI) * 2f + 0.5f, 0f, 1f);
-            r = Mth.lerp(day, 0.62f, 1.04f); gr = Mth.lerp(day, 0.70f, 1.00f); b = Mth.lerp(day, 0.98f, 0.94f);
+            r = Mth.lerp(day, 0.50f, 1.06f); gr = Mth.lerp(day, 0.60f, 1.00f); b = Mth.lerp(day, 1.00f, 0.90f);   // noite bem azul, dia quente
             float[] sun = lvl.effects().getSunriseColor(tod, pt);
             if (sun != null) {
-                float k = sun[3] * 0.55f;
+                float k = sun[3] * 0.8f;   // por/nascer do sol bem alaranjado
                 r = Mth.lerp(k, r, 0.6f + sun[0] * 0.6f); gr = Mth.lerp(k, gr, 0.5f + sun[1] * 0.5f); b = Mth.lerp(k, b, 0.45f + sun[2] * 0.45f);
             }
             var sky = lvl.getSkyColor(p.position(), pt);
