@@ -78,8 +78,8 @@ public final class BinoHud {
     // (30/11) vida, estamina, fome e sede mais para a direita (o busto inteiro, com armadura, chega ate ~160)
     private static final float DX = 24;   // (30/11) 48 era demais
     private static final float BUST_W = 114 + DX;                  // a barra de XP comeca aqui
-    private static final float HEAD_X = 62, HEAD_Y = 62, HEAD = 73; // centro e tamanho da cabeca
-    private static final float LVL_X = 26.5f, LVL_TOP = 133.5f, LVL_H = 28.5f, LVL_TEXT = 2.6f;
+    private static final float HEAD_X = 62, HEAD_Y = 72, HEAD = 73;   // (30/11) busto 10 px mais alto // centro e tamanho da cabeca
+    private static final float LVL_X = 26.5f, LVL_TOP = 143.5f, LVL_H = 28.5f, LVL_TEXT = 2.6f;
     private static final float RING_X = 143 + DX, RING_Y = 57.5f, RING_R = 23.25f;
     private static final float STAT_ICON_X = 176 + DX, STAT_NUM_X = 193 + DX, FOOD_TOP = 76, THIRST_TOP = 55, NUM = 1.25f;
     private static final float HEART_X = 124 + DX, HEART_BOTTOM = 11, HEART_STEP = 19.45f, HEART_TEX = 17f / 29f, ROW_STEP = 16;
