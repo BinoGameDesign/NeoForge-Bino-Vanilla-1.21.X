@@ -136,14 +136,24 @@ final class FaceMap {
                 c = e;
             }
             if (bs < 0) return null;
+            // (30/11) o olho tem 2 pixels: dentro do pedaco achado (que pode pegar cabelo/sombra do lado), o par vizinho
+            // com mais contraste (pupila escura + branco claro). Sem contraste (olho todo escuro, zumbi): os 2 pixels
+            // mais perto do meio da metade. Pedaco de 1 pixel: olho de 1 pixel (so pisca).
             int pupil = -1, white = -1;
             if (be > bs) {
-                int dark = bs, light = bs;
-                for (int c = bs; c <= be; c++) {
-                    if (lum(g[c][eyeRow].rgb()) < lum(g[dark][eyeRow].rgb())) dark = c;
-                    if (lum(g[c][eyeRow].rgb()) > lum(g[light][eyeRow].rgb())) light = c;
+                int pa = -1, pd = -1;
+                for (int c = bs; c < be; c++) {
+                    int d = Math.abs(lum(g[c][eyeRow].rgb()) - lum(g[c + 1][eyeRow].rgb()));
+                    if (d > pd) { pd = d; pa = c; }
                 }
-                if (dark != light && lum(g[light][eyeRow].rgb()) - lum(g[dark][eyeRow].rgb()) > 40) { pupil = dark; white = light; }
+                if (pd > 40) {
+                    bs = pa; be = pa + 1;
+                    boolean firstDark = lum(g[bs][eyeRow].rgb()) < lum(g[be][eyeRow].rgb());
+                    pupil = firstDark ? bs : be; white = firstDark ? be : bs;
+                } else {
+                    int a = Math.max(bs, Math.min(be - 1, mid - (side == 0 ? 1 : 0)));
+                    bs = a; be = a + 1;
+                }
             }
             eyes[side] = new int[]{bs, be, pupil, white};
             Px above = eyeRow > 0 ? g[bs][eyeRow - 1] : null;
