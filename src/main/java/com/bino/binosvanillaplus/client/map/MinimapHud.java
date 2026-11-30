@@ -26,7 +26,9 @@ public class MinimapHud {
     static final int R = 32;                   // raio da malha, em blocos (alcance do minimapa)
     private static final int BOX = 76;         // tamanho da caixa em pixels
     private static final float[] DISTS = {30f, 43f, 60f};   // distancia da camera por nivel de zoom (teclas de zoom)
-    private static final int MARGIN_X = 9, MARGIN_Y = 9;
+    private static final int MARGIN_X = 9;
+    // (30/11) o minimapa fica em cima do canto direito do HUD novo (item da mao, temperatura)
+    private static int marginY() { return 9 + com.bino.binosvanillaplus.client.hud.BinoHud.rightHeight(); }
     private static final int SLICE = 4;        // altura do corte (acima dos pes) em cavernas
 
     static final int N = 2 * R + 1, MAXR = 8;   // ate 8 camadas por coluna (arvores grandes: folhas, galhos, cachos, tronco + chao)
@@ -182,7 +184,7 @@ public class MinimapHud {
     // canto direito e altura logo ACIMA do "Day N, hh:mm" do minimapa (onde empilham as notificacoes de itens)
     public static int[] notifyAnchor(int guiW, int guiH, Minecraft mc) {
         float ts = smallScale(mc);
-        return new int[]{guiW - MARGIN_X, (int) (guiH - BOX - MARGIN_Y - 4 - 9 * ts - 4)};
+        return new int[]{guiW - MARGIN_X, (int) (guiH - BOX - marginY() - 4 - 9 * ts - 4)};
     }
 
     // escala do texto pequeno do HUD: ~14 px reais de altura qualquer que seja a escala da interface
@@ -207,7 +209,7 @@ public class MinimapHud {
         MapOptions.ensureLoaded();
 
         int a = (int) (255 * MapOptions.minimapOpacity / 100f) << 24;
-        int x0 = g.guiWidth() - BOX - MARGIN_X, y0 = g.guiHeight() - BOX - MARGIN_Y;
+        int x0 = g.guiWidth() - BOX - MARGIN_X, y0 = g.guiHeight() - BOX - marginY();
         g.fill(x0 - 2, y0 - 2, x0 + BOX + 2, y0 + BOX + 2, a | 0x2E302F);   // moldura cinza escura (Figma)
         g.fill(x0 - 1, y0 - 1, x0 + BOX + 1, y0 + BOX + 1, a | 0x4A4D4B);
         g.fill(x0, y0, x0 + BOX, y0 + BOX, a | 0x0B0F14);

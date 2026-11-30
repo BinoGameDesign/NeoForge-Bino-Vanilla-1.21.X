@@ -32,6 +32,9 @@ public final class ClientTemperature {
     private static int ambient = 20, exposure = 0;
     private static boolean has;
 
+    public static int ambient() { return ambient; }
+    public static boolean has() { return has; }
+
     public static void receive(TemperatureSyncPayload m) { ambient = m.ambient(); exposure = m.exposure(); has = true; }
 
     // tamanho do visor (opcao do cliente) para todos os mods

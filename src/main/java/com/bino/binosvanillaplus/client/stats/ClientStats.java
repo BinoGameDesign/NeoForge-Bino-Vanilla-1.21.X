@@ -35,8 +35,7 @@ public final class ClientStats {
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) {
         lastBars = -1; animStart = -1; level = 1; str = vit = agi = intel = wil = 0; }
 
-    // o numero do jogo sai (camada "experience_level")
-    @SubscribeEvent
+    // (30/11) o HUD novo (client/hud/BinoHud) desenha nivel, barras e a barra de experiencia; isto ficou sem uso
     public static void onLayer(RenderGuiLayerEvent.Pre e) {
         if (e.getName().getPath().equals("experience_level")) e.setCanceled(true);
         // barra de experiencia nova do Bino (mesmo canto esquerdo da do jogo)
@@ -47,7 +46,6 @@ public final class ClientStats {
         }
     }
 
-    @SubscribeEvent
     public static void onHud(net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || mc.gameMode == null || !mc.gameMode.hasExperience()) return;

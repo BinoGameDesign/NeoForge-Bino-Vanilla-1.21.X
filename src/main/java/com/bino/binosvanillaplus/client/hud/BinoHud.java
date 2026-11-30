@@ -1,0 +1,454 @@
+package com.bino.binosvanillaplus.client.hud;
+
+import com.bino.binosvanillaplus.BinosVanillaMod;
+import com.bino.binosvanillaplus.client.stats.ClientStats;
+import com.bino.binosvanillaplus.client.stats.HudDigits;
+import com.bino.binosvanillaplus.client.thirst.ClientTemperature;
+import com.bino.binosvanillaplus.client.thirst.ClientThirst;
+import com.bino.binosvanillaplus.client.ui.RoundRect;
+import com.bino.binoscombat.client.combat.Stamina;
+import com.bino.binosmovement.client.FirstPersonBody;
+import com.bino.binosmovement.client.HudScale;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
+import com.mojang.blaze3d.vertex.VertexFormat;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.Style;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
+import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.Set;
+
+// HUD novo do Bino (30/11, desenho "Frame 1"). Substitui a hotbar, vida, fome, sede, ar, armadura, experiencia,
+// temperatura e estamina do jogo/antigos por dois cantos:
+//  ESQUERDA (cresce a partir do canto de baixo a esquerda):
+//   - busto 3D do personagem (desenhado pelo proprio renderizador do jogo: armaduras, capacete, as 3D do Mining,
+//     o vermelho do dano e mods de rosto que piscam/olham funcionam nele). A cabeca acompanha para onde voce olha.
+//   - "Lvl.N" (fonte Inter) numa caixa escura em cima do busto;
+//   - anel verde liso = estamina unica; ao lado, fome e sede em numero (0-100) com 11 desenhos cada;
+//   - coracoes (cores diferentes = o vermelho repintado), absorcao em amarelo, bolhas de ar a direita deles;
+//     montado: a vida da montaria no lugar, com cenouras;
+//   - barra de experiencia fina em toda a base, a partir do busto.
+//  DIREITA (cresce a partir do canto de baixo a direita):
+//   - o item da mao num circulo grande, setinhas (a rodinha e as teclas 1-9 trocam como sempre), o numero do slot;
+//   - a mao esquerda num circulo menor; temperatura (numero e o termometro do Bino) e as barras de XP em verde.
+// Medidas: o desenho do Bino tem 1600x900, aqui tudo esta em pixels de interface = metade (escala 2), e o
+// "Tamanho do visor" (HudScale) aumenta/diminui cada canto.
+@EventBusSubscriber(modid = BinosVanillaMod.MOD_ID, value = Dist.CLIENT)
+public final class BinoHud {
+    private BinoHud() {}
+
+    private static ResourceLocation tex(String n) { return ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "textures/gui/hud/" + n + ".png"); }
+    private static final ResourceLocation HEARTS = tex("hearts"), CARROTS = tex("carrots"), FOOD = tex("food"), THIRST = tex("thirst"),
+            THERMO = tex("thermo"), DISK = tex("disk"), RING = tex("ring"), ARROW = tex("arrow");
+    private static final ResourceLocation AIR = ResourceLocation.withDefaultNamespace("hud/air"),
+            AIR_BURSTING = ResourceLocation.withDefaultNamespace("hud/air_bursting"), AIR_EMPTY = ResourceLocation.withDefaultNamespace("hud/air_empty");
+    private static final ResourceLocation INTER = ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "inter");
+
+    // camadas do jogo (e as antigas do Vanilla+) que saem
+    private static final Set<String> REPLACED = Set.of("minecraft:hotbar", "minecraft:player_health", "minecraft:armor_level",
+            "minecraft:food_level", "minecraft:vehicle_health", "minecraft:air_level", "minecraft:experience_bar",
+            "minecraft:experience_level", "binosvanillaplus:thirst", "binosvanillaplus:temperature");
+
+    // ---------------------------------------------------------------- medidas (pixels de interface, escala 1)
+    private static final float BUST_W = 114;                       // o busto vai do canto ate aqui (a barra de XP comeca aqui)
+    private static final float HEAD_X = 62, HEAD_Y = 62, HEAD = 73; // centro e tamanho da cabeca
+    private static final float LVL_X = 26.5f, LVL_TOP = 133.5f, LVL_H = 28.5f, LVL_TEXT = 2.6f;
+    private static final float RING_X = 143, RING_Y = 57.5f, RING_R = 23.25f;
+    private static final float STAT_ICON_X = 176, STAT_NUM_X = 193, FOOD_TOP = 76, THIRST_TOP = 55, NUM = 1.25f;
+    private static final float HEART_X = 124, HEART_BOTTOM = 11, HEART_STEP = 19.45f, HEART_TEX = 17f / 29f, ROW_STEP = 16;
+    private static final float XP_TOP = 7, XP_H = 6;
+    private static final float MAIN_X = 57.5f, MAIN_Y = 59, MAIN_R = 40, MAIN_ITEM = 3f;
+    private static final float ARROW_L = 105, ARROW_R = 11, ARROW_H = 8;
+    private static final float SLOT_RIGHT = 81, SLOT_BOTTOM = 12.5f, SLOT_SCALE = 2.8f;
+    private static final float BARS_RIGHT = 7.5f, BARS_SCALE = 1.9f;
+    private static final float OFF_X = 133.5f, OFF_Y = 37.5f, OFF_R = 24, OFF_ITEM = 1.4f;
+    private static final float TEMP_X = 182, TEMP_TOP = 51.5f, TEMP_TEXT = 1.3f, THERMO_TOP = 36, THERMO_TEX = 20f / 29f;
+    /** altura do canto direito (o minimapa fica em cima dele) */
+    private static final float RIGHT_H = MAIN_Y + MAIN_R + 6;
+
+    private static float scale() { return HudScale.scale; }
+
+    /** quantos pixels de interface o canto de baixo a direita ocupa (para o minimapa subir) */
+    public static int rightHeight() { return active() ? Math.round(RIGHT_H * scale()) : 0; }
+
+    /** HUD novo ligado? (no espectador fica o menu do jogo) */
+    public static boolean active() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.gameMode != null && mc.gameMode.getPlayerMode() != GameType.SPECTATOR && mc.getCameraEntity() instanceof Player;
+    }
+
+    @SubscribeEvent
+    public static void registerLayer(RegisterGuiLayersEvent e) {
+        e.registerAbove(VanillaGuiLayers.HOTBAR, ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "hud"), BinoHud::render);
+    }
+
+    private static boolean chatPushed;
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onLayer(RenderGuiLayerEvent.Pre e) {
+        String n = e.getName().toString();
+        if (REPLACED.contains(n) && active()) e.setCanceled(true);
+    }
+
+    // o chat sobe para nao ficar em cima do busto (com a caixa de digitar aberta ele fica no lugar de sempre,
+    // senao os cliques nos links do chat erram)
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onChat(RenderGuiLayerEvent.Pre e) {
+        if (!e.getName().equals(VanillaGuiLayers.CHAT) || e.isCanceled() || !active()) return;
+        if (Minecraft.getInstance().screen instanceof ChatScreen) return;
+        float lift = (LVL_TOP + 6) * scale() - 40;
+        if (lift <= 0) return;
+        e.getGuiGraphics().pose().pushPose();
+        e.getGuiGraphics().pose().translate(0, -lift, 0);
+        chatPushed = true;
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onChatPost(RenderGuiLayerEvent.Post e) {
+        if (chatPushed && e.getName().equals(VanillaGuiLayers.CHAT)) { e.getGuiGraphics().pose().popPose(); chatPushed = false; }
+    }
+
+    // ---------------------------------------------------------------- desenho
+
+    private static void render(GuiGraphics g, DeltaTracker dt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.hideGui || !active() || !(mc.getCameraEntity() instanceof Player p)) return;
+        float pt = dt.getGameTimeDeltaPartialTick(false);
+        int w = g.guiWidth(), h = g.guiHeight();
+        float s = scale();
+        boolean survival = mc.gameMode.canHurtPlayer();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+
+        // barra de experiencia: em toda a base, do busto ate a borda direita
+        if (mc.gameMode.hasExperience()) xpBar(g, p, BUST_W * s, w, h, s);
+
+        // ---- canto esquerdo
+        g.pose().pushPose();
+        g.pose().translate(0, h, 0);
+        g.pose().scale(s, s, 1f);
+        bust(g, mc, p, pt);
+        level(g, mc);
+        if (survival) {
+            int rows = hearts(g, p, mc);
+            g.pose().pushPose();
+            g.pose().translate(0, -(rows - 1) * ROW_STEP, 0);   // mais fileiras de coracoes: o resto sobe junto
+            if (Stamina.shown()) stamina(g);
+            foodAndThirst(g, p);
+            g.pose().popPose();
+        }
+        g.pose().popPose();
+
+        // ---- canto direito
+        g.pose().pushPose();
+        g.pose().translate(w, h, 0);
+        g.pose().scale(s, s, 1f);
+        hands(g, mc, p);
+        if (mc.gameMode.hasExperience()) {
+            String bars = String.valueOf(p.experienceLevel);
+            HudDigits.draw(g, bars, -BARS_RIGHT - HudDigits.width(bars) * BARS_SCALE, -SLOT_BOTTOM - HudDigits.GH * BARS_SCALE, BARS_SCALE, 0x20FF27);
+        }
+        if (survival && ClientTemperature.has()) temperature(g);
+        g.pose().popPose();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    // ---------------------------------------------------------------- experiencia
+    private static int lastLevel = -1;
+    private static long levelUpAt = -100000;
+
+    private static void xpBar(GuiGraphics g, Player p, float x0, int w, int h, float s) {
+        if (lastLevel >= 0 && p.experienceLevel > lastLevel) levelUpAt = net.minecraft.Util.getMillis();
+        lastLevel = p.experienceLevel;
+        float y0 = h - XP_TOP * s, y1 = y0 + XP_H * s;
+        fillF(g, x0, y0, w, y1, 0x55FFFFFF);
+        float fill = x0 + (w - x0) * Mth.clamp(p.experienceProgress, 0f, 1f);
+        fillF(g, x0, y0, fill, y1, 0xFF79FF26);
+        long t = net.minecraft.Util.getMillis() - levelUpAt;   // subiu uma barra: a barra inteira brilha e apaga
+        if (t < 600) fillF(g, x0, y0, w, y1, ((int) (200 * (1f - t / 600f)) << 24) | 0xFFFFFF);
+    }
+
+    private static void fillF(GuiGraphics g, float x0, float y0, float x1, float y1, int c) {
+        // fill com fracao: usa a pose para nao arredondar a barra fina
+        g.pose().pushPose();
+        g.pose().translate(x0, y0, 0);
+        g.pose().scale((x1 - x0) / 64f, (y1 - y0) / 64f, 1f);
+        g.fill(0, 0, 64, 64, c);
+        g.pose().popPose();
+    }
+
+    // ---------------------------------------------------------------- busto 3D
+    private static void bust(GuiGraphics g, Minecraft mc, Player p, float pt) {
+        if (p.isInvisible()) return;
+        // recorte: do canto ate BUST_W, ate um pouco acima da cabeca (em pixels da tela, sem a pose)
+        Matrix4f m = g.pose().last().pose();
+        Vector3f a = m.transformPosition(new Vector3f(0, -(HEAD_Y + HEAD * 0.75f), 0)), b = m.transformPosition(new Vector3f(BUST_W, 0, 0));
+        float k = HEAD / 0.5f;   // pixels por bloco (a cabeca tem meio bloco)
+        // pose: de frente, um pouco virado; a cabeca acompanha para onde a camera olha (com limite)
+        float bodyO = p.yBodyRotO, body = p.yBodyRot, yRotO = p.yRotO, yRot = p.getYRot(), xRotO = p.xRotO, xRot = p.getXRot(),
+                headO = p.yHeadRotO, head = p.yHeadRot;
+        float rel = Mth.clamp(Mth.wrapDegrees(Mth.rotLerp(pt, headO, head) - Mth.rotLerp(pt, bodyO, body)), -60f, 60f);
+        float pitch = Mth.clamp(Mth.lerp(pt, xRotO, xRot), -40f, 40f);
+        float face = 180f - 14f;
+        p.yBodyRot = p.yBodyRotO = face;
+        p.setYRot(face + rel * 0.6f); p.yRotO = p.getYRot();
+        p.yHeadRot = p.yHeadRotO = face + rel * 0.6f;
+        p.setXRot(pitch * 0.7f); p.xRotO = p.getXRot();
+        FirstPersonBody.gui++;
+        g.pose().pushPose();
+        g.pose().last().pose().identity();
+        g.enableScissor(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y));
+        g.pose().popPose();
+        try {
+            g.pose().pushPose();
+            g.pose().translate(HEAD_X, -HEAD_Y, 50);
+            g.pose().scale(k, k, -k);
+            g.pose().translate(0, p.getEyeHeight() + 0.12f, 0);   // centro da cabeca no ponto (HEAD_X, HEAD_Y)
+            Quaternionf q = new Quaternionf().rotateZ((float) Math.PI);
+            g.pose().mulPose(q);
+            Lighting.setupForEntityInInventory();
+            EntityRenderDispatcher d = mc.getEntityRenderDispatcher();
+            d.overrideCameraOrientation(new Quaternionf().rotateY((float) Math.PI));
+            d.setRenderShadow(false);
+            Draw.entity(d, p, g);
+            g.flush();
+            RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);   // o resto do visor por cima
+            d.setRenderShadow(true);
+            g.pose().popPose();
+            Lighting.setupFor3DItems();
+        } finally {
+            g.disableScissor();
+            FirstPersonBody.gui--;
+            p.yBodyRot = body; p.yBodyRotO = bodyO;
+            p.setYRot(yRot); p.yRotO = yRotO;
+            p.setXRot(xRot); p.xRotO = xRotO;
+            p.yHeadRot = head; p.yHeadRotO = headO;
+        }
+    }
+
+    // o desenho em si (separado para o RenderSystem.runAsFancy, como no inventario do jogo)
+    private static final class Draw {
+        static void entity(EntityRenderDispatcher d, Player p, GuiGraphics g) {
+            RenderSystem.runAsFancy(() -> d.render(p, 0.0, 0.0, 0.0, 0.0F, 1.0F, g.pose(), g.bufferSource(), 0xF000F0));
+        }
+    }
+
+    // ---------------------------------------------------------------- nivel
+    private static void level(GuiGraphics g, Minecraft mc) {
+        Component t = Component.literal("Lvl." + ClientStats.level()).withStyle(Style.EMPTY.withFont(INTER));
+        float tw = mc.font.width(t) * LVL_TEXT, pad = 7;
+        RoundRect.fill(g, LVL_X, -LVL_TOP, tw + pad * 2, LVL_H, 2.5f, 0x80000000);
+        g.pose().pushPose();
+        g.pose().translate(LVL_X + pad, -LVL_TOP + (LVL_H - 9 * LVL_TEXT) / 2f + 1.5f, 0);
+        g.pose().scale(LVL_TEXT, LVL_TEXT, 1f);
+        g.drawString(mc.font, t, 0, 0, 0xFFFFFFFF, false);
+        g.pose().popPose();
+    }
+
+    // ---------------------------------------------------------------- estamina (anel liso)
+    private static void stamina(GuiGraphics g) {
+        float f = Stamina.fraction();
+        long now = System.currentTimeMillis();
+        boolean flash = now - Stamina.deniedAt() < 350 && (now / 70) % 2 == 0;
+        arc(g, RING_X, -RING_Y, RING_R, 1f, flash ? 0xA0FF2040 : 0x60000000);   // fundo do anel (o que falta)
+        int col = Stamina.winded() ? 0xFFFF5A3C : 0xFF00FF62;
+        if (f > 0.001f) arc(g, RING_X, -RING_Y, RING_R, f, col);
+    }
+
+    /** anel (ring.png) de raio r em volta de (cx,cy), so a fracao 'frac' a partir do topo, no sentido horario */
+    private static void arc(GuiGraphics g, float cx, float cy, float r, float frac, int argb) {
+        g.flush();
+        Minecraft.getInstance().getTextureManager().getTexture(RING).setFilter(true, false);
+        RenderSystem.setShaderTexture(0, RING);
+        RenderSystem.setShader(GameRenderer::getPositionTexColorShader);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        Matrix4f m = g.pose().last().pose();
+        int segs = Math.max(2, (int) Math.ceil(96 * frac));
+        float out = r / Mth.cos(Mth.PI / 96f);   // poligono por fora do circulo (a textura faz a borda redonda)
+        int a = (argb >>> 24) & 255, rr = (argb >> 16) & 255, gg = (argb >> 8) & 255, bb = argb & 255;
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX_COLOR);
+        buf.addVertex(m, cx, cy, 0).setUv(0.5f, 0.5f).setColor(rr, gg, bb, a);
+        for (int i = segs; i >= 0; i--) {   // de tras para frente: a ordem dos vertices fica no sentido que a GUI desenha
+            float ang = -Mth.HALF_PI + Mth.TWO_PI * frac * i / segs;
+            float dx = Mth.cos(ang) * out, dy = Mth.sin(ang) * out;
+            buf.addVertex(m, cx + dx, cy + dy, 0).setUv(0.5f + 0.5f * dx / r, 0.5f + 0.5f * dy / r).setColor(rr, gg, bb, a);
+        }
+        RenderSystem.disableCull();
+        BufferUploader.drawWithShader(buf.buildOrThrow());
+        RenderSystem.enableCull();
+    }
+
+    /** disco liso (disk.png) */
+    private static void disk(GuiGraphics g, float cx, float cy, float r, int argb) {
+        Minecraft.getInstance().getTextureManager().getTexture(DISK).setFilter(true, false);
+        tinted(g, DISK, cx - r, cy - r, r * 2, r * 2, 0, 0, 128, 128, 128, 128, argb);
+    }
+
+    /** um pedaco de textura (u,v,uw,vh em texels) desenhado em (x,y,w,h) com cor/transparencia */
+    private static void tinted(GuiGraphics g, ResourceLocation t, float x, float y, float w, float h, int u, int v, int uw, int vh, int tw, int th, int argb) {
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.setShaderColor(((argb >> 16) & 255) / 255f, ((argb >> 8) & 255) / 255f, (argb & 255) / 255f, ((argb >>> 24) & 255) / 255f);
+        g.pose().pushPose();
+        g.pose().translate(x, y, 0);
+        g.pose().scale(w / uw, h / vh, 1f);
+        g.blit(t, 0, 0, u, v, uw, vh, tw, th);
+        g.pose().popPose();
+        g.flush();
+        RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+    }
+
+    // ---------------------------------------------------------------- fome e sede
+    private static void foodAndThirst(GuiGraphics g, Player p) {
+        int food = p.getFoodData().getFoodLevel(), water = ClientThirst.level();
+        boolean hungry = p.hasEffect(MobEffects.HUNGER), sick = p.hasEffect(MobEffects.CONFUSION);
+        int fi = Mth.clamp((food + 1) / 2, 0, 10), ti = Mth.clamp((water + 1) / 2, 0, 10);
+        tinted(g, FOOD, STAT_ICON_X, -FOOD_TOP, 14.5f, 15f, fi * 29, 0, 29, 30, 29 * 11, 30, hungry ? 0xFFA0FF70 : 0xFFFFFFFF);
+        tinted(g, THIRST, STAT_ICON_X, -THIRST_TOP, 14.5f, 13.5f, ti * 29, 0, 29, 27, 29 * 11, 27, sick ? 0xFFA0FF70 : 0xFFFFFFFF);
+        HudDigits.draw(g, String.valueOf(Math.round(food * 5f)), STAT_NUM_X, -FOOD_TOP + 2, NUM, 0xFFFFFF);
+        HudDigits.draw(g, String.valueOf(Math.round(water * 100f / com.bino.binosvanillaplus.thirst.Thirst.MAX)), STAT_NUM_X, -THIRST_TOP + 2, NUM, 0xFFFFFF);
+    }
+
+    // ---------------------------------------------------------------- coracoes, absorcao, ar, montaria
+    /** desenha e devolve quantas fileiras usou */
+    private static int hearts(GuiGraphics g, Player p, Minecraft mc) {
+        int ticks = mc.gui.getGuiTicks();
+        var rnd = net.minecraft.util.RandomSource.create(ticks * 312871L);
+        float hw = 29 * HEART_TEX, hh = 24 * HEART_TEX;
+        int count, rows;
+        if (p.getVehicle() instanceof LivingEntity v && v.showVehicleHealth()) {
+            // montado: a vida da montaria com cenouras (cheia, metade, perdida)
+            int hp = (int) Math.ceil(v.getHealth()), n = Math.min(30, (int) Math.ceil(v.getMaxHealth() / 2f));
+            for (int i = 0; i < n; i++) {
+                float x = HEART_X + (i % 10) * HEART_STEP, y = -HEART_BOTTOM - hh - (i / 10) * ROW_STEP;
+                int col = hp >= i * 2 + 2 ? 0 : hp == i * 2 + 1 ? 1 : 2;
+                tinted(g, CARROTS, x, y, hw, hh, col * 29, 0, 29, 24, 87, 24, 0xFFFFFFFF);
+            }
+            count = Math.min(n, 10);
+            rows = Math.max(1, (n + 9) / 10);
+        } else {
+            float hp = p.getHealth();
+            int full = (int) Math.ceil(hp), n = Math.max(1, (int) Math.ceil(p.getMaxHealth() / 2f));
+            int abs = (int) Math.ceil(p.getAbsorptionAmount()), an = (abs + 1) / 2;
+            int kind = p.hasEffect(MobEffects.WITHER) ? 2 : p.hasEffect(MobEffects.POISON) ? 1 : p.isFullyFrozen() ? 3 : 0;
+            int total = n + an;
+            for (int i = 0; i < total; i++) {
+                float x = HEART_X + (i % 10) * HEART_STEP, y = -HEART_BOTTOM - hh - (i / 10) * ROW_STEP;
+                if (full <= 4) y += rnd.nextInt(2);   // pouca vida: os coracoes tremem
+                if (i < n) {
+                    int col = full >= i * 2 + 2 ? 0 : full == i * 2 + 1 ? 1 : 2;
+                    tinted(g, HEARTS, x, y, hw, hh, col * 29, kind * 24, 29, 24, 87, 120, 0xFFFFFFFF);
+                } else {
+                    int j = i - n, col = abs >= j * 2 + 2 ? 0 : 1;
+                    tinted(g, HEARTS, x, y, hw, hh, col * 29, 4 * 24, 29, 24, 87, 120, 0xFFFFFFFF);
+                }
+            }
+            count = Math.min(total, 10);
+            rows = Math.max(1, (total + 9) / 10);
+        }
+        // ar: bolhas do Bino a direita do ultimo coracao (ou do ultimo amarelo), so debaixo d'agua / sem ar cheio
+        int air = p.getAirSupply(), maxAir = p.getMaxAirSupply();
+        if (p.isEyeInFluid(FluidTags.WATER) || air < maxAir) {
+            int fullB = Mth.ceil((air - 2) * 10.0 / maxAir), burst = Mth.ceil(air * 10.0 / maxAir) - fullB;
+            float bx = HEART_X + count * HEART_STEP + 3, size = 12, step = 12.5f;
+            float by = -HEART_BOTTOM - hh / 2f - size / 2f;
+            for (int i = 0; i < 10; i++) {
+                ResourceLocation spr = i < fullB ? AIR : i < fullB + burst ? AIR_BURSTING : AIR_EMPTY;
+                g.pose().pushPose();
+                g.pose().translate(bx + i * step, by, 0);
+                g.pose().scale(size / 9f, size / 9f, 1f);
+                RenderSystem.enableBlend();
+                g.blitSprite(spr, 0, 0, 9, 9);
+                g.pose().popPose();
+            }
+        }
+        return rows;
+    }
+
+    // ---------------------------------------------------------------- maos (canto direito)
+    private static void hands(GuiGraphics g, Minecraft mc, Player p) {
+        disk(g, -MAIN_X, -MAIN_Y, MAIN_R, 0x4D000000);
+        disk(g, -OFF_X, -OFF_Y, OFF_R, 0x4D000000);
+        // setinhas de trocar (a rodinha do mouse e as teclas 1-9 continuam trocando o item)
+        mc.getTextureManager().getTexture(ARROW).setFilter(true, false);
+        float aw = ARROW_H * 0.75f;
+        tinted(g, ARROW, -ARROW_R - aw, -MAIN_Y - ARROW_H / 2f, aw, ARROW_H, 4, 0, 24, 32, 32, 32, 0xFFFFFFFF);
+        g.pose().pushPose();
+        g.pose().translate(-ARROW_L, 0, 0);
+        g.pose().scale(-1f, 1f, 1f);
+        tinted(g, ARROW, -aw, -MAIN_Y - ARROW_H / 2f, aw, ARROW_H, 4, 0, 24, 32, 32, 32, 0xFFFFFFFF);
+        g.pose().popPose();
+
+        item(g, mc, p.getMainHandItem(), -MAIN_X, -MAIN_Y, MAIN_ITEM);
+        item(g, mc, p.getOffhandItem(), -OFF_X, -OFF_Y, OFF_ITEM);
+
+        // numero do slot escolhido (1-9)
+        String slot = String.valueOf(p.getInventory().selected + 1);
+        HudDigits.draw(g, slot, -SLOT_RIGHT - HudDigits.width(slot) * SLOT_SCALE, -SLOT_BOTTOM - HudDigits.GH * SLOT_SCALE, SLOT_SCALE, 0xFFFFFF);
+    }
+
+    private static void item(GuiGraphics g, Minecraft mc, ItemStack st, float cx, float cy, float k) {
+        if (st.isEmpty()) return;
+        g.pose().pushPose();
+        g.pose().translate(cx, cy, 0);
+        g.pose().scale(k, k, 1f);
+        g.renderItem(st, -8, -8);
+        g.renderItemDecorations(mc.font, st, -8, -8, "");   // barra de durabilidade (a quantidade vem abaixo)
+        g.pose().popPose();
+        if (st.getCount() > 1) {
+            String n = String.valueOf(st.getCount());
+            float ns = k >= 2 ? 1.6f : 1.1f;
+            g.pose().pushPose();
+            g.pose().translate(0, 0, 200);
+            HudDigits.draw(g, n, cx + 8 * k - HudDigits.width(n) * ns, cy + 8 * k - HudDigits.GH * ns, ns, 0xFFFFFF);
+            g.pose().popPose();
+        }
+    }
+
+    // ---------------------------------------------------------------- temperatura
+    private static void temperature(GuiGraphics g) {
+        int c = ClientTemperature.ambient();
+        boolean f = com.bino.binosvanillaplus.ClientConfig.fahrenheit();
+        String txt = (f ? Math.round(c * 9f / 5f + 32f) : c) + (f ? "°F" : "°C");
+        float tw = HudDigits.width(txt) * TEMP_TEXT;
+        HudDigits.draw(g, txt, -TEMP_X - tw / 2f, -TEMP_TOP, TEMP_TEXT, 0xFFFFFF);
+        // termometro do Bino: liquido na cor da faixa, subindo com a temperatura (-10 °C vazio, 45 °C cheio)
+        float k = THERMO_TEX, x = -TEMP_X - 15 * k / 2f, y = -THERMO_TOP;
+        int band = com.bino.binosvanillaplus.client.thirst.ClientTemperature.band(c);
+        int col = switch (band) { case 0 -> 0xFF5EC8FF; case 1 -> 0xFFA6E1FF; case 2 -> 0xFFFFFFFF; case 3 -> 0xFFFFB347; default -> 0xFFFF5533; };
+        float lvl = Mth.clamp((c + 10f) / 55f, 0f, 1f);
+        int top = 2, bottom = 27;   // linhas do liquido na textura
+        int rows = Math.max(10, Math.round((bottom - top) * lvl));   // o bulbo sempre cheio
+        int v = bottom - rows;
+        tinted(g, THERMO, x, y + v * k, 15 * k, rows * k, 15, v, 15, rows, 30, 29, col);
+        tinted(g, THERMO, x, y, 15 * k, 29 * k, 0, 0, 15, 29, 30, 29, 0xFFFFFFFF);
+    }
+}

@@ -23,6 +23,8 @@ public final class FirstPersonBody {
     private FirstPersonBody() {}
 
     private static boolean rendering;
+    /** >0 enquanto o jogador e' desenhado numa tela/visor (retrato do HUD, menus): ai ele aparece inteiro */
+    public static int gui;
     private static boolean pushed;
     // Modelo: o First-person Model (tr7zw). O corpo inteiro aparece (tronco, bracos, pernas, armadura), menos a cabeca;
     // recua um pouco para a camera nao ficar dentro do peito; maos vazias sao os bracos do proprio corpo (nada de
@@ -65,7 +67,7 @@ public final class FirstPersonBody {
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPre(RenderPlayerEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
-        if (e.getEntity() != mc.player || !active() || e.isCanceled()) return;
+        if (e.getEntity() != mc.player || gui > 0 || !active() || e.isCanceled()) return;
         rendering = true;
         PlayerModel<?> m = e.getRenderer().getModel();
         m.head.visible = false; m.hat.visible = false;
