@@ -41,7 +41,6 @@ import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
-import org.joml.Vector3f;
 
 import java.util.Set;
 
@@ -93,7 +92,12 @@ public final class BinoHud {
     /** altura do canto direito (o minimapa fica em cima dele) */
     private static final float RIGHT_H = MAIN_Y + MAIN_R + 6;
 
-    private static float scale() { return HudScale.scale; }
+    // (30/11) o tamanho acompanha a altura da tela, como no desenho (1600x900): o mesmo pedaco da tela em qualquer
+    // "Escala da interface" do jogo. O "Tamanho do visor" (115% por padrao) aumenta/diminui a partir dai.
+    private static float scale() {
+        float fit = Minecraft.getInstance().getWindow().getGuiScaledHeight() / 450f;
+        return fit * HudScale.scale / 1.15f;
+    }
 
     /** quantos pixels de interface o canto de baixo a direita ocupa (para o minimapa subir) */
     public static int rightHeight() { return active() ? Math.round(RIGHT_H * scale()) : 0; }
@@ -207,9 +211,7 @@ public final class BinoHud {
     // ---------------------------------------------------------------- busto 3D
     private static void bust(GuiGraphics g, Minecraft mc, Player p, float pt) {
         if (p.isInvisible()) return;
-        // recorte: do canto ate BUST_W, ate um pouco acima da cabeca (em pixels da tela, sem a pose)
-        Matrix4f m = g.pose().last().pose();
-        Vector3f a = m.transformPosition(new Vector3f(0, -(HEAD_Y + HEAD * 0.75f), 0)), b = m.transformPosition(new Vector3f(BUST_W, 0, 0));
+        // (30/11) sem recorte: o busto aparece inteiro (ombros, ombreiras, chifres do capacete...); so a borda da tela corta
         float k = HEAD / 0.5f;   // pixels por bloco (a cabeca tem meio bloco)
         // pose: de frente, um pouco virado; a cabeca acompanha para onde a camera olha (com limite)
         float bodyO = p.yBodyRotO, body = p.yBodyRot, yRotO = p.yRotO, yRot = p.getYRot(), xRotO = p.xRotO, xRot = p.getXRot(),
@@ -222,10 +224,6 @@ public final class BinoHud {
         p.yHeadRot = p.yHeadRotO = face + rel * 0.6f;
         p.setXRot(pitch * 0.7f); p.xRotO = p.getXRot();
         FirstPersonBody.gui++;
-        g.pose().pushPose();
-        g.pose().last().pose().identity();
-        g.enableScissor(Math.round(a.x), Math.round(a.y), Math.round(b.x), Math.round(b.y));
-        g.pose().popPose();
         try {
             g.pose().pushPose();
             g.pose().translate(HEAD_X, -HEAD_Y, 50);
@@ -244,7 +242,6 @@ public final class BinoHud {
             g.pose().popPose();
             Lighting.setupFor3DItems();
         } finally {
-            g.disableScissor();
             FirstPersonBody.gui--;
             p.yBodyRot = body; p.yBodyRotO = bodyO;
             p.setYRot(yRot); p.yRotO = yRotO;
@@ -272,18 +269,45 @@ public final class BinoHud {
         g.pose().popPose();
     }
 
-    // ---------------------------------------------------------------- estamina (anel liso)
+    // ---------------------------------------------------------------- estamina (anel liso com os efeitos de antes)
+    // O anel e' dividido em SEG pedacos (como os pixels do desenho antigo). O pedaco que some passa por verde-escuro,
+    // vermelho e laranja/amarelo e apaga (alguns apagam antes, como antes); o que volta passa por azuis ate o verde.
+    // O primeiro a sumir e' o do topo, girando para a esquerda. Sem estamina e apertando: o que falta pisca vermelho.
+    private static final int SEG = 120;
+    private static final long[] LOST = new long[SEG], GAINED = new long[SEG];
+    private static final boolean[] ON = new boolean[SEG];
+    private static boolean segInit;
+    private static final int GREEN = 0xFF00FF62;
+
     private static void stamina(GuiGraphics g) {
         float f = Stamina.fraction();
         long now = System.currentTimeMillis();
         boolean flash = now - Stamina.deniedAt() < 350 && (now / 70) % 2 == 0;
-        arc(g, RING_X, -RING_Y, RING_R, 1f, flash ? 0xA0FF2040 : 0x60000000);   // fundo do anel (o que falta)
-        int col = Stamina.winded() ? 0xFFFF5A3C : 0xFF00FF62;
-        if (f > 0.001f) arc(g, RING_X, -RING_Y, RING_R, f, col);
+        int[] col = new int[SEG];
+        for (int i = 0; i < SEG; i++) {
+            float pos = (i + 0.5f) / SEG;              // 0 no topo, crescendo para a esquerda
+            boolean on = pos >= 1f - f - 1e-4f;        // some primeiro o do topo
+            if (!segInit) ON[i] = on;
+            if (on != ON[i]) { if (on) GAINED[i] = now; else LOST[i] = now; ON[i] = on; }
+            int c;
+            if (on) {
+                long t = now - GAINED[i];
+                c = t >= 300 ? GREEN : t < 60 ? (i % 2 == 0 ? 0xFF0088FF : 0xFF009EFF) : t < 120 ? 0xFF00B5FF : t < 190 ? 0xFF00E2FF : 0xFF00FFAB;
+                if (Stamina.winded()) c = 0xFFFF5A3C;
+            } else {
+                long t = now - LOST[i];
+                if (t >= 300 || (t > 220 && ((i * 7) % 3) == 0)) c = flash ? 0xFFFF2040 : 0;   // apagou
+                else c = t < 80 ? 0xFF19822D : t < 160 ? (i % 2 == 0 ? 0xFFFF0051 : 0xFFFF003B) : (i % 2 == 0 ? 0xFFFF7F00 : 0xFFFFA100);
+            }
+            col[i] = c;
+        }
+        segInit = true;
+        ring(g, RING_X, -RING_Y, RING_R, null, 0x60000000);   // fundo do anel (o que falta)
+        ring(g, RING_X, -RING_Y, RING_R, col, 0);
     }
 
-    /** anel (ring.png) de raio r em volta de (cx,cy), so a fracao 'frac' a partir do topo, no sentido horario */
-    private static void arc(GuiGraphics g, float cx, float cy, float r, float frac, int argb) {
+    /** anel (ring.png) em volta de (cx,cy); cada pedaco com a sua cor (0 = nao desenha); cols null = tudo em 'argb' */
+    private static void ring(GuiGraphics g, float cx, float cy, float r, int[] cols, int argb) {
         g.flush();
         Minecraft.getInstance().getTextureManager().getTexture(RING).setFilter(true, false);
         RenderSystem.setShaderTexture(0, RING);
@@ -291,16 +315,22 @@ public final class BinoHud {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         Matrix4f m = g.pose().last().pose();
-        int segs = Math.max(2, (int) Math.ceil(96 * frac));
-        float out = r / Mth.cos(Mth.PI / 96f);   // poligono por fora do circulo (a textura faz a borda redonda)
-        int a = (argb >>> 24) & 255, rr = (argb >> 16) & 255, gg = (argb >> 8) & 255, bb = argb & 255;
-        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_FAN, DefaultVertexFormat.POSITION_TEX_COLOR);
-        buf.addVertex(m, cx, cy, 0).setUv(0.5f, 0.5f).setColor(rr, gg, bb, a);
-        for (int i = segs; i >= 0; i--) {   // de tras para frente: a ordem dos vertices fica no sentido que a GUI desenha
-            float ang = -Mth.HALF_PI + Mth.TWO_PI * frac * i / segs;
-            float dx = Mth.cos(ang) * out, dy = Mth.sin(ang) * out;
-            buf.addVertex(m, cx + dx, cy + dy, 0).setUv(0.5f + 0.5f * dx / r, 0.5f + 0.5f * dy / r).setColor(rr, gg, bb, a);
+        float out = r / Mth.cos(Mth.PI / SEG);   // poligono por fora do circulo (a textura faz a borda redonda)
+        BufferBuilder buf = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_TEX_COLOR);
+        boolean any = false;
+        for (int i = 0; i < SEG; i++) {
+            int c = cols == null ? argb : cols[i];
+            if ((c >>> 24) == 0) continue;
+            any = true;
+            int a = (c >>> 24) & 255, rr = (c >> 16) & 255, gg = (c >> 8) & 255, bb = c & 255;
+            // pedaco i: do topo para a esquerda (sentido anti-horario na tela)
+            float a0 = -Mth.HALF_PI - Mth.TWO_PI * i / SEG, a1 = -Mth.HALF_PI - Mth.TWO_PI * (i + 1) / SEG;
+            float x0 = Mth.cos(a0) * out, y0 = Mth.sin(a0) * out, x1 = Mth.cos(a1) * out, y1 = Mth.sin(a1) * out;
+            buf.addVertex(m, cx, cy, 0).setUv(0.5f, 0.5f).setColor(rr, gg, bb, a);
+            buf.addVertex(m, cx + x0, cy + y0, 0).setUv(0.5f + 0.5f * x0 / r, 0.5f + 0.5f * y0 / r).setColor(rr, gg, bb, a);
+            buf.addVertex(m, cx + x1, cy + y1, 0).setUv(0.5f + 0.5f * x1 / r, 0.5f + 0.5f * y1 / r).setColor(rr, gg, bb, a);
         }
+        if (!any) { buf.build(); return; }
         RenderSystem.disableCull();
         BufferUploader.drawWithShader(buf.buildOrThrow());
         RenderSystem.enableCull();
@@ -421,7 +451,13 @@ public final class BinoHud {
         g.pose().translate(cx, cy, 0);
         g.pose().scale(k, k, 1f);
         g.renderItem(st, -8, -8);
-        g.renderItemDecorations(mc.font, st, -8, -8, "");   // barra de durabilidade (a quantidade vem abaixo)
+        g.pose().popPose();
+        // barra de durabilidade menor que o item (a quantidade vem abaixo)
+        float kd = Math.min(k, 1.6f);
+        g.pose().pushPose();
+        g.pose().translate(cx, cy + 8 * k - 8 * kd, 0);
+        g.pose().scale(kd, kd, 1f);
+        g.renderItemDecorations(mc.font, st, -8, -8, "");
         g.pose().popPose();
         if (st.getCount() > 1) {
             String n = String.valueOf(st.getCount());
