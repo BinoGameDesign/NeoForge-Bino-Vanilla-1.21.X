@@ -33,6 +33,7 @@ final class FaceMap {
     final Px[] lid;             // cor da palpebra de cada olho
     final boolean[] brow;       // colunas com sobrancelha (na linha eyeRow-1)
     final int mouthRow, mouthL, mouthR;
+    int eyeH = 1;               // olho de 1 ou 2 linhas (a de baixo parecida com a dos olhos)
 
     private FaceMap(int faceH, Px[][] grid, Px skin, int eyeRow, int[][] eyes, Px[] lid, boolean[] brow, int mouthRow, int mouthL, int mouthR) {
         this.faceH = faceH; this.grid = grid; this.skin = skin; this.eyeRow = eyeRow; this.eyes = eyes; this.lid = lid;
@@ -181,6 +182,16 @@ final class FaceMap {
             }
             if (l >= 0 && rr > l) { mouthRow = r; mL = l; mR = rr; }
         }
-        return new FaceMap(faceH, g, skin, eyeRow, eyes, lid, brow, mouthRow, mL, mR);
+        FaceMap fm = new FaceMap(faceH, g, skin, eyeRow, eyes, lid, brow, mouthRow, mL, mR);
+        // olho de 2 linhas: a linha de baixo tambem e' "nao-pele" e parecida com a de cima nas colunas dos dois olhos
+        if (eyeRow + 1 < faceH && (mouthRow < 0 || mouthRow > eyeRow + 1)) {
+            boolean two = true;
+            for (int[] e : eyes) for (int c = e[0]; c <= e[1]; c++) {
+                int up = g[c][eyeRow].rgb(), dn = g[c][eyeRow + 1].rgb();
+                if (dist(dn, skinRgb) < 40 || dist(up, dn) > 70) two = false;
+            }
+            if (two) fm.eyeH = 2;
+        }
+        return fm;
     }
 }
