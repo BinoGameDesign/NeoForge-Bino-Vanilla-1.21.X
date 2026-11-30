@@ -29,11 +29,11 @@ final class FaceMap {
     final Px[][] grid;          // [coluna][linha]
     final Px skin;
     final int eyeRow;
-    final int[][] eyes;         // {inicio, fim (inclusive), pupila (coluna) ou -1, branco (coluna) ou -1}
+    final int[][] eyes;         // {inicio, fim (inclusive), pupila de, pupila ate (ou -1), branco (coluna) ou -1, altura}
     final Px[] lid;             // cor da palpebra de cada olho
     final boolean[] brow;       // colunas com sobrancelha (na linha eyeRow-1)
     final int mouthRow, mouthL, mouthR;
-    int eyeH = 1;               // olho de 1 ou 2 linhas (a de baixo parecida com a dos olhos)
+    int eyeH = 1;               // altura do olho mais alto (1 a 3 linhas)
 
     private FaceMap(int faceH, Px[][] grid, Px skin, int eyeRow, int[][] eyes, Px[] lid, boolean[] brow, int mouthRow, int mouthL, int mouthR) {
         this.faceH = faceH; this.grid = grid; this.skin = skin; this.eyeRow = eyeRow; this.eyes = eyes; this.lid = lid;
@@ -82,6 +82,14 @@ final class FaceMap {
         }
     }
 
+    /** pixel que pode ser olho: diferente da pele e nao e' cabelo descendo pela borda */
+    private static boolean eyeish(Px[][] g, int c, int r, int skin, int hair, int edge) {
+        int px = g[c][r].rgb();
+        if (dist(px, skin) < 40) return false;
+        boolean hairy = dist(px, hair) < 30 && (c == edge || (r > 0 && dist(g[c][r - 1].rgb(), hair) < 30));
+        return !hairy;
+    }
+
     // NativeImage guarda ABGR
     private static int rgb(int abgr) { return ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF); }
     private static int alpha(int abgr) { return (abgr >>> 24) & 0xFF; }
@@ -124,39 +132,47 @@ final class FaceMap {
         if (eyeRow < 0) return null;
         int[][] eyes = new int[2][];
         Px[] lid = new Px[2];
+        // (30/11) olho de qualquer tamanho: em cada metade, o pedaco continuo de "nao-pele" mais perto do meio da metade
+        // (sem contar cabelo que desce pela borda do rosto); a altura vai descendo enquanto as linhas de baixo tambem
+        // forem olho. Pupila = as colunas mais escuras; branco = a mais clara (se forem bem diferentes).
+        int hair = g[3][0].rgb();
+        int maxH = 1;
         for (int side = 0; side < 2; side++) {
-            int c0 = side * 4, mid = side == 0 ? 2 : 5;
-            // o pedaco continuo de "nao-pele" mais perto do meio da metade
+            int c0 = side * 4, mid = side == 0 ? 2 : 5, edge = side == 0 ? 0 : 7;
             int bs = -1, be = -1, bd = 99;
             for (int c = c0; c < c0 + 4; c++) {
-                if (dist(g[c][eyeRow].rgb(), skinRgb) < 40) continue;
+                if (!eyeish(g, c, eyeRow, skinRgb, hair, edge)) continue;
                 int e = c;
-                while (e + 1 < c0 + 4 && dist(g[e + 1][eyeRow].rgb(), skinRgb) >= 40) e++;
+                while (e + 1 < c0 + 4 && eyeish(g, e + 1, eyeRow, skinRgb, hair, edge)) e++;
                 int d = Math.abs((c + e) / 2 - mid);
                 if (d < bd) { bd = d; bs = c; be = e; }
                 c = e;
             }
             if (bs < 0) return null;
-            // (30/11) o olho tem 2 pixels: dentro do pedaco achado (que pode pegar cabelo/sombra do lado), o par vizinho
-            // com mais contraste (pupila escura + branco claro). Sem contraste (olho todo escuro, zumbi): os 2 pixels
-            // mais perto do meio da metade. Pedaco de 1 pixel: olho de 1 pixel (so pisca).
-            int pupil = -1, white = -1;
-            if (be > bs) {
-                int pa = -1, pd = -1;
-                for (int c = bs; c < be; c++) {
-                    int d = Math.abs(lum(g[c][eyeRow].rgb()) - lum(g[c + 1][eyeRow].rgb()));
-                    if (d > pd) { pd = d; pa = c; }
-                }
-                if (pd > 40) {
-                    bs = pa; be = pa + 1;
-                    boolean firstDark = lum(g[bs][eyeRow].rgb()) < lum(g[be][eyeRow].rgb());
-                    pupil = firstDark ? bs : be; white = firstDark ? be : bs;
-                } else {
-                    int a = Math.max(bs, Math.min(be - 1, mid - (side == 0 ? 1 : 0)));
-                    bs = a; be = a + 1;
-                }
+            int dark = bs, light = bs;
+            for (int c = bs; c <= be; c++) {
+                if (lum(g[c][eyeRow].rgb()) < lum(g[dark][eyeRow].rgb())) dark = c;
+                if (lum(g[c][eyeRow].rgb()) > lum(g[light][eyeRow].rgb())) light = c;
             }
-            eyes[side] = new int[]{bs, be, pupil, white};
+            int pL = -1, pR = -1, white = -1;
+            if (light != dark && lum(g[light][eyeRow].rgb()) - lum(g[dark][eyeRow].rgb()) > 40) {
+                int dl = lum(g[dark][eyeRow].rgb());
+                pL = dark; pR = dark;
+                while (pL - 1 >= bs && lum(g[pL - 1][eyeRow].rgb()) - dl < 20) pL--;
+                while (pR + 1 <= be && lum(g[pR + 1][eyeRow].rgb()) - dl < 20) pR++;
+                white = light;
+                if (pL == bs && pR == be) { pL = pR = white = -1; }
+            }
+            int h = 1;
+            for (int r = eyeRow + 1; r < Math.min(faceH - 1, eyeRow + 3); r++) {
+                boolean all = true;
+                for (int c = bs; c <= be; c++)
+                    if (!eyeish(g, c, r, skinRgb, hair, edge) || dist(g[c][r].rgb(), g[c][r - 1].rgb()) > 70) all = false;
+                if (!all) break;
+                h++;
+            }
+            maxH = Math.max(maxH, h);
+            eyes[side] = new int[]{bs, be, pL, pR, white, h};
             Px above = eyeRow > 0 ? g[bs][eyeRow - 1] : null;
             lid[side] = above != null && dist(above.rgb(), skinRgb) < 50 ? above : skin;
         }
@@ -174,7 +190,7 @@ final class FaceMap {
         }
         // boca
         int mouthRow = -1, mL = -1, mR = -1;
-        for (int r = eyeRow + 2; r < faceH && mouthRow < 0; r++) {
+        for (int r = eyeRow + maxH + 1; r < faceH && mouthRow < 0; r++) {
             int l = -1, rr = -1;
             for (int c = 2; c <= 5; c++) {
                 int px = g[c][r].rgb();
@@ -183,15 +199,7 @@ final class FaceMap {
             if (l >= 0 && rr > l) { mouthRow = r; mL = l; mR = rr; }
         }
         FaceMap fm = new FaceMap(faceH, g, skin, eyeRow, eyes, lid, brow, mouthRow, mL, mR);
-        // olho de 2 linhas: a linha de baixo tambem e' "nao-pele" e parecida com a de cima nas colunas dos dois olhos
-        if (eyeRow + 1 < faceH && (mouthRow < 0 || mouthRow > eyeRow + 1)) {
-            boolean two = true;
-            for (int[] e : eyes) for (int c = e[0]; c <= e[1]; c++) {
-                int up = g[c][eyeRow].rgb(), dn = g[c][eyeRow + 1].rgb();
-                if (dist(dn, skinRgb) < 40 || dist(up, dn) > 70) two = false;
-            }
-            if (two) fm.eyeH = 2;
-        }
+        fm.eyeH = maxH;
         return fm;
     }
 }

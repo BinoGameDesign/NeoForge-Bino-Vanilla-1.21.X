@@ -85,6 +85,8 @@ public final class Face {
         final Random rnd;
         float nextBlink, blinkAt = -100, lastAge = -1;
         float open = 1, look, browY, tilt, mouth, blush;
+        int lookD, pendingLook = 9;    // olhar "em degraus" (-1/0/1); a troca acontece no meio de uma piscada
+        float pendingAt, lastLookChange = -100;
         State(int id) { rnd = new Random(id * 31L + 7); nextBlink = 20 + rnd.nextInt(60); }
     }
     private static final Map<Integer, State> STATES = new HashMap<>();
@@ -128,7 +130,17 @@ public final class Face {
             double dx = target.getX() - e.getX(), dz = target.getZ() - e.getZ(), len = Math.sqrt(dx * dx + dz * dz);
             if (len > 0.01) want += (float) (-(dx * rx + dz * rz) / len) * 1.4f;
         }
-        if (e.hasEffect(MobEffects.CONFUSION)) want = Mth.sin(age * 0.5f);
+        // (30/11) os olhos nao deslizam: mudam de lado de uma vez, escondidos por uma piscada (como um olhar de verdade);
+        // trocas muito seguidas (menos de 0,6 s) so pulam. Tonto (nausea): vai e volta sem piscar.
+        boolean dizzy = e.hasEffect(MobEffects.CONFUSION);
+        int d = dizzy ? ((t / 5) % 2 == 0 ? -1 : 1)
+                : want > (s.lookD == 1 ? 0.35f : 0.55f) ? 1 : want < (s.lookD == -1 ? -0.35f : -0.55f) ? -1 : 0;
+        if (d != s.lookD && s.pendingLook == 9) {
+            if (dizzy || undead || age - s.lastLookChange < 12 || age - s.blinkAt < 2.2f) { s.lookD = d; s.lastLookChange = age; }
+            else { s.blinkAt = age; s.pendingLook = d; s.pendingAt = age + 1.1f; s.nextBlink = Math.max(s.nextBlink, age + 30); }
+        }
+        if (s.pendingLook != 9 && age >= s.pendingAt) { s.lookD = s.pendingLook; s.pendingLook = 9; s.lastLookChange = age; }
+        if (age - s.blinkAt < 2.2f && !undead) open = 0f;
         // sobrancelhas e boca pelo que esta acontecendo
         boolean angry = (e instanceof Mob m && m.isAggressive()) || e.swinging || e.isBlocking() || guardFn.test(e);
         boolean scared = e.getHealth() < e.getMaxHealth() * 0.3f || e.fallDistance > 4f;
@@ -153,7 +165,7 @@ public final class Face {
         if (e.isSleeping() || e.hasEffect(MobEffects.REGENERATION)) blush = Math.max(blush, 0.8f);
         // valores chegando suave (a palpebra e' rapida; o resto mais devagar)
         s.open = approach(s.open, open, open < s.open ? 45f : 22f, dt);
-        s.look = approach(s.look, Mth.clamp(want, -1f, 1f), 10f, dt);
+        s.look = s.lookD;
         s.browY = approach(s.browY, browY, 12f, dt);
         s.tilt = approach(s.tilt, tilt, 12f, dt);
         s.mouth = approach(s.mouth, mouth, 25f, dt);
@@ -201,29 +213,31 @@ public final class Face {
     private static final float Z_ERASE = 0.02f, Z_EYE = 0.03f, Z_PUPIL = 0.04f, Z_LID = 0.05f, Z_BROW = 0.06f, Z_MOUTH = 0.03f;
 
     private static void draw(Quads q, FaceMap f, State s) {
-        int er = f.eyeRow, eh = f.eyeH;
+        int er = f.eyeRow;
         boolean hat = f.grid[f.eyes[0][0]][er].hat();
         q.hat = hat;
         float lift = Mth.clamp(s.browY, -1f, 0.5f);
         for (int side = 0; side < 2; side++) {
             int[] eye = f.eyes[side];
+            int eh = eye[5];
             float x0 = eye[0], x1 = eye[1] + 1f, y0 = er, y1 = er + eh;
-            FaceMap.Px white = eye[3] >= 0 ? f.grid[eye[3]][er] : f.grid[eye[0]][er];
-            FaceMap.Px pupil = eye[2] >= 0 ? f.grid[eye[2]][er] : null;
-            // 1) apaga o olho original (pele) e redesenha o branco
+            // 1) apaga o olho original (pele) e redesenha o branco, linha por linha (cor de cada linha do olho)
             q.rect(x0, y0, x1, y1, f.lid[side], 1f, Z_ERASE, 0f);
-            if (pupil == null) {
-                q.rect(x0, y0, x1, y1, f.grid[eye[0]][er], 1f, Z_EYE, 0f);   // olho de uma cor so: fica como e'
+            if (eye[2] < 0) {
+                for (int c = eye[0]; c <= eye[1]; c++) for (int j = 0; j < eh; j++)
+                    q.rect(c, er + j, c + 1, er + j + 1, f.grid[c][er + j], 1f, Z_EYE, 0f);   // olho sem pupila: fica como e'
             } else {
-                q.rect(x0, y0, x1, y1, white, 1f, Z_EYE, 0f);
-                // 2) pupila (1 px de largura) deslizando: -1 = coluna da esquerda da textura (direita do personagem)
-                float home = eye[2], px = s.look < 0 ? Mth.lerp(-s.look, home, x0) : Mth.lerp(s.look, home, x1 - 1f);
-                q.rect(px, y0, px + 1f, y1, pupil, 1f, Z_PUPIL, 0f);
+                for (int j = 0; j < eh; j++) q.rect(x0, er + j, x1, er + j + 1, f.grid[eye[4]][er + j], 1f, Z_EYE, 0f);
+                // 2) pupila (do tamanho da da skin) encostada no lado para onde olha: -1 = coluna menor da textura
+                int pw = eye[3] - eye[2] + 1;
+                int px = s.look < 0 ? eye[0] : s.look > 0 ? eye[1] + 1 - pw : eye[2];
+                for (int i = 0; i < pw; i++) for (int j = 0; j < eh; j++)
+                    q.rect(px + i, er + j, px + i + 1, er + j + 1, f.grid[eye[2] + i][er + j], 1f, Z_PUPIL, 0f);
             }
             // 3) palpebra descendo do alto do olho (cor da pele de cima) + linha de cilio na borda
             float shut = 1f - Mth.clamp(s.open, 0f, 1f);
             if (shut > 0.02f) {
-                float ly = y0 + eh * shut;
+                float ly = y0 + eh * shut;   // (altura deste olho)
                 q.rect(x0, y0, x1, ly, f.lid[side], 1f, Z_LID, 0f);
                 FaceMap.Px lash = browPx(f, side);
                 float lw = 0.22f + 0.15f * shut;
@@ -243,14 +257,14 @@ public final class Face {
             float ml, mr, my;
             FaceMap.Px mp;
             if (f.mouthRow >= 0) { ml = f.mouthL; mr = f.mouthR + 1f; my = f.mouthRow; mp = f.grid[f.mouthL][f.mouthRow]; }
-            else { ml = 3f; mr = 5f; my = Math.min(f.faceH - 2, er + eh + 2); mp = f.skin; }
+            else { ml = 3f; mr = 5f; my = Math.min(f.faceH - 2, er + f.eyeH + 2); mp = f.skin; }
             float h = 0.35f + 1.1f * s.mouth;
             float w = (mr - ml) * (0.7f + 0.3f * s.mouth), cx = (ml + mr) / 2f;
             q.rect(cx - w / 2f, my + 0.3f, cx + w / 2f, Math.min(f.faceH, my + 0.3f + h), mp, mp == f.skin ? 0.3f : 0.45f, Z_MOUTH, 0f);
         }
         // 6) bochechas coradas (pele avermelhada embaixo dos olhos)
-        if (s.blush > 0.05f && er + eh < f.faceH) {
-            float y = er + eh + 0.15f, a = s.blush;
+        if (s.blush > 0.05f && er + f.eyeH < f.faceH) {
+            float y = er + f.eyeH + 0.15f, a = s.blush;
             for (int side = 0; side < 2; side++) {
                 float c = side == 0 ? f.eyes[0][0] : f.eyes[1][1] + 1f - 1.4f;
                 q.tint(c, y, c + 1.4f, y + 0.7f, f.skin, 1f, 1f - 0.35f * a, 1f - 0.35f * a, Z_MOUTH);
