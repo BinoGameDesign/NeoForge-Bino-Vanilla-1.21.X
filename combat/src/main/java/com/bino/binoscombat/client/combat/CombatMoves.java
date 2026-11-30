@@ -398,6 +398,14 @@ public final class CombatMoves {
     private static int chargeShown;
 
     public static boolean charging() { return chargeMove != null; }
+
+    /** golpe que esta entidade faz agora (para o rosto): {indice do CombatMove, progresso 0..1, machado 0/1} ou null */
+    public static float[] activeFor(int entityId) {
+        Active a = ACTIVE.get(entityId);
+        long now = System.currentTimeMillis();
+        if (a == null || a.done(now)) return null;
+        return new float[]{a.move.ordinal(), a.u(now), a.axe ? 1f : 0f};
+    }
     public static float chargeProgress(long now) { return chargeMove == null ? 0f : Math.min(1f, (now - chargeAt) / (float) CombatMove.CHARGE_MS[3]); }
 
     private static void chargeTick(Minecraft mc, LocalPlayer p, long now) {

@@ -59,6 +59,12 @@ public final class Face {
     /** em guarda/defendendo (o Combat liga aqui) */
     public static Predicate<LivingEntity> guardFn = e -> false;
 
+    /** indices do vetor de alvos que o Combat pode mudar (golpes, carga, parry, atordoado...) */
+    public static final int OPEN = 0, BROW_Y = 1, TILT = 2, MOUTH = 3;
+    /** o Combat liga aqui as reacoes dos golpes: recebe os alvos ja calculados e muda o que quiser */
+    public interface Mod { void apply(LivingEntity e, float age, float[] targets); }
+    public static Mod combatMod = null;
+
     @SubscribeEvent
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void addLayers(EntityRenderersEvent.AddLayers e) {
@@ -161,6 +167,13 @@ public final class Face {
             mouth = (t % 30) < 10 ? 1f : 0.5f;
         } else if (e.swinging && e.swingTime < 3 && e instanceof Player) {
             mouth = 0.5f;
+        }
+        // golpes do Combat (o dano ainda manda mais: com hurtTime alto fica a careta de dor)
+        if (combatMod != null && e.hurtTime <= 5) {
+            float[] tg = {open, browY, tilt, mouth};
+            combatMod.apply(e, age, tg);
+            open = tg[OPEN]; browY = tg[BROW_Y]; tilt = tg[TILT]; mouth = tg[MOUTH];
+            if (age - s.blinkAt < 2.2f && !undead) open = 0f;   // a piscada continua valendo
         }
         if (e.isSleeping() || e.hasEffect(MobEffects.REGENERATION)) blush = Math.max(blush, 0.8f);
         // valores chegando suave (a palpebra e' rapida; o resto mais devagar)
