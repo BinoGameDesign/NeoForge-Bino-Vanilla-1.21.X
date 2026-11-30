@@ -116,8 +116,10 @@ public final class Face {
     /** atualiza o rosto (alvos pelo que esta acontecendo, valores chegando suave) */
     static State express(LivingEntity e, float age, float netHeadYaw) {
         State s = state(e);
+        // (30/11) o tempo voltou (renasceu, ou outra entidade com o mesmo id): comeca do zero - antes a piscada/olhar
+        // marcados na vida anterior (tempo maior) deixavam os olhos fechados por um bom tempo depois de renascer
+        if (s.lastAge >= 0 && age < s.lastAge - 1) { s = new State(e.getId()); STATES.put(e.getId(), s); }
         float dt = s.lastAge < 0 ? 0f : Mth.clamp((age - s.lastAge) / 20f, 0f, 0.25f);
-        if (age < s.lastAge - 1) dt = 0.05f;   // (age voltou: outra entidade com o mesmo id)
         s.lastAge = age;
         boolean undead = e instanceof Zombie;
         int t = (int) age;
@@ -219,6 +221,12 @@ public final class Face {
             if (f == null) return;
             State st = express(e, age, netHeadYaw);
             ps.pushPose();
+            // (30/11) filhote humanoide (zumbi bebe): o jogo desenha a cabeca menor (1,5/2) e mais baixa (16 px) que a
+            // pose da cabeca; sem isso os olhos ficavam flutuando acima do zumbi bebe
+            if (e.isBaby() && getParentModel() instanceof net.minecraft.client.model.HumanoidModel<?>) {
+                ps.scale(0.75f, 0.75f, 0.75f);
+                ps.translate(0f, 1f, 0f);
+            }
             head.translateAndRotate(ps);
             VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(tex));
             int overlay = LivingEntityRenderer.getOverlayCoords(e, 0f);
