@@ -59,7 +59,8 @@ public final class RegionTitle {
 
         float scale = 1.2f;
         int tw = mc.font.width(text);
-        float x = 20 + com.bino.binosvanillaplus.client.hud.BinoHud.leftInset() - (1f - in) * 16f;   // desliza da esquerda (30/11: depois do busto do HUD)
+        float inset = com.bino.binosvanillaplus.client.hud.BinoHud.leftInset();
+        float x = (inset > 0 ? inset : 20) - (1f - in) * 16f;   // desliza da esquerda (30/11: comeca junto da borda esquerda da estamina)
         float y = g.guiHeight() - 96;
         int a = Math.max(4, (int) (255 * vis));
         // linha fina em cima do nome, crescendo

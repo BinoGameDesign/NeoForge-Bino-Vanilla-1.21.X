@@ -210,7 +210,7 @@ public final class BinoHud {
 
         // barra de experiencia: em toda a base, do busto ate a borda direita
         alpha = aXp;
-        if (alpha > 0.01f) xpBar(g, p, BUST_W * s, w, h, s);
+        if (alpha > 0.01f) xpBar(g, p, 0, w, h, s);   // (30/11) comeca na borda esquerda, atras do busto
 
         // ---- canto esquerdo
         g.pose().pushPose();
@@ -635,13 +635,17 @@ public final class BinoHud {
         String txt = (f ? Math.round(c * 9f / 5f + 32f) : c) + (f ? "°F" : "°C");
         float tw = mc.font.width(txt) * TEMP_TEXT;
         text(g, mc, txt, -TEMP_X - tw / 2f, -TEMP_TOP, TEMP_TEXT, 0xFFFFFF);
-        // termometro do Bino: liquido na cor da faixa, subindo com a temperatura (-10 °C vazio, 45 °C cheio)
+        // termometro do Bino (30/11): o liquido branco sobe e desce entre os limites do sistema de temperatura
+        // (Temperature.EXTREME_COLD = vazio ... EXTREME_HOT = cheio). Muito frio (faixa congelante): azul claro piscando;
+        // muito quente (faixa escaldante): laranja piscando.
         float k = THERMO_TEX, x = -TEMP_X - 15 * k / 2f, y = -THERMO_TOP;
-        int band = com.bino.binosvanillaplus.client.thirst.ClientTemperature.band(c);
-        int col = switch (band) { case 0 -> 0xFF5EC8FF; case 1 -> 0xFFA6E1FF; case 2 -> 0xFFFFFFFF; case 3 -> 0xFFFFB347; default -> 0xFFFF5533; };
-        float lvl = Mth.clamp((c + 10f) / 55f, 0f, 1f);
-        int top = 2, bottom = 27;   // linhas do liquido na textura
-        int rows = Math.max(10, Math.round((bottom - top) * lvl));   // o bulbo sempre cheio
+        int band = ClientTemperature.band(c);
+        boolean blink = (net.minecraft.Util.getMillis() / 300) % 2 == 0;
+        int col = band == 0 ? (blink ? 0xFF8FD8FF : 0xFFFFFFFF) : band == 4 ? (blink ? 0xFFFF9A2E : 0xFFFFFFFF) : 0xFFFFFFFF;
+        float lo = com.bino.binosvanillaplus.thirst.Temperature.EXTREME_COLD, hi = com.bino.binosvanillaplus.thirst.Temperature.EXTREME_HOT;
+        float lvl = Mth.clamp((c - lo) / (hi - lo), 0f, 1f);
+        int top = 2, bottom = 27, bulb = 10;   // linhas do liquido na textura; o bulbo (10 linhas de baixo) sempre cheio
+        int rows = bulb + Math.round((bottom - top - bulb) * lvl);
         int v = bottom - rows;
         tinted(g, THERMO, x, y + v * k, 15 * k, rows * k, 15, v, 15, rows, 30, 29, col);
         tinted(g, THERMO, x, y, 15 * k, 29 * k, 0, 0, 15, 29, 30, 29, 0xFFFFFFFF);
