@@ -35,6 +35,8 @@ public final class Stamina {
         com.bino.binosmovement.client.face.Face.tiredFn = e -> e == Minecraft.getInstance().player && !free() && (winded || fraction() < 0.15f);
         com.bino.binosmovement.client.face.Face.guardFn = e -> e == Minecraft.getInstance().player && Defense.blocking();
         com.bino.binosmovement.client.face.Face.combatMod = FaceCombat::apply;   // reacoes aos golpes
+        // golpe/carga desenhando as maos: o corpo da primeira pessoa nao poe os itens nos bracos dele (sem espada dupla)
+        com.bino.binosmovement.client.FirstPersonBody.handsBusyFn = p -> CombatMoves.charging() || CombatMoves.activeFor(p.getId()) != null;
     }
 
     private static boolean free() {

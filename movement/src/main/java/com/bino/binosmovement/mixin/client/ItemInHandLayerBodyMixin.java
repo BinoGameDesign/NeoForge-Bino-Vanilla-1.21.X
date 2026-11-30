@@ -13,6 +13,6 @@ public abstract class ItemInHandLayerBodyMixin {
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",
             at = @At("HEAD"), cancellable = true, require = 0)
     private void binosmovement$hideItems(CallbackInfo ci) {
-        if (FirstPersonBody.rendering()) ci.cancel();
+        if (FirstPersonBody.rendering() && !FirstPersonBody.itemsOnBody()) ci.cancel();   // olhando para baixo: itens nas maos do corpo
     }
 }

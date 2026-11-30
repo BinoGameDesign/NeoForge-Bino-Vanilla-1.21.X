@@ -62,6 +62,7 @@ public final class FirstPersonHands {
         if (p == null || !mc.options.getCameraType().isFirstPerson() || !FirstPersonBody.active()) return;
         // mao vazia: quem aparece e' o braco do proprio corpo (FirstPersonBody), como no First-person Model
         if (e.getItemStack().isEmpty()) { e.setCanceled(true); return; }
+        if (FirstPersonBody.lookingDown(p)) { e.setCanceled(true); return; }   // olhando para baixo: o item vai na mao do corpo
         if (p.isUsingItem() && p.getUsedItemHand() == e.getHand()) return;   // comendo, arco, escudo: o jogo cuida
         HumanoidArm side = e.getHand() == InteractionHand.MAIN_HAND ? p.getMainArm() : p.getMainArm().getOpposite();
         float pt = e.getPartialTick();

@@ -41,11 +41,28 @@ public final class FirstPersonBody {
     public static boolean torsoHidden(Player p, float pt) { return false; }
     public static boolean hidingTorso() { return false; }
 
+    // (30/11) olhando bem para baixo (mais de 55 graus; volta abaixo de 45): os bracos do corpo aparecem com os itens
+    // na mao (como em terceira pessoa) e a mao de item do jogo sai - antes o braco com item sumia ao olhar para baixo.
+    // Comendo/usando arco/escudo continua a mao do jogo.
+    private static boolean down;
+    /** maos ocupadas por outro mod (golpe do Combat desenhando as maos dele): ai fica como antes */
+    public static java.util.function.Predicate<Player> handsBusyFn = p -> false;
+    public static boolean lookingDown(Player p) {
+        float pitch = p.getXRot();
+        down = down ? pitch > 45f : pitch > 55f;
+        return down && !p.isUsingItem() && !handsBusyFn.test(p);
+    }
+
     // a mao deste lado e' desenhada pelo jogo (tem item)? entao o braco do corpo nao aparece (sem braco duplicado)
     public static boolean vanillaHand(Player p, net.minecraft.world.entity.HumanoidArm side) {
+        if (lookingDown(p)) return false;
         boolean main = side == p.getMainArm();
         return !(main ? p.getMainHandItem() : p.getOffhandItem()).isEmpty();
     }
+
+    /** desenhando o corpo da primeira pessoa olhando para baixo (os itens vao nas maos do corpo) */
+    public static boolean itemsOnBody() { return rendering && !rightHidden && !leftHidden; }
+    private static boolean rightHidden, leftHidden;
 
     private static boolean rightShown, leftShown;
     // braco do corpo aparecendo agora (para a manga da armadura do peito)
@@ -74,6 +91,8 @@ public final class FirstPersonBody {
         Player p = e.getEntity();
         rightShown = !vanillaHand(p, net.minecraft.world.entity.HumanoidArm.RIGHT);
         leftShown = !vanillaHand(p, net.minecraft.world.entity.HumanoidArm.LEFT);
+        rightHidden = !rightShown; leftHidden = !leftShown;
+        if (!lookingDown(p)) { rightHidden = true; }   // so com os dois bracos do corpo (olhando para baixo) os itens vao neles
         if (!rightShown) { m.rightArm.visible = false; m.rightSleeve.visible = false; }
         if (!leftShown) { m.leftArm.visible = false; m.leftSleeve.visible = false; }
         float pt = e.getPartialTick();
