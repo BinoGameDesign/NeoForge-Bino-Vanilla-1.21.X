@@ -161,22 +161,16 @@ public final class CineCam {
         GuiGraphics g = e.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
         RenderSystem.enableBlend();
-        // palpebras (acordando): abertura em forma de olho, mais aberta no meio
+        // palpebras (acordando/piscando): duas faixas retas fechando de cima e de baixo, com a borda macia
         if (cur.lids < 0.999f) {
             float o = Mth.clamp(cur.lids, 0f, 1f);
-            int step = 2;
-            for (int x = 0; x < w; x += step) {
-                float nx = (x + step * 0.5f) / w * 2f - 1f;
-                float half = o * h * 0.8f * (float) Math.sqrt(Math.max(0f, 1f - nx * nx * 0.55f));
-                int top = Math.round(h / 2f - half), bot = Math.round(h / 2f + half);
-                if (top > 0) g.fill(x, 0, x + step, top, 0xFF070404);
-                if (bot < h) g.fill(x, bot, x + step, h, 0xFF070404);
-                // borda macia
-                for (int k = 1; k <= 3; k++) {
-                    int a = (int) (200 - k * 55) << 24;
-                    if (top + k * 2 > 0) g.fill(x, Math.max(0, top), x + step, Math.max(0, top + k * 2), a | 0x070404);
-                    if (bot - k * 2 < h) g.fill(x, Math.min(h, bot - k * 2), x + step, Math.min(h, bot), a | 0x070404);
-                }
+            int top = Math.round(h / 2f * (1f - o)), bot = h - top;
+            if (top > 0) { g.fill(0, 0, w, top, 0xFF050303); g.fill(0, bot, w, h, 0xFF050303); }
+            int soft = Math.max(2, h / 40);
+            for (int k = 0; k < soft; k++) {
+                int a = (int) (230f * (1f - (k + 1f) / (soft + 1f))) << 24;
+                g.fill(0, top + k, w, top + k + 1, a | 0x050303);
+                g.fill(0, bot - k - 1, w, bot - k, a | 0x050303);
             }
         }
         // barras de cinema

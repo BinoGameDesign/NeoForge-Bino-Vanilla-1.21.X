@@ -13,7 +13,8 @@
         "client.CreativeSearchAccessor",
         "client.IntegratedServerHeartbeatMixin",
         "client.CameraChestMixin",
-        "client.GameRendererBustShaderMixin"
+        "client.GameRendererBustShaderMixin",
+        "client.EntityFlagInvoker"
     ],
     "injectors": {
         "defaultRequire": 1

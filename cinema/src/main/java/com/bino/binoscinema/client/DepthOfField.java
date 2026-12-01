@@ -63,6 +63,15 @@ public final class DepthOfField {
                 ResourceLocation.fromNamespaceAndPath(BinosCinema.MOD_ID, "cinema_post"), DefaultVertexFormat.POSITION), s -> post = s);
     }
 
+    /** a camera esta fora da cabeca do jogador (terceira pessoa, cena de camera)? */
+    public static boolean offEye() {
+        Minecraft mc = Minecraft.getInstance();
+        Entity e = mc.getCameraEntity();
+        if (e == null) return false;
+        Camera cam = mc.gameRenderer.getMainCamera();
+        return cam.isDetached() || cam.getPosition().distanceToSqr(e.getEyePosition(1f)) > 0.6 * 0.6;
+    }
+
     /** distancia do foco agora (blocos) - para outros efeitos/mods */
     public static float focusDistance() { return focus; }
 
@@ -189,6 +198,9 @@ public final class DepthOfField {
         // luneta: lente de longo alcance, o fundo e a frente desfocam bem mais
         float zoom = Spyglass.zoomFactor();
         if (zoom < 0.9f) { strength *= 1f + 0.8f * (1f - zoom); }   // (30/11) bem menos: dentro da luneta ficava tudo borrado
+        // (01/12) camera fora da cabeca (terceira pessoa, cenas do baú e de outros mods): bem menos desfoque - o Bino
+        // achou tudo muito borrado. As cenas do Cinema+ mandam no foco e ficam com 60%.
+        if (offEye()) strength *= com.bino.binoscinema.client.cam.CineCam.live() ? 0.6f : 0.4f;
         float wake = com.bino.binoscinema.client.cam.CineCam.blur();
         if (wake > 0.01f) { strength += wake * 10f; radius = Math.max(radius, 18f * h / 1080f * wake); }
         Matrix4f inv = new Matrix4f(proj).invert();

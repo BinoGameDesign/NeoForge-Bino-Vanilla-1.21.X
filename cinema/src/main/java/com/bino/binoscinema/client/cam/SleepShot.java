@@ -1,26 +1,30 @@
 package com.bino.binoscinema.client.cam;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 
-// Dormir (30/11): deitado, a camera sai da cabeca e fica por cima da cama girando devagar. Quando a noite passa (o
-// jogo pula a hora de uma vez), o Cinema+ faz o "tempo passando" so na imagem: a camera sobe olhando o horizonte e o
-// ceu acelera ate o amanhecer (~8 s); depois volta para a cabeca e o personagem acorda piscando.
+// Dormir (30/11, refeito 01/12 a pedido do Bino): deitou, a tela escurece e a camera aparece LA FORA, acima do
+// telhado da casa, olhando o ceu a leste. Quando a noite passa (o jogo pula a hora de uma vez), o Cinema+ faz o
+// "tempo passando" so na imagem: o ceu vai da noite ao amanhecer em ~8 s. Depois escurece, mostra o personagem,
+// a camera entra na cabeca e ele acorda piscando.
 final class SleepShot extends Shot {
-    private static final float LAPSE = 8f, DIVE = 1.4f;
+    private static final float FADE = 0.6f, LAPSE = 8f;
     private final float baseYaw;
     private boolean lapsing;
-    private float lapseAt;
+    private float lapseAt, leaveAt = -1f;
     private long from, to;
-    private final CamPose a = new CamPose(), b = new CamPose(), e = new CamPose();
+    private Vec3 sky;
+    private final CamPose a = new CamPose(), b = new CamPose();
 
     SleepShot(Player p) { baseYaw = p.getYRot(); }
 
     @Override public int priority() { return 60; }
-    @Override public float introTime() { return 1.6f; }
-    @Override public float outroTime() { return lapsing ? 0.3f : 0.9f; }
+    @Override public float introTime() { return 0f; }
+    @Override public float outroTime() { return 0f; }
     @Override public boolean skippable() { return lapsing; }
     @Override public void onEnd() { TimeLapse.clear(); }
 
@@ -35,47 +39,84 @@ final class SleepShot extends Shot {
     @Override
     public boolean frame(Minecraft mc, float pt, CamPose o) {
         Player p = mc.player;
-        if (!lapsing && !p.isSleeping()) return false;   // levantou sem a noite passar
-        Vec3 c = p.getPosition(pt).add(0, 0.3, 0);
-        // A: por cima da cama, girando devagar
-        float ang = (baseYaw + 140f + t * 3f) * Mth.DEG_TO_RAD;
-        Vec3 pa = clip(mc, p, c, c.add(Mth.sin(ang) * 2.8f, 2.4f, -Mth.cos(ang) * 2.8f));
-        a.reset().pos(pa).lookAt(c);
-        a.letterbox = 1f;
-        a.focus = (float) pa.distanceTo(c);
-        if (!lapsing) { o.set(a); return true; }
+        Vec3 eye = p.getEyePosition(pt);
+        if (sky == null) {   // acima do telhado (ou de onde estiver), um pouco para o lado
+            BlockPos at = p.blockPosition();
+            int top = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+            sky = new Vec3(eye.x, Math.max(top, eye.y) + 4.0, eye.z);
+        }
+        // 1) a tela escurece (ainda na cabeca)
+        if (t < FADE) {
+            o.override = false;
+            o.black = CamPose.ramp(t, 0f, FADE);
+            return true;
+        }
+        // levantou sem a noite passar: escurece e volta
+        if (!lapsing && !p.isSleeping()) {
+            if (leaveAt < 0) leaveAt = t;
+            skyPose(o, t);
+            o.black = CamPose.ramp(t, leaveAt, leaveAt + 0.4f);
+            return t < leaveAt + 0.4f;
+        }
+        // 2) la fora, olhando o ceu
+        if (!lapsing) {
+            skyPose(o, t);
+            o.black = 1f - CamPose.ramp(t, FADE, FADE + 0.6f);
+            return true;
+        }
         float tl = t - lapseAt;
-        // B: sobe olhando o nascer do sol (leste) enquanto o ceu acelera
-        float lk = CamPose.inOut(tl / LAPSE);
-        TimeLapse.set(from + (long) ((to - from) * lk));
-        Vec3 pb = clip(mc, p, c, c.add(Mth.sin(ang) * 6f, 7f + tl * 0.15f, -Mth.cos(ang) * 6f));
-        b.reset().pos(pb);
-        b.yaw = -90f + Mth.sin(tl * 0.2f) * 6f;
-        b.pitch = -6f;
-        b.letterbox = 1f;
-        b.focus = 80f;
+        // 3) o tempo passando
         if (tl < LAPSE) {
-            o.lerp(a, b, CamPose.inOut(CamPose.ramp(tl, 0f, 2.5f)));
+            TimeLapse.set(from + (long) ((to - from) * CamPose.inOut(tl / LAPSE)));
+            skyPose(o, t);
+            o.pitch = Mth.lerp(CamPose.smooth(tl / LAPSE), -22f, -8f);
+            o.black = 0f;
             return true;
         }
         TimeLapse.clear();
-        // C: volta para a cabeca
-        float td = tl - LAPSE;
-        if (td < DIVE) {
-            e.reset().pos(p.getEyePosition(pt));
-            e.yaw = p.getViewYRot(pt); e.pitch = p.getViewXRot(pt);
-            e.lids = 0f;
-            o.lerp(b, e, CamPose.inOut(td / DIVE));
-            o.lids = 1f - CamPose.ramp(td, DIVE - 0.4f, DIVE);
+        // 4) escurece e mostra o personagem (de frente, um pouco de cima)
+        float tc = tl - LAPSE;
+        if (tc < 0.5f) {
+            skyPose(o, t);
+            o.pitch = -8f;
+            o.black = CamPose.ramp(tc, 0f, 0.5f);
             return true;
         }
-        // D: acorda
-        float tw = td - DIVE + 0.25f;
+        float hy = p.getViewYRot(pt) * Mth.DEG_TO_RAD;
+        Vec3 fwd = new Vec3(-Mth.sin(hy), 0, Mth.cos(hy));
+        Vec3 shot = clip(mc, p, eye, eye.add(fwd.scale(2.4)).add(0, 0.6, 0));
+        a.reset().pos(shot).lookAt(eye.add(0, -0.3, 0));
+        a.letterbox = 1f;
+        a.focus = (float) shot.distanceTo(eye);
+        if (tc < 1.4f) {
+            o.set(a);
+            o.black = 1f - CamPose.ramp(tc, 0.5f, 0.9f);
+            return true;
+        }
+        // 5) a camera entra na cabeca
+        if (tc < 2.6f) {
+            b.reset().pos(eye);
+            b.yaw = p.getViewYRot(pt); b.pitch = p.getViewXRot(pt);
+            b.lids = 0f;
+            o.lerp(a, b, CamPose.inOut(CamPose.ramp(tc, 1.4f, 2.6f)));
+            o.lids = 1f - CamPose.ramp(tc, 2.2f, 2.6f);
+            return true;
+        }
+        // 6) acorda
+        float tw = tc - 2.6f + 0.25f;
         o.override = false;
         o.lids = ArrivalShot.wakeLids(tw);
         o.blur = 0.6f * (1f - CamPose.ramp(tw, 0.2f, 1.6f));
-        if (o.blur > 0.35f) o.focus = 0.25f;   // olho ainda sem foco (depois acomoda sozinho)
+        if (o.blur > 0.35f) o.focus = 0.25f;
         o.hideHud = tw < 1.4f;
         return tw < 1.8f;
+    }
+
+    private void skyPose(CamPose o, float tt) {
+        o.pos(sky);
+        o.yaw = -90f + Mth.sin(tt * 0.08f) * 8f;   // leste (onde o sol nasce), mexendo bem devagar
+        o.pitch = -22f;
+        o.letterbox = 1f;
+        o.focus = 120f;
     }
 }

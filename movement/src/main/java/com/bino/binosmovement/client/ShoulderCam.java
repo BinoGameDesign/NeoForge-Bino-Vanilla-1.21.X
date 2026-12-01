@@ -137,7 +137,8 @@ public final class ShoulderCam {
             from = eye.add(sideDir.scale(free(level, e, eye, sideDir, sideLen)));
         }
         float scale = e instanceof LivingEntity le ? le.getScale() : 1f;
-        double want = Mth.lerp(sb, 4.0 * scale, DISTANCE) * smooth(zoom);
+        // (01/12) nunca mais perto que meio bloco: dentro da cabeca aparecia um quadro bugado no comeco/fim do F5
+        double want = Math.max(0.55, Mth.lerp(sb, 4.0 * scale, DISTANCE) * smooth(zoom));
         Vec3 back = fwd.scale(-1);
         double room = free(level, e, from, back, want);
         // parede suave: aproxima na hora, afasta devagar

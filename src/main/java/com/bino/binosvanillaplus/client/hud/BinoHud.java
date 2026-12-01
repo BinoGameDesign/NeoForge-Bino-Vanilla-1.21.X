@@ -395,6 +395,9 @@ public final class BinoHud {
         p.yHeadRot = p.yHeadRotO = face + rel * 0.6f;
         p.setXRot(pitch * 0.7f); p.xRotO = p.getXRot();
         FirstPersonBody.gui++;
+        // (01/12) voando de elytra o modelo deita e gira junto com o movimento: no busto ficava de cabeca para baixo
+        boolean flying = p.isFallFlying();
+        if (flying) ((com.bino.binosvanillaplus.mixin.client.EntityFlagInvoker) p).binos$setSharedFlag(7, false);
         try {
             g.pose().pushPose();
             // (30/11) bem "fundo" (z -4000) com o fundo de profundidade limpo antes: o jogo afasta a armadura do corpo
@@ -421,6 +424,7 @@ public final class BinoHud {
             Lighting.setupFor3DItems();
         } finally {
             FirstPersonBody.gui--;
+            if (flying) ((com.bino.binosvanillaplus.mixin.client.EntityFlagInvoker) p).binos$setSharedFlag(7, true);
             p.yBodyRot = body; p.yBodyRotO = bodyO;
             p.setYRot(yRot); p.yRotO = yRotO;
             p.setXRot(xRot); p.xRotO = xRotO;

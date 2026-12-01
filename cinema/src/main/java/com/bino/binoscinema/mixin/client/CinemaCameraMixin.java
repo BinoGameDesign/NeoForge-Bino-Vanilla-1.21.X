@@ -26,6 +26,8 @@ public abstract class CinemaCameraMixin {
         if (p == null || !p.override) return;
         setPosition(new Vec3(p.x, p.y, p.z));
         setRotation(p.yaw, p.pitch);
-        this.detached = true;
+        // (01/12) so solta (mostra o corpo) quando a camera ja saiu da cabeca: perto dos olhos aparecia o "quadro bugado"
+        // de dentro da cabeca no comeco/fim das cenas
+        this.detached = entity == null || entity.getEyePosition(pt).distanceToSqr(p.x, p.y, p.z) > 0.5 * 0.5;
     }
 }

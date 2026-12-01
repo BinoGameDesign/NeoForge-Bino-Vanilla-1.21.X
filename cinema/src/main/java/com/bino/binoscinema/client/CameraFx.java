@@ -138,6 +138,9 @@ public final class CameraFx {
         // anterior: rotacao/projecao do quadro passado, deslocada pelo quanto a camera andou
         Matrix4f prev = new Matrix4f(prevViewProj);
         float blur = CinemaConfig.motionBlur() * Mth.clamp((Spyglass.zoomFactor() - 0.3f) / 0.6f, 0f, 1f);   // nada na luneta
+        // (01/12) camera fora da cabeca: girar em terceira pessoa move a camera inteira (borrava tudo); nas cenas, nada
+        if (com.bino.binoscinema.client.cam.CineCam.live()) blur = 0f;
+        else if (DepthOfField.offEye()) blur *= 0.25f;
         if (!hasPrev || prevCam == null || prevCam.distanceToSqr(pos) > 16 || mc.isPaused()) { prev.set(viewProj); blur = 0; }
         else {
             Vector3f d = new Vector3f((float) (pos.x - prevCam.x), (float) (pos.y - prevCam.y), (float) (pos.z - prevCam.z));
