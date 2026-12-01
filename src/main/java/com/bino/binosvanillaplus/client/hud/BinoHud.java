@@ -63,7 +63,7 @@ public final class BinoHud {
     private BinoHud() {}
 
     private static ResourceLocation tex(String n) { return ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "textures/gui/hud/" + n + ".png"); }
-    private static final ResourceLocation HEARTS = tex("hearts"), CARROTS = tex("carrots"), FOOD = tex("food"), THIRST = tex("thirst"), THIRST_ANIM = tex("thirst_anim"),
+    private static final ResourceLocation HEARTS = tex("hearts"), CARROTS = tex("carrots"), FOOD = tex("food"), THIRST = tex("thirst"), THIRST_ANIM = tex("thirst_anim"), FOOD_ANIM = tex("food_anim"),
             THERMO = tex("thermo"), DISK = tex("disk"), RING = tex("ring"), ARROW = tex("arrow");
     private static final ResourceLocation AIR = ResourceLocation.withDefaultNamespace("hud/air"),
             AIR_BURSTING = ResourceLocation.withDefaultNamespace("hud/air_bursting"), AIR_EMPTY = ResourceLocation.withDefaultNamespace("hud/air_empty");
@@ -576,14 +576,33 @@ public final class BinoHud {
     // ---------------------------------------------------------------- fome e sede
     private static int thirstFrame = -1;
     private static long thirstStep;
+    private static int foodFrame = -1, lastFi = -1;
+    private static long foodStep, crumbsAt = -100000;
 
     private static void foodAndThirst(GuiGraphics g, Minecraft mc, Player p, float aFood, float aThirst) {
         int food = p.getFoodData().getFoodLevel(), water = ClientThirst.level();
         boolean hungry = p.hasEffect(MobEffects.HUNGER), sick = p.hasEffect(MobEffects.CONFUSION);
         int fi = Mth.clamp((food + 1) / 2, 0, 10), ti = Mth.clamp((water + 1) / 2, 0, 10);
         alpha = aFood;
+        // (01/12) animacao do Bino: a coxa vai sendo mordida (0 = cheia ... 10 = so o osso); comendo volta ao contrario.
+        // Quando a fome desce caem farelos; com a fome no fim o osso pisca; com o efeito Fome a carne fica podre (verde).
+        long nowFood = net.minecraft.Util.getMillis();
+        if (lastFi >= 0 && fi < lastFi) crumbsAt = nowFood;
+        lastFi = fi;
         if (alpha > 0.01f) {
-            tinted(g, FOOD, STAT_ICON_X, -FOOD_TOP, 14.5f, 15f, fi * 29, 0, 29, 30, 29 * 11, 30, hungry ? 0xFFA0FF70 : 0xFFFFFFFF);
+            int target = 10 - fi;
+            if (foodFrame < 0) foodFrame = target;
+            if (foodFrame != target && nowFood - foodStep >= 70) { foodFrame += foodFrame < target ? 1 : -1; foodStep = nowFood; }
+            int col = foodFrame;
+            if (foodFrame == target && fi <= 1) {
+                long ph = nowFood % 1400;
+                if (ph < 120 || (ph >= 240 && ph < 360)) col = 12; else if (ph < 240) col = 11;
+            }
+            int row = hungry ? 1 : 0;
+            float fx = STAT_ICON_X - 0.5f, fy = -FOOD_TOP - 1f;
+            tinted(g, FOOD_ANIM, fx, fy, 16f, 16f, col * 32, row * 32, 32, 32, 32 * 13, 128, 0xFFFFFFFF);
+            long ct = nowFood - crumbsAt;
+            if (ct < 3 * 90) tinted(g, FOOD_ANIM, fx, fy, 16f, 16f, (int) (ct / 90) * 32, (2 + row) * 32, 32, 32, 32 * 13, 128, 0xFFFFFFFF);
             text(g, mc, Math.round(food * 5f) + "%", STAT_NUM_X, -FOOD_TOP + 3, NUM, 0xFFFFFF);
         }
         alpha = aThirst;

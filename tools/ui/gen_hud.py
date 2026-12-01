@@ -32,7 +32,8 @@ KINDS = [((255, 0, 31), DARK),            # normal
          ((120, 190, 40), DARK),          # veneno
          ((70, 70, 74), (35, 30, 32)),    # wither
          ((120, 210, 255), DARK),         # congelado
-         ((255, 204, 20), DARK)]          # absorcao (amarelo)
+         ((255, 204, 20), DARK),          # absorcao (amarelo)
+         ((255, 140, 20), DARK)]          # (01/12) montaria (laranja, no lugar das cenouras)
 hs = Image.new('RGBA', (29 * 3, 24 * len(KINDS)), (0, 0, 0, 0))
 for j, (f, e) in enumerate(KINDS):
     for i in range(3): hs.alpha_composite(recolor(heart[i], f, e), (29 * i, 24 * j))
@@ -191,3 +192,40 @@ for i, fr in enumerate(tframes):
     ts.alpha_composite(fr, (i * TW, 0)); ts.alpha_composite(nausea(fr), (i * TW, TH))
 ts.save(OUT + 'thirst_anim.png')
 print('thirst_anim', ts.size)
+
+# ---------------------------------------------------------------- fome animada (01/12, Piskel do Bino)
+# tools/ui/fome_anim.png: 11 quadros 32x32 em grade de 3 colunas - 0 = cheia (mordidas) ... 10 = so o osso.
+# tools/ui/fome_pisca.png: 2 quadros (osso com a sombra / so o osso) - fome no fim.
+# tools/ui/fome_farelos.png: 3 quadros (grade 2x2) da 1a mordida com farelos caindo: so os farelos (o que fica fora
+#   do desenho) viram uma camada que o jogo poe por cima de qualquer quadro quando a fome desce.
+# tools/ui/fome_podre_cores.png: cores da carne podre (efeito Fome): laranja -> verde, brilho -> verde claro.
+# Gera food_anim.png: 13 colunas (11 nivel + 2 pisca) x 4 linhas (normal, podre, farelos, farelos podres).
+C = 32
+fa = Image.open('tools/ui/fome_anim.png').convert('RGBA')
+fframes = [fa.crop(((i % 3) * C, (i // 3) * C, (i % 3) * C + C, (i // 3) * C + C)) for i in range(11)]
+fp = Image.open('tools/ui/fome_pisca.png').convert('RGBA')
+fframes += [fp.crop((0, i * C, C, i * C + C)) for i in range(2)]
+fc = Image.open('tools/ui/fome_farelos.png').convert('RGBA')
+crumbs = []
+for i in range(3):
+    fr = fc.crop(((i % 2) * C, (i // 2) * C, (i % 2) * C + C, (i // 2) * C + C))
+    o = Image.new('RGBA', (C, C), (0, 0, 0, 0))
+    for y in range(C):
+        for x in range(C):
+            if fr.getpixel((x, y))[3] and not fframes[1].getpixel((x, y))[3]: o.putpixel((x, y), fr.getpixel((x, y)))
+    crumbs.append(o)
+ROT = {(211, 119, 26): (112, 142, 69), (227, 171, 82): (188, 199, 98)}
+def rotten(im):
+    o = im.copy(); px = o.load()
+    for y in range(o.height):
+        for x in range(o.width):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) in ROT: px[x, y] = ROT[(r, g, b)] + (a,)
+    return o
+fs = Image.new('RGBA', (C * 13, C * 4), (0, 0, 0, 0))
+for i, fr in enumerate(fframes):
+    fs.alpha_composite(fr, (i * C, 0)); fs.alpha_composite(rotten(fr), (i * C, C))
+for i, cr in enumerate(crumbs):
+    fs.alpha_composite(cr, (i * C, 2 * C)); fs.alpha_composite(rotten(cr), (i * C, 3 * C))
+fs.save(OUT + 'food_anim.png')
+print('food_anim', fs.size)
