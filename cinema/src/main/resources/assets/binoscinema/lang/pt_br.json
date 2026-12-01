@@ -1,0 +1,13 @@
+{
+  "binoscinema.configuration.title": "Bino's Vanilla+ Cinema+",
+  "binoscinema.configuration.depthOfField": "Profundidade de campo",
+  "binoscinema.configuration.depthOfField.tooltip": "O foco acompanha para onde você olha, como o olho humano; o que está fora de foco fica desfocado.",
+  "binoscinema.configuration.preset": "Força",
+  "binoscinema.configuration.preset.tooltip": "Sutil, Cinema ou Dramático.",
+  "binoscinema.configuration.bokeh": "Bokeh redondo",
+  "binoscinema.configuration.bokeh.tooltip": "Luzes fora de foco viram bolinhas brilhantes, como numa lente de câmera.",
+  "binoscinema.configuration.nearBlur": "Desfoque de perto",
+  "binoscinema.configuration.nearBlur.tooltip": "O que está mais perto que o foco também desfoca.",
+  "binoscinema.configuration.thirdPersonFocusOnPlayer": "Terceira pessoa: foco no personagem",
+  "binoscinema.configuration.thirdPersonFocusOnPlayer.tooltip": "Em terceira pessoa (F5) o foco fica no seu personagem."
+}

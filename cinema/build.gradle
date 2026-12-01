@@ -1,0 +1,106 @@
+// Bino's Vanilla+ Cinema+: efeitos de camera de cinema. Primeira feature: profundidade de campo (foco automatico
+// como o olho humano, bokeh, desfoque de perto). Funciona sozinho, com ou sem shaderpack.
+//   Gerar o .jar: tarefa Gradle  cinema > build > build   ->  cinema/build/libs/binoscinema-<versao>.jar
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+    id 'idea'
+}
+
+def modId = project.cinema_mod_id
+
+version = project.cinema_mod_version
+group = 'com.bino.binoscinema'
+
+base {
+    archivesName = modId
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("**/*.bbmodel")
+    exclude("src/generated/**/.cache")
+}
+
+repositories {
+    maven {
+        name = "Modrinth"
+        url = "https://api.modrinth.com/maven"
+        content { includeGroup "maven.modrinth" }
+    }
+}
+
+neoForge {
+    version = project.neo_version
+
+    parchment {
+        mappingsVersion = project.parchment_mappings_version
+        minecraftVersion = project.parchment_minecraft_version
+    }
+
+    // nomes proprios (runCinemaClient...): o runClient fica so na raiz (Vanilla+ com todos os mods juntos).
+    // Antes, rodar runClient abria um jogo para cada modulo ao mesmo tempo.
+    runs {
+        cinemaClient {
+            client()
+            def mcUser = project.findProperty('mc_user')
+            if (mcUser) programArguments.addAll '--username', mcUser.toString()
+        }
+        cinemaServer {
+            server()
+            programArgument '--nogui'
+        }
+        cinemaData {
+            data()
+            programArguments.addAll '--mod', modId, '--all', '--output', file('src/generated/resources/').getAbsolutePath(), '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+        configureEach {
+            logLevel = org.slf4j.event.Level.INFO
+        }
+    }
+
+    mods {
+        "${modId}" {
+            sourceSet(sourceSets.main)
+        }
+    }
+}
+
+dependencies {
+    // so para testar no runClient (nao vira dependencia do mod)
+    runtimeOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
+    runtimeOnly "maven.modrinth:iris:1.8.12+1.21.1-neoforge"
+}
+
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
+            minecraft_version      : project.minecraft_version,
+            minecraft_version_range: project.minecraft_version_range,
+            neo_version            : project.neo_version,
+            loader_version_range   : project.loader_version_range,
+            mod_id                 : modId,
+            mod_name               : project.cinema_mod_name,
+            mod_license            : project.cinema_mod_license,
+            mod_version            : project.cinema_mod_version,
+            mod_authors            : project.cinema_mod_authors,
+    ]
+    inputs.properties replaceProperties
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
+}
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+idea {
+    module {
+        downloadSources = true
+        downloadJavadoc = true
+    }
+}

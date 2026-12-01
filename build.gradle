@@ -9,6 +9,7 @@ plugins {
 evaluationDependsOn(':mining')
 evaluationDependsOn(':movement')
 evaluationDependsOn(':combat')
+evaluationDependsOn(':cinema')
 
 tasks.named('wrapper', Wrapper).configure {
     // Define wrapper values here so as to not have to always do so when updating gradlew.properties.
@@ -133,6 +134,10 @@ neoForge {
         "binoscombat" {
             sourceSet(project(':combat').sourceSets.main)
         }
+        // Cinema+ (mod separado, opcional) tambem roda junto
+        "binoscinema" {
+            sourceSet(project(':cinema').sourceSets.main)
+        }
     }
 }
 
@@ -150,6 +155,8 @@ dependencies {
     // Bino's Vanilla+ Movement e Combat (mods separados; por enquanto o Vanilla+ precisa dos dois)
     implementation project(':movement')
     implementation project(':combat')
+    // Bino's Vanilla+ Cinema+ (opcional: so roda junto no runClient)
+    runtimeOnly project(':cinema')
     // só para testar no jogo de desenvolvimento (runClient). Não vira dependência do mod
     runtimeOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
     runtimeOnly "maven.modrinth:iris:1.8.12+1.21.1-neoforge"

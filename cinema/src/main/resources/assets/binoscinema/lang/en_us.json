@@ -1,0 +1,13 @@
+{
+  "binoscinema.configuration.title": "Bino's Vanilla+ Cinema+",
+  "binoscinema.configuration.depthOfField": "Depth of field",
+  "binoscinema.configuration.depthOfField.tooltip": "Focus follows where you look, like the human eye; what is out of focus gets blurred.",
+  "binoscinema.configuration.preset": "Strength",
+  "binoscinema.configuration.preset.tooltip": "Subtle, Cinema or Dramatic.",
+  "binoscinema.configuration.bokeh": "Round bokeh",
+  "binoscinema.configuration.bokeh.tooltip": "Out-of-focus lights become soft glowing circles, like a camera lens.",
+  "binoscinema.configuration.nearBlur": "Near blur",
+  "binoscinema.configuration.nearBlur.tooltip": "Things closer than the focus are blurred too.",
+  "binoscinema.configuration.thirdPersonFocusOnPlayer": "Third person: focus on the player",
+  "binoscinema.configuration.thirdPersonFocusOnPlayer.tooltip": "In third person (F5) the focus stays on your character."
+}

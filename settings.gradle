@@ -16,3 +16,4 @@ plugins {
 include 'mining'
 include 'movement'
 include 'combat'
+include 'cinema'
