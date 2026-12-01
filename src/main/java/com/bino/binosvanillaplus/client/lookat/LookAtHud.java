@@ -191,6 +191,7 @@ public class LookAtHud {
         int headH = lineH * 2 - 3;
         int extraW = hasBar ? (int) (10 * 9 + 4 + font.width(hpText(info)) * small) : 0;   // (01/12) os coracoes nao encolhem
         for (Component c : info.lines) extraW = Math.max(extraW, (int) (font.width(c) * small));
+        final int fExtraW = extraW;   // (usado dentro dos cartoes)
         int extraH = (hasBar ? 10 : 0) + Math.round(info.lines.size() * lineH * small);
 
         float[] r = LookAtTarget.rect(gw, gh);
@@ -219,7 +220,7 @@ public class LookAtHud {
                 int cx = io + (fw - io) / 2;
                 int ty = -fh / 2 + pad + (extras == 0 ? (fh - pad * 2 - headH) / 2 : 0);
                 ty = header(g, font, info, title, modName, cx, ty, lineH, gem, A24);
-                if (extras > 0) extrasBlock(g, font, info, cx - extraW / 2, ty + 3, lineH, small, A24, hasBar);
+                if (extras > 0) extrasBlock(g, font, info, cx - fExtraW / 2, ty + 3, lineH, small, A24, hasBar);
                 iconAt(g, info, -iconOut + 2, -icon / 2f, icon);
             });
         } else {
