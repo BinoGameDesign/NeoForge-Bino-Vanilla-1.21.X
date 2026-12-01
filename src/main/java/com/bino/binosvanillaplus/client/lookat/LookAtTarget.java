@@ -28,8 +28,16 @@ public final class LookAtTarget {
     /** a entidade que brilha em branco agora (null = nenhuma) */
     public static Entity glow;
 
-    static void set(AABB b, Entity e) { box = b; glow = e; }
-    static void clear() { box = null; glow = null; }
+    static net.minecraft.core.BlockPos blockPos;
+    static net.minecraft.world.level.block.state.BlockState blockState;
+
+    static void set(AABB b, Entity e) { box = b; glow = e; if (e != null) blockState = null; }
+    static void setBlock(net.minecraft.core.BlockPos p, net.minecraft.world.level.block.state.BlockState st) { blockPos = p; blockState = st; }
+    static void clear() { box = null; glow = null; blockState = null; }
+
+    static Matrix4f proj() { updateMats(); return PROJ; }
+    static Matrix4f view() { return VIEW; }
+    static Vec3 cam() { return camPos; }
 
     // (01/12) as matrizes saem da propria camera a cada quadro (antes vinham do evento de desenho do mundo, que com
     // shaderpack pode vir de outra passada - o cartao pulava de um lado para o outro)

@@ -63,6 +63,10 @@ public class MapClientEvents {
         event.registerShader(new ShaderInstance(event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "bino_figure"), DefaultVertexFormat.NEW_ENTITY),
                 s -> com.bino.binosvanillaplus.client.inventory.BendyPlayer.shader = s);
+        // silhueta do bloco olhado (painel "olhando para", 01/12)
+        event.registerShader(new ShaderInstance(event.getResourceProvider(),
+                        ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "lookat_edge"), DefaultVertexFormat.POSITION),
+                s -> com.bino.binosvanillaplus.client.lookat.BlockSilhouette.edge = s);
         // luz estilo shader do busto do HUD (o personagem de verdade, com dano e luz do mundo)
         event.registerShader(new ShaderInstance(event.getResourceProvider(),
                         ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "bino_bust"), DefaultVertexFormat.NEW_ENTITY),

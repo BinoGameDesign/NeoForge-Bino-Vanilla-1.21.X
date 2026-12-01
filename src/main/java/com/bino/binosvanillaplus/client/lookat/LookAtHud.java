@@ -49,12 +49,12 @@ public class LookAtHud {
 
         LookAtInfo info = collect(mc);
         if (info == null) { LookAtTarget.clear(); return; }
-        outline(g);
+        if (!BlockSilhouette.draw(mc)) outline(g);   // (01/12) a silhueta de verdade (grama, flores...); senao o contorno da caixa
         draw(g, mc.font, info);
     }
 
     private static LookAtInfo collect(Minecraft mc) {
-        HitResult hit = mc.hitResult;
+        HitResult hit = pick(mc);
         if (hit == null) return null;
         LookAtInfo info = new LookAtInfo();
 
@@ -70,6 +70,7 @@ public class LookAtHud {
             for (LookAtProvider p : LookAtRegistry.PROVIDERS) p.appendBlock(info, mc.level, pos, state, mc.player);
             var shape = state.getShape(mc.level, pos);
             LookAtTarget.set(shape.isEmpty() ? new net.minecraft.world.phys.AABB(pos) : shape.bounds().move(pos), null);
+            LookAtTarget.setBlock(pos, state);
             return info;
         }
         if (hit instanceof EntityHitResult ehr && hit.getType() == HitResult.Type.ENTITY) {
@@ -86,6 +87,34 @@ public class LookAtHud {
             return info;
         }
         return null;
+    }
+
+    /** (01/12) o alvo: o do jogo, mas um mob/jogador/item atras de grama, flores e outras coisas sem colisao ganha da
+     *  grama (e da para ver mobs ate 24 blocos) */
+    private static HitResult pick(Minecraft mc) {
+        HitResult hit = mc.hitResult;
+        Entity cam = mc.getCameraEntity();
+        if (cam == null || mc.level == null) return hit;
+        if (hit instanceof EntityHitResult) return hit;
+        float pt = mc.getTimer().getGameTimeDeltaPartialTick(true);
+        net.minecraft.world.phys.Vec3 eye = cam.getEyePosition(pt), look = cam.getViewVector(pt);
+        double max = 24.0;
+        // ate onde a visao vai (so o que tem colisao para; grama nao)
+        HitResult solid = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(max)),
+                net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, cam));
+        double reach = solid.getType() == HitResult.Type.MISS ? max : solid.getLocation().distanceTo(eye);
+        net.minecraft.world.phys.Vec3 end = eye.add(look.scale(reach));
+        EntityHitResult eh = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(cam, eye, end,
+                cam.getBoundingBox().expandTowards(look.scale(reach)).inflate(1.0),
+                e -> !e.isSpectator() && (e.isPickable() || e instanceof net.minecraft.world.entity.item.ItemEntity), reach * reach);
+        if (eh == null) return hit;
+        if (hit instanceof BlockHitResult bhr && hit.getType() == HitResult.Type.BLOCK) {
+            BlockState st = mc.level.getBlockState(bhr.getBlockPos());
+            boolean thin = st.getCollisionShape(mc.level, bhr.getBlockPos()).isEmpty();
+            double bd = bhr.getLocation().distanceTo(eye), ed = eh.getLocation().distanceTo(eye);
+            if (!thin && bd < ed) return hit;   // um bloco de verdade na frente do mob
+        }
+        return eh;
     }
 
     private static Component modName(String ns) {
@@ -176,110 +205,120 @@ public class LookAtHud {
         final float GAP = 8f;   // (01/12) mais perto do alvo
         float iconOut = icon / 2f;   // quanto o icone sai pela borda do cartao
 
-        // ---- perspectiva so para os cartoes: o plano z = 0 continua sendo a tela
+        // ---- cada cartao e' desenhado PLANO numa textura (como o resto do visor) e so a textura vai inclinada para a
+        //      tela - assim nada "briga" de profundidade (eram as listras pretas/brancas no texto, no rosto e na gema)
+        float angle = BASE_ANGLE + (1f - ap) * 50f;
+        final int A24 = 0xFF << 24;
+        final int io = (int) iconOut;
+        if (!split) {
+            int w = pad * 2 + io + Math.max(headW, extraW), h = Math.max(pad * 2 + headH + (extras > 0 ? extraH + 3 : 0), icon + 6);
+            float px = Math.min(right + GAP + iconOut, gw - 8 - w * 1.3f), py = net.minecraft.util.Mth.clamp(cy, h / 2f + 6, gh - h / 2f - 6);
+            final int fw = w, fh = h;
+            // area desenhada: de -io (o icone sai pela borda esquerda) ate w; fundo de 0 a w
+            card(g, px, py, -(angle + swayX * 0.5f), -io, -h / 2, w + io, h, 0, w, ap, () -> {
+                int cx = io + (fw - io) / 2;
+                int ty = -fh / 2 + pad + (extras == 0 ? (fh - pad * 2 - headH) / 2 : 0);
+                ty = header(g, font, info, title, modName, cx, ty, lineH, gem, A24);
+                if (extras > 0) extrasBlock(g, font, info, cx - extraW / 2, ty + 3, lineH, small, A24, hasBar);
+                iconAt(g, info, -iconOut + 2, -icon / 2f, icon);
+            });
+        } else {
+            int h = Math.max(pad * 2 + headH, pad * 2 + extraH);
+            h = Math.max(h, icon + 6);
+            float py = net.minecraft.util.Mth.clamp(Math.max(top, cy - h / 2f) + h / 2f, h / 2f + 6, gh - h / 2f - 6);
+            final int fh = h;
+            // esquerda (o comeco): area de -wl ate +io (o icone sai pela borda de dentro); fundo de -wl a 0
+            int wl = pad * 2 + io + headW;
+            float pxl = Math.max(left - GAP - iconOut, 8 + wl * 1.3f);
+            final int fwl = wl;
+            card(g, pxl, py, angle + swayX * 0.5f, -wl, -h / 2, wl + io, h, -wl, 0, ap, () -> {
+                int cxl = -fwl + (fwl - io) / 2;
+                header(g, font, info, title, modName, cxl, -fh / 2 + pad, lineH, gem, A24);
+                iconAt(g, info, -icon + iconOut - 2, -fh / 2f + pad - 2, icon);
+            });
+            // direita (o resto)
+            int wr = pad * 2 + extraW;
+            float pxr = Math.min(right + GAP, gw - 8 - wr * 1.3f);
+            card(g, pxr, py, -(angle + swayX * 0.5f), 0, -h / 2, wr, h, 0, wr, ap, () ->
+                    extrasBlock(g, font, info, pad, -fh / 2 + pad, lineH, small, A24, hasBar));
+        }
+    }
+
+    private static com.mojang.blaze3d.pipeline.TextureTarget cardTex;
+
+    /**
+     * Um cartao: desenha o conteudo PLANO numa textura (area local x0..x0+w por y0..y0+h, fundo de bg0 a bg1) e poe a
+     * textura inclinada na tela, girando em Y (graus) com o pivo no ponto (px, py) da tela.
+     */
+    private static void card(GuiGraphics g, float px, float py, float angleY, int x0, int y0, int w, int h, int bg0, int bg1,
+                             float ap, Runnable content) {
+        Minecraft mc = Minecraft.getInstance();
+        var main = mc.getMainRenderTarget();
+        double gs = mc.getWindow().getGuiScale();
+        int tw = Math.max(1, (int) Math.ceil(w * gs)), th = Math.max(1, (int) Math.ceil(h * gs));
         g.flush();
         org.joml.Matrix4f oldProj = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
         com.mojang.blaze3d.vertex.VertexSorting oldSort = RenderSystem.getVertexSorting();
-        float fovy = (float) Math.toRadians(45), dist = (gh / 2f) / (float) Math.tan(fovy / 2f);
-        org.joml.Matrix4f proj = new org.joml.Matrix4f().perspective(fovy, gw / (float) gh, dist * 0.5f, dist * 2f)   // (01/12) perto/longe justos: mais precisao de profundidade
-                .scale(1f, -1f, 1f).translate(-gw / 2f, -gh / 2f, -dist);
-        RenderSystem.setProjectionMatrix(proj, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         org.joml.Matrix4fStack mv = RenderSystem.getModelViewStack();
+        // ---- 1) o conteudo, plano, na textura (como o visor normal: mesma projecao e mesmo "z")
+        if (cardTex == null) cardTex = new com.mojang.blaze3d.pipeline.TextureTarget(tw, th, true, Minecraft.ON_OSX);
+        else if (cardTex.width != tw || cardTex.height != th) cardTex.resize(tw, th, Minecraft.ON_OSX);
+        cardTex.setClearColor(0f, 0f, 0f, 0f);
+        cardTex.clear(Minecraft.ON_OSX);
+        cardTex.bindWrite(true);
+        RenderSystem.setProjectionMatrix(new org.joml.Matrix4f().setOrtho(0f, w, h, 0f, 1000f, 21000f), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
         mv.pushMatrix();
-        mv.identity();
+        mv.translation(0f, 0f, -11000f);
         RenderSystem.applyModelViewMatrix();
-        int alpha = Math.round(ap * 255f), a24 = Math.max(4, alpha) << 24;
-        float angle = BASE_ANGLE + (1f - ap) * 50f;
-        // (01/12) o visor empilha as camadas subindo o "z" (200 por camada): na perspectiva isso jogava os cartoes para
-        // tras da camera (nao apareciam). Comeca do zero.
         g.pose().pushPose();
         g.pose().setIdentity();
+        g.pose().translate(-x0, -y0, 0f);
         try {
-            if (!split) {
-                // um cartao: icone saindo pela borda esquerda, nome/mod e linhas centralizados
-                int w = pad * 2 + (int) iconOut + Math.max(headW, extraW), h = Math.max(pad * 2 + headH + (extras > 0 ? extraH + 3 : 0), icon + 6);
-                float px = Math.min(right + GAP + iconOut, gw - 8 - w * 1.3f), py = net.minecraft.util.Mth.clamp(cy, h / 2f + 6, gh - h / 2f - 6);
-                card(g, px, py, -(angle + swayX * 0.5f), 0, -h / 2, w, h, ap);
-                int cx = (int) (iconOut + (w - iconOut) / 2f);
-                int ty = -h / 2 + pad + (extras == 0 ? (h - pad * 2 - headH) / 2 : 0);
-                ty = header(g, font, info, title, modName, cx, ty, lineH, gem, a24);
-                if (extras > 0) extrasBlock(g, font, info, cx - extraW / 2, ty + 3, lineH, small, a24, hasBar);
-                iconAt(g, info, -iconOut + 2, -icon / 2f, icon);
-                endCard(g);
-            } else {
-                // dois cartoes da mesma altura, alinhados pelo topo do alvo
-                int h = Math.max(pad * 2 + headH, pad * 2 + extraH);
-                h = Math.max(h, icon + 6);
-                float py = net.minecraft.util.Mth.clamp(Math.max(top, cy - h / 2f) + h / 2f, h / 2f + 6, gh - h / 2f - 6);
-                // esquerda (o comeco): pivo na borda de dentro (direita), o lado de fora vem para perto
-                int wl = pad * 2 + (int) iconOut + headW;
-                float pxl = Math.max(left - GAP - iconOut, 8 + wl * 1.3f);
-                card(g, pxl, py, angle + swayX * 0.5f, -wl, -h / 2, wl, h, ap);
-                int cxl = (int) (-wl + (wl - iconOut) / 2f);
-                header(g, font, info, title, modName, cxl, -h / 2 + pad, lineH, gem, a24);
-                iconAt(g, info, -icon + iconOut - 2, -h / 2f + pad - 2, icon);
-                endCard(g);
-                // direita (o resto)
-                int wr = pad * 2 + extraW;
-                float pxr = Math.min(right + GAP, gw - 8 - wr * 1.3f);
-                card(g, pxr, py, -(angle + swayX * 0.5f), 0, -h / 2, wr, h, ap);
-                extrasBlock(g, font, info, pad, -h / 2 + pad, lineH, small, a24, hasBar);
-                endCard(g);
-            }
+            g.fill(bg0, y0, bg1, y0 + h, BG);
+            content.run();
+            g.flush();
         } finally {
             g.pose().popPose();
             mv.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(oldProj, oldSort);
-            RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+            main.bindWrite(true);
         }
-    }
-
-    /** contorno branco do bloco: so a silhueta de fora (sem as linhas de dentro), 1,6 px de interface */
-    private static void outline(GuiGraphics g) {
-        float[][] h = LookAtTarget.hull(g.guiWidth(), g.guiHeight());
-        if (h == null || h.length < 3) return;
-        final float th = 1.6f;
-        g.flush();
+        // ---- 2) a textura inclinada na tela (perspectiva so para ela; o plano z = 0 continua sendo a tela)
+        int gw = g.guiWidth(), gh = g.guiHeight();
+        float fovy = (float) Math.toRadians(45), dist = (gh / 2f) / (float) Math.tan(fovy / 2f);
+        org.joml.Matrix4f m = new org.joml.Matrix4f().perspective(fovy, gw / (float) gh, dist * 0.5f, dist * 2f)
+                .scale(1f, -1f, 1f).translate(-gw / 2f, -gh / 2f, -dist)
+                .translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f)
+                .rotateY((float) Math.toRadians(angleY))
+                .rotateX((float) Math.toRadians(swayY * 0.4f));
+        RenderSystem.setProjectionMatrix(new org.joml.Matrix4f(), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        mv.pushMatrix();
+        mv.identity();
+        RenderSystem.applyModelViewMatrix();
+        RenderSystem.disableDepthTest();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableCull();
-        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
-        org.joml.Matrix4f m = g.pose().last().pose();
-        var buf = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
-                com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
-        for (int i = 0; i < h.length; i++) {
-            float[] a = h[i], b = h[(i + 1) % h.length];
-            float dx = b[0] - a[0], dy = b[1] - a[1], l = (float) Math.sqrt(dx * dx + dy * dy);
-            if (l < 1e-3f) continue;
-            // estende meio traco nas pontas (as quinas fecham sem buraco)
-            float ux = dx / l * th / 2f, uy = dy / l * th / 2f, nx = -uy, ny = ux;
-            buf.addVertex(m, a[0] - ux + nx, a[1] - uy + ny, 0).setColor(255, 255, 255, 242);
-            buf.addVertex(m, a[0] - ux - nx, a[1] - uy - ny, 0).setColor(255, 255, 255, 242);
-            buf.addVertex(m, b[0] + ux - nx, b[1] + uy - ny, 0).setColor(255, 255, 255, 242);
-            buf.addVertex(m, b[0] + ux + nx, b[1] + uy + ny, 0).setColor(255, 255, 255, 242);
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionTexShader);
+        RenderSystem.setShaderTexture(0, cardTex.getColorTextureId());
+        RenderSystem.setShaderColor(1f, 1f, 1f, ap);
+        try {
+            var bb = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                    com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_TEX);
+            bb.addVertex(m, x0, y0, 0f).setUv(0f, 1f);
+            bb.addVertex(m, x0, y0 + h, 0f).setUv(0f, 0f);
+            bb.addVertex(m, x0 + w, y0 + h, 0f).setUv(1f, 0f);
+            bb.addVertex(m, x0 + w, y0, 0f).setUv(1f, 1f);
+            com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(bb.buildOrThrow());
+        } finally {
+            mv.popMatrix();
+            RenderSystem.applyModelViewMatrix();
+            RenderSystem.setProjectionMatrix(oldProj, oldSort);
+            RenderSystem.setShaderColor(1f, 1f, 1f, 1f);
+            RenderSystem.enableCull();
+            RenderSystem.enableDepthTest();
         }
-        var mesh = buf.build();
-        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
-        RenderSystem.enableCull();
-    }
-
-    /** comeca um cartao: posiciona, inclina (graus em Y, pivo no ponto px,py) e pinta o fundo de (x0,y0) w x h */
-    private static void card(GuiGraphics g, float px, float py, float angleY, int x0, int y0, int w, int h, float ap) {
-        g.pose().pushPose();
-        g.pose().translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f);
-        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(angleY));
-        g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(swayY * 0.4f));
-        g.pose().scale(1f, 1f, 0.1f);   // achata o "z" do visor (itens nao saltam do cartao)
-        g.fill(x0, y0, x0 + w, y0 + h, (Math.round(((BG >>> 24) & 255) * ap) << 24) | (BG & 0xFFFFFF));
-        // (01/12) o conteudo um pouco a frente do fundo: na mesma profundidade o texto e a sombra dele "brigavam" com o
-        // fundo (listras pretas se mexendo)
-        g.pose().translate(0f, 0f, 10f);
-    }
-
-    private static void endCard(GuiGraphics g) {
-        g.flush();
-        g.pose().popPose();
     }
 
     /** nome (com a gema) e mod, centralizados em cx; devolve o y de baixo */
