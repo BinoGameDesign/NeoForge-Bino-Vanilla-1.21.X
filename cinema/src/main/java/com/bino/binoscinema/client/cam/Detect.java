@@ -18,7 +18,8 @@ import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 
-// Quando cada cena de camera comeca (30/11): morte, renascer, teleporte longo, dormir, conversa de troca, mirante e AFK.
+// Quando cada cena de camera comeca (30/11): entrar no mundo, morte, renascer, teleporte longo, dormir, conversa de troca,
+// mirante e AFK.
 @EventBusSubscriber(modid = BinosCinema.MOD_ID, value = Dist.CLIENT)
 public final class Detect {
     private Detect() {}
@@ -30,7 +31,7 @@ public final class Detect {
     private static long lastDay = -1;
     private static long lastInput = Util.getMillis();
     private static double mouseX = Double.NaN, mouseY;
-    private static boolean summitChecked;
+    private static boolean summitChecked, joinPending;
 
     /** alguem apertou uma tecla/botao (AFK) */
     static void input() { lastInput = Util.getMillis(); }
@@ -42,6 +43,12 @@ public final class Detect {
         SlowMo.tick();
         if (p == null || mc.level == null) { lastPlayer = null; lastPos = null; lastDay = -1; return; }
         Shot cur = CineCam.current();
+
+        // ---- entrou no mundo: a camera desce do ceu ate o personagem (quando a tela de carregamento fecha)
+        if (joinPending && mc.screen == null) {
+            joinPending = false;
+            if (CinemaConfig.joinCam()) CineCam.start(new ArrivalShot(false));
+        }
 
         // ---- morte
         if (p.isDeadOrDying()) {
@@ -114,6 +121,14 @@ public final class Detect {
             CineCam.stop(0f);
             if (CinemaConfig.respawnCam()) CineCam.start(new ArrivalShot(true));
         }
+    }
+
+    @SubscribeEvent
+    public static void onLogin(ClientPlayerNetworkEvent.LoggingIn e) {
+        joinPending = true;
+        lastPos = null;
+        lastPlayer = null;
+        Viewpoints.reset();
     }
 
     @SubscribeEvent

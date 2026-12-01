@@ -57,5 +57,7 @@
   "binoscinema.configuration.elytraCamera": "Câmera da elytra",
   "binoscinema.configuration.elytraCamera.tooltip": "Voando de elytra: a câmera inclina nas curvas, a visão abre com a velocidade e aparecem linhas de vento.",
   "binoscinema.configuration.advancementPhoto": "Foto da conquista",
-  "binoscinema.configuration.advancementPhoto.tooltip": "Ao ganhar uma conquista, o momento congela numa moldura de foto por um instante."
+  "binoscinema.configuration.advancementPhoto.tooltip": "Ao ganhar uma conquista, o momento congela numa moldura de foto por um instante.",
+  "binoscinema.configuration.joinCamera": "Câmera ao entrar",
+  "binoscinema.configuration.joinCamera.tooltip": "Ao entrar no mundo, a câmera desce do céu até o personagem."
 }

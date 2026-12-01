@@ -57,5 +57,7 @@
   "binoscinema.configuration.elytraCamera": "Elytra camera",
   "binoscinema.configuration.elytraCamera.tooltip": "Flying with elytra: the camera banks into turns, the view widens with speed and wind lines appear.",
   "binoscinema.configuration.advancementPhoto": "Advancement photo",
-  "binoscinema.configuration.advancementPhoto.tooltip": "Earning an advancement freezes the moment in a photo frame for a second."
+  "binoscinema.configuration.advancementPhoto.tooltip": "Earning an advancement freezes the moment in a photo frame for a second.",
+  "binoscinema.configuration.joinCamera": "Join camera",
+  "binoscinema.configuration.joinCamera.tooltip": "Entering a world, the camera comes down from the sky to your character."
 }

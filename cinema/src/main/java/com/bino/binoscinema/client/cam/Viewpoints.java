@@ -26,6 +26,9 @@ final class Viewpoints {
     private static String loadedFor;
     private static final List<long[]> seen = new ArrayList<>();   // dimensao (hash), x, z
 
+    /** trocou de mundo: le de novo na proxima vez */
+    static void reset() { loadedFor = null; }
+
     /** o jogador esta num cume? */
     static boolean isSummit(Level lvl, Player p) {
         BlockPos at = p.blockPosition();

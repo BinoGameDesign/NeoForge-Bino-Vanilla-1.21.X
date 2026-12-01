@@ -43,6 +43,7 @@ public final class CinemaConfig {
     public static final ModConfigSpec.BooleanValue DEATH_CAM = B.define("deathCamera", true);
     public static final ModConfigSpec.BooleanValue DEATH_SLOWMO = B.define("deathSlowMotion", true);
     public static final ModConfigSpec.BooleanValue RESPAWN_CAM = B.define("respawnCamera", true);
+    public static final ModConfigSpec.BooleanValue JOIN_CAM = B.define("joinCamera", true);
     public static final ModConfigSpec.BooleanValue TELEPORT_CAM = B.define("teleportCamera", true);
     public static final ModConfigSpec.BooleanValue SLEEP_CAM = B.define("sleepCamera", true);
     public static final ModConfigSpec.BooleanValue VIEWPOINT_CAM = B.define("viewpointCamera", true);
@@ -72,6 +73,7 @@ public final class CinemaConfig {
     public static boolean deathCam() { return b(DEATH_CAM); }
     public static boolean deathSlowMo() { return b(DEATH_SLOWMO); }
     public static boolean respawnCam() { return b(RESPAWN_CAM); }
+    public static boolean joinCam() { return b(JOIN_CAM); }
     public static boolean teleportCam() { return b(TELEPORT_CAM); }
     public static boolean sleepCam() { return b(SLEEP_CAM); }
     public static boolean viewpointCam() { return b(VIEWPOINT_CAM); }
