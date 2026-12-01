@@ -55,6 +55,12 @@ public class ModNetwork {
         registrar.playToServer(com.bino.binosvanillaplus.leveling.StatsActionPayload.TYPE, com.bino.binosvanillaplus.leveling.StatsActionPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.leveling.PlayerStats.onAction((ServerPlayer) context.player(), payload)));
 
+        // montaria: galope e folego (01/12)
+        registrar.playToServer(GallopPayload.TYPE, GallopPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.mount.Gallop.want((ServerPlayer) context.player(), payload.on())));
+        registrar.playToClient(MountBreathPayload.TYPE, MountBreathPayload.STREAM_CODEC,
+                (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.client.mount.MountClient.receive(payload)));
+
         // sede (regras de 26/11)
         registrar.playToClient(com.bino.binosvanillaplus.thirst.ThirstSyncPayload.TYPE, com.bino.binosvanillaplus.thirst.ThirstSyncPayload.STREAM_CODEC,
                 (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.client.thirst.ClientThirst.receive(payload)));

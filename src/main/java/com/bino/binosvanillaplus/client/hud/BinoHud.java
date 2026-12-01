@@ -72,7 +72,7 @@ public final class BinoHud {
     // camadas do jogo (e as antigas do Vanilla+) que saem
     private static final Set<String> REPLACED = Set.of("minecraft:hotbar", "minecraft:player_health", "minecraft:armor_level",
             "minecraft:food_level", "minecraft:vehicle_health", "minecraft:air_level", "minecraft:experience_bar",
-            "minecraft:experience_level", "minecraft:selected_item_name", "binosvanillaplus:thirst", "binosvanillaplus:temperature");
+            "minecraft:experience_level", "minecraft:selected_item_name", "minecraft:jump_meter", "binosvanillaplus:thirst", "binosvanillaplus:temperature");
 
     // ---------------------------------------------------------------- medidas (pixels de interface, escala 1)
     // (30/11) vida, estamina, fome e sede mais para a direita (o busto inteiro, com armadura, chega ate ~160)
@@ -218,13 +218,21 @@ public final class BinoHud {
         boolean hurt = mount != null ? mount.getHealth() < mount.getMaxHealth() : p.getHealth() < p.getMaxHealth() || p.getAbsorptionAmount() > 0;
         float hpKey = mount != null ? mount.getHealth() : p.getHealth() * 31f + p.getAbsorptionAmount();
         float aHearts = F_HEARTS.update(survival && hurt, Float.floatToIntBits(hpKey));
-        float aStamina = F_STAMINA.update(Stamina.shown() && Stamina.fraction() < 0.999f, Math.round(Stamina.fraction() * 400));
+        // (01/12) montado numa montaria com folego: o anel mostra o folego dela (e o pulo carregado)
+        com.bino.binosvanillaplus.mount.Mounts.Spec ms = com.bino.binosvanillaplus.mount.Mounts.of(p.getVehicle());
+        mountRing = ms.breath();
+        jumpScale = ms.jumpRing() && mc.player != null && mc.player.jumpableVehicle() != null ? mc.player.getJumpRidingScale() : 0f;
+        float ringF = mountRing ? com.bino.binosvanillaplus.client.mount.MountClient.breath() : Stamina.fraction();
+        float aStamina = mountRing
+                ? F_STAMINA.update(ringF < 0.999f || jumpScale > 0f, Math.round(ringF * 400) + Math.round(jumpScale * 100) * 1000)
+                : F_STAMINA.update(Stamina.shown() && Stamina.fraction() < 0.999f, Math.round(Stamina.fraction() * 400));
         int food = p.getFoodData().getFoodLevel(), water = ClientThirst.level();
         float aFood = F_FOOD.update(survival && food < 10, food);
         float aThirst = F_THIRST.update(survival && water < com.bino.binosvanillaplus.thirst.Thirst.MAX / 2f, water);
         float aXp = F_XP.update(xpBusy(), p.experienceLevel * 100000L + Math.round(p.experienceProgress * 10000));
         float aAir = F_AIR.update(p.isEyeInFluid(FluidTags.WATER) || p.getAirSupply() < p.getMaxAirSupply(), p.getAirSupply());
-        if (!survival && !showAll) { aHearts = 0; aStamina = 0; aFood = 0; aThirst = 0; aAir = 0; }
+        if (!survival && !showAll && !mountRing) { aHearts = 0; aStamina = 0; aFood = 0; aThirst = 0; aAir = 0; }
+        else if (!survival && !showAll) { aHearts = 0; aFood = 0; aThirst = 0; aAir = 0; }
 
         // barra de experiencia: em toda a base, do busto ate a borda direita
         alpha = aXp;
@@ -495,10 +503,25 @@ public final class BinoHud {
     private static boolean segInit;
     private static final int GREEN = 0xFF00FF62;
 
+    private static boolean mountRing;
+    private static float jumpScale;
+
     private static void stamina(GuiGraphics g) {
-        float f = Stamina.fraction();
+        if (mountRing) staminaRing(g, com.bino.binosvanillaplus.client.mount.MountClient.breath(),
+                com.bino.binosvanillaplus.client.mount.MountClient.tired(), 0L);
+        else staminaRing(g, Stamina.fraction(), Stamina.winded(), Stamina.deniedAt());
+        // (01/12) pulo da montaria: segurando o espaco o anel vai enchendo de dourado; no maximo pisca branco
+        if (jumpScale > 0f) {
+            int[] jc = new int[SEG];
+            boolean max = jumpScale >= 0.98f && (System.currentTimeMillis() / 90) % 2 == 0;
+            for (int i = 0; i < SEG; i++) jc[i] = (i + 0.5f) / SEG <= jumpScale ? (max ? 0xFFFFFFFF : 0xFFFFD34D) : 0;
+            ring(g, RING_X, -RING_Y, RING_R, jc, 0);
+        }
+    }
+
+    private static void staminaRing(GuiGraphics g, float f, boolean winded, long deniedAt) {
         long now = System.currentTimeMillis();
-        boolean flash = now - Stamina.deniedAt() < 350 && (now / 70) % 2 == 0;
+        boolean flash = now - deniedAt < 350 && (now / 70) % 2 == 0;
         int[] col = new int[SEG];
         for (int i = 0; i < SEG; i++) {
             float pos = (i + 0.5f) / SEG;              // 0 no topo, crescendo para a esquerda
@@ -509,7 +532,7 @@ public final class BinoHud {
             if (on) {
                 long t = now - GAINED[i];
                 c = t >= 300 ? GREEN : t < 60 ? (i % 2 == 0 ? 0xFF0088FF : 0xFF009EFF) : t < 120 ? 0xFF00B5FF : t < 190 ? 0xFF00E2FF : 0xFF00FFAB;
-                if (Stamina.winded()) c = 0xFFFF5A3C;
+                if (winded) c = 0xFFFF5A3C;
             } else {
                 long t = now - LOST[i];
                 if (t >= 300 || (t > 220 && ((i * 7) % 3) == 0)) c = flash ? 0xFFFF2040 : 0;   // apagou
@@ -635,12 +658,14 @@ public final class BinoHud {
         int count, rows;
         if (mount != null) {
             LivingEntity v = mount;
-            // montado: a vida da montaria com cenouras (cheia, metade, perdida)
+            // (01/12) montado: a vida da montaria com os coracoes do jogador pintados de laranja (com as mesmas animacoes)
+            if (heartOwner != v.getId()) { HeartAnim.reset(); heartOwner = v.getId(); }
             int hp = (int) Math.ceil(v.getHealth()), n = Math.min(30, (int) Math.ceil(v.getMaxHealth() / 2f));
+            HeartAnim.Frame[] fr = HeartAnim.update(hp, n, v.hasEffect(MobEffects.REGENERATION), net.minecraft.Util.getMillis());
             for (int i = 0; i < n; i++) {
                 float x = HEART_X + (i % 10) * HEART_STEP, y = -HEART_BOTTOM - hh - (i / 10) * ROW_STEP;
-                int col = hp >= i * 2 + 2 ? 0 : hp == i * 2 + 1 ? 1 : 2;
-                tinted(g, CARROTS, x, y, hw, hh, col * 29, 0, 29, 24, 87, 24, 0xFFFFFFFF);
+                HeartAnim.Frame f = i < fr.length ? fr[i] : new HeartAnim.Frame(HeartAnim.LOSS, 0);
+                heartFrame(g, 5, f.anim(), f.frame(), x, y);
             }
             count = Math.min(n, 10);
             rows = Math.max(1, (n + 9) / 10);
@@ -651,6 +676,7 @@ public final class BinoHud {
             int kind = p.hasEffect(MobEffects.WITHER) ? 2 : p.hasEffect(MobEffects.POISON) ? 1 : p.isFullyFrozen() ? 3 : 0;
             int total = n + an;
             // (30/11) animacoes do Bino (HeartAnim): perder, ganhar, piscar branco, batimento, regeneracao, brilho
+            if (heartOwner != -1) { HeartAnim.reset(); heartOwner = -1; }
             HeartAnim.Frame[] fr = HeartAnim.update(full, n, p.hasEffect(MobEffects.REGENERATION), net.minecraft.Util.getMillis());
             for (int i = 0; i < total; i++) {
                 float x = HEART_X + (i % 10) * HEART_STEP, y = -HEART_BOTTOM - hh - (i / 10) * ROW_STEP;
@@ -690,11 +716,12 @@ public final class BinoHud {
     }
 
     private static final ResourceLocation HEARTS_ANIM = tex("hearts_anim");
+    private static int heartOwner = -1;   // de quem sao os coracoes animados agora (-1 = jogador, senao a montaria)
 
     /** um quadro da folha de animacoes (31x26: 1 texel de folga em volta do coracao de 29x24) */
     private static void heartFrame(GuiGraphics g, int kind, int anim, int frame, float x, float y) {
         float k = HEART_TEX;
-        tinted(g, HEARTS_ANIM, x - k, y - k, 31 * k, 26 * k, frame * 31, (kind * 6 + anim) * 26, 31, 26, 527, 780, 0xFFFFFFFF);
+        tinted(g, HEARTS_ANIM, x - k, y - k, 31 * k, 26 * k, frame * 31, (kind * 6 + anim) * 26, 31, 26, 527, 936, 0xFFFFFFFF);
     }
 
     // ---------------------------------------------------------------- maos (canto direito)
