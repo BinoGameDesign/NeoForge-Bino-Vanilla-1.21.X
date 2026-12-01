@@ -166,11 +166,14 @@ public final class DepthOfField {
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(false);
-        if (CinemaConfig.autoExposure()) LumaMeter.measure(copy);   // o que o olho esta vendo (para se acostumar)
+        // o que o olho esta vendo (para se acostumar) e a imagem reduzida que os halos das luzes usam
+        if (CinemaConfig.autoExposure() || CinemaConfig.halos() > 0f) LumaMeter.measure(copy);
         main.bindWrite(false);
         CameraFx.setUniforms(post, mc, pt, proj, w, h);
         post.setSampler("ColorTex", copy.getColorTextureId());
         post.setSampler("DepthTex", copy.getDepthTextureId());
+        int halo = LumaMeter.haloTexture();
+        post.setSampler("HaloTex", halo >= 0 ? halo : copy.getColorTextureId());
         draw(post, main);
     }
 

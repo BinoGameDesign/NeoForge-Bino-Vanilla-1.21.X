@@ -29,5 +29,9 @@
   "binoscinema.configuration.cameraShake": "Camera shake",
   "binoscinema.configuration.cameraShake.tooltip": "The camera shakes on damage, nearby explosions and hard landings.",
   "binoscinema.configuration.betterSpyglass": "Better spyglass",
-  "binoscinema.configuration.betterSpyglass.tooltip": "Smooth zoom, mouse wheel to zoom from 2.5x to 50x, slight sway (crouch to steady) and a telephoto depth of field."
+  "binoscinema.configuration.betterSpyglass.tooltip": "Smooth zoom, mouse wheel to zoom from 2.5x to 50x, slight sway (crouch to steady) and a telephoto depth of field.",
+  "binoscinema.configuration.lightHalos": "Light halos",
+  "binoscinema.configuration.lightHalos.tooltip": "Soft glow around lights in the dark: torches, lanterns, lava, the moon (0 = off).",
+  "binoscinema.configuration.heatHaze": "Heat haze",
+  "binoscinema.configuration.heatHaze.tooltip": "The air ripples above lava, fire, campfires and magma, and far away in the desert at midday."
 }

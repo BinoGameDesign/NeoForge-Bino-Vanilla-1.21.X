@@ -29,5 +29,9 @@
   "binoscinema.configuration.cameraShake": "Câmera tremendo",
   "binoscinema.configuration.cameraShake.tooltip": "A câmera treme ao levar dano, com explosões perto e quedas fortes.",
   "binoscinema.configuration.betterSpyglass": "Luneta melhor",
-  "binoscinema.configuration.betterSpyglass.tooltip": "Zoom suave, rodinha para aproximar de 2,5x a 50x, balanço leve (agache para firmar) e desfoque de lente longa."
+  "binoscinema.configuration.betterSpyglass.tooltip": "Zoom suave, rodinha para aproximar de 2,5x a 50x, balanço leve (agache para firmar) e desfoque de lente longa.",
+  "binoscinema.configuration.lightHalos": "Halos nas luzes",
+  "binoscinema.configuration.lightHalos.tooltip": "Brilho suave em volta das luzes no escuro: tochas, lanternas, lava, a lua (0 = desligado).",
+  "binoscinema.configuration.heatHaze": "Distorção de calor",
+  "binoscinema.configuration.heatHaze.tooltip": "O ar ondula sobre lava, fogo, fogueira e magma, e ao longe no deserto ao meio-dia."
 }

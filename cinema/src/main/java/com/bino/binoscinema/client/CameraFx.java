@@ -178,6 +178,12 @@ public final class CameraFx {
         }
         sh.safeGetUniform("Sun").set(sx, sy, flare);
         sh.safeGetUniform("Scotopic").set(scotopic);
+        // halos: so as luzes de verdade no escuro (de dia quase nada - tudo e' claro). O olho acostumado ao escuro ve
+        // um brilho maior em volta de cada luz, como na vida real (a luz espalha no olho/lente)
+        float night = 1f - Mth.clamp((adapted - 0.06f) / 0.4f, 0f, 1f);
+        boolean underwater = mc.player != null && mc.player.isEyeInFluid(FluidTags.WATER);
+        sh.safeGetUniform("Halo").set(CinemaConfig.halos() * (0.12f + 0.88f * night) * (underwater ? 1.4f : 1f));
+        HeatHaze.setUniforms(sh, mc, pt, viewProj, proj, h);
     }
 
     // ---------------------------------------------------------------- camera tremendo

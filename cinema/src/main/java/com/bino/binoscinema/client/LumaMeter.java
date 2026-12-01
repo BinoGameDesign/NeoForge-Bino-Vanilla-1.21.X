@@ -27,6 +27,9 @@ final class LumaMeter {
 
     static float value() { return value; }
 
+    /** (30/11) a imagem reduzida (256x144, ja suave) - os halos das luzes sao feitos em cima dela; -1 se ainda nao ha */
+    static int haloTexture() { return mid == null ? -1 : mid.getColorTextureId(); }
+
     /** chamar com a imagem do mundo em 'src' (mesmo tamanho da tela) */
     static void measure(RenderTarget src) {
         try {

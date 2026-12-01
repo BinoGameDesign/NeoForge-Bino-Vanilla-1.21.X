@@ -33,6 +33,10 @@ public final class CinemaConfig {
     public static final ModConfigSpec.BooleanValue AUTO_EXPOSURE = B.define("autoExposure", true);
     public static final ModConfigSpec.BooleanValue CAMERA_SHAKE = B.define("cameraShake", true);
     public static final ModConfigSpec.BooleanValue SPYGLASS = B.define("betterSpyglass", true);
+    // (30/11) brilho suave em volta das luzes no escuro (tochas, lanternas, lava, lua)
+    public static final ModConfigSpec.IntValue HALOS = B.defineInRange("lightHalos", 50, 0, 100);
+    // (30/11) o ar ondula sobre lava, fogo, fogueira e magma, e ao longe no deserto ao meio-dia
+    public static final ModConfigSpec.BooleanValue HEAT_HAZE = B.define("heatHaze", true);
 
     public static final ModConfigSpec SPEC = B.build();
 
@@ -48,6 +52,8 @@ public final class CinemaConfig {
     public static boolean autoExposure() { return b(AUTO_EXPOSURE); }
     public static boolean cameraShake() { return b(CAMERA_SHAKE); }
     public static boolean spyglass() { return b(SPYGLASS); }
+    public static float halos() { return i(HALOS, 50) / 100f; }
+    public static boolean heatHaze() { return b(HEAT_HAZE); }
 
     public static boolean dof() { return SPEC.isLoaded() ? DOF.get() : true; }
     public static Preset preset() { return SPEC.isLoaded() ? PRESET.get() : Preset.SUBTLE; }
