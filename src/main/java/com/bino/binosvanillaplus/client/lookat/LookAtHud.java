@@ -110,7 +110,7 @@ public class LookAtHud {
     // ================================================================ painel novo (01/12, modelo do Bino no Figma)
     // Cartao escuro ao lado do alvo (a direita do contorno branco), com o icone, o nome em branco e o mod em laranja,
     // vida em coracoes do HUD + gema de nivel, aliado/inimigo e as linhas dos providers. O cartao fica INCLINADO em
-    // perspectiva (como os menus do Spatial GUI; codigo proprio): o lado de fora (direita) mais longe, e balanca atrasado
+    // perspectiva (como os menus do Spatial GUI; codigo proprio): o lado de fora (direita) mais perto, e balanca atrasado
     // quando a camera gira, voltando com mola.
     private static final int BG = 0xA0141818, ORANGE = 0xFFFF8A1F;
     private static final net.minecraft.resources.ResourceLocation INTER =
@@ -183,7 +183,7 @@ public class LookAtHud {
         try {
             g.pose().translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f);
             float angle = BASE_ANGLE + (1f - ap) * 50f + swayX * 0.5f;
-            g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(angle));   // o lado de fora (direita) vai para longe
+            g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(-angle));   // (01/12, Bino) o lado de fora (direita) vem para perto
             g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(swayY * 0.4f));
             g.pose().scale(1f, 1f, 0.002f);   // achata o "z" do visor (itens/texto nao saltam do cartao)
             int alpha = Math.round(ap * 255f);
