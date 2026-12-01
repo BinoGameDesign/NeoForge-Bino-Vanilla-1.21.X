@@ -29,5 +29,9 @@
   "binoscinema.configuration.cameraShake": "Camera shake",
   "binoscinema.configuration.cameraShake.tooltip": "The camera shakes on damage, nearby explosions and hard landings.",
   "binoscinema.configuration.betterSpyglass": "Better spyglass",
-  "binoscinema.configuration.betterSpyglass.tooltip": "Smooth zoom, mouse wheel to zoom from 2.5x to 50x, slight sway (crouch to steady) and a telephoto depth of field."
+  "binoscinema.configuration.betterSpyglass.tooltip": "Smooth zoom, mouse wheel to zoom from 2.5x to 50x, slight sway (crouch to steady) and a telephoto depth of field.",
+  "binoscinema.configuration.lensWeather": "Lens weather",
+  "binoscinema.configuration.lensWeather.tooltip": "Water drops on the lens after leaving water or looking up in the rain; frost at the edges when freezing.",
+  "binoscinema.configuration.lowHealthEffect": "Low health effect",
+  "binoscinema.configuration.lowHealthEffect.tooltip": "With low health, colors fade and the screen edges pulse red with your heartbeat."
 }

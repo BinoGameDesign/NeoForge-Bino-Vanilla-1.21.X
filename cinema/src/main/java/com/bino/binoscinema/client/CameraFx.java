@@ -44,7 +44,8 @@ public final class CameraFx {
     private static long lastNs;
     private static float dt;
     private static float trauma;
-    private static float lastFall;
+    private static float lastFall, scotopic, wet, frost, heartPhase, lowHealth;
+    private static boolean wasUnder;
     private static int lastHurt;
     private static boolean wasOnGround = true;
 
@@ -60,12 +61,45 @@ public final class CameraFx {
         float day = lvl.getSkyDarken(pt);   // brilho do ceu agora (0,2 noite ... 1 dia; chuva escurece)
         float sky = lvl.dimensionType().hasSkyLight() ? lvl.getBrightness(LightLayer.SKY, at) / 15f * day : 0f;
         float block = lvl.getBrightness(LightLayer.BLOCK, at) / 15f * 0.75f;
-        float scene = Math.max(Math.max(sky, block), 0.04f);
+        float scene = Math.max(Math.max(sky, block), 0.02f);
         if (adapted < 0) adapted = scene;
-        float speed = scene > adapted ? 1.3f : 0.45f;   // acostuma mais rapido com o claro do que com o escuro
+        // (30/11) o olho de verdade: no claro a pupila fecha rapido (~1 s); no escuro abre devagar (varios segundos).
+        // Entrando num lugar escuro, primeiro quase nao se ve nada e a visao vai melhorando; ja acostumado ao escuro,
+        // enxerga mais que o normal (a imagem fica mais clara) e as cores somem (visao noturna). Saindo para o claro de
+        // repente, a tela estoura de branco e vai voltando.
+        float speed = scene > adapted ? 1.4f : 0.3f;
         adapted += (scene - adapted) * (1f - (float) Math.exp(-speed * dt));
-        float target = CinemaConfig.autoExposure() ? Mth.clamp((float) Math.pow((scene + 0.06f) / (adapted + 0.06f), 0.55f), 0.55f, 1.9f) : 1f;
-        exposure += (target - exposure) * (1f - (float) Math.exp(-8f * dt));
+        float target = 1f;
+        if (CinemaConfig.autoExposure()) {
+            float ratio = (float) Math.pow((scene + 0.04f) / (adapted + 0.04f), 0.65f);           // diferenca para o acostumado
+            float darkBoost = 1f + 1.1f * (1f - Mth.clamp((adapted - 0.04f) / 0.4f, 0f, 1f));    // acostumado ao escuro: ve mais
+            target = Mth.clamp(ratio * darkBoost, 0.25f, 3.2f);
+        }
+        exposure += (target - exposure) * (1f - (float) Math.exp(-10f * dt));
+        scotopic = CinemaConfig.autoExposure() ? 1f - Mth.clamp((adapted - 0.03f) / 0.3f, 0f, 1f) : 0f;
+        // ---- lente molhada / congelando
+        var pl = mc.player;
+        if (pl != null && CinemaConfig.lensWeather()) {
+            boolean under = pl.isEyeInFluid(FluidTags.WATER);
+            if (wasUnder && !under) wet = 1f;                                          // saiu da agua: lente cheia de gotas
+            wasUnder = under;
+            boolean rain = lvl.isRainingAt(BlockPos.containing(cam.getPosition()).above()) && cam.getXRot() < -15f;
+            if (rain) wet = Math.min(0.55f, wet + dt * 0.15f);                         // chuva olhando para cima
+            if (under) wet = 0f;
+            wet = Math.max(0f, wet - dt * 0.22f);
+            float cold = pl.getTicksFrozen() > 0 ? Mth.clamp(pl.getTicksFrozen() / 140f, 0f, 1f) : 0f;
+            if (lvl.getBiome(at).value().coldEnoughToSnow(at) && lvl.isRaining() && sky > 0.3f) cold = Math.max(cold, 0.35f);
+            frost += (cold - frost) * (1f - (float) Math.exp(-0.6f * dt));
+        } else { wet = 0f; frost = 0f; }
+        // ---- pouca vida: pulso com o coracao (mais rapido quanto menos vida)
+        if (pl != null && CinemaConfig.lowHealth() && !pl.isCreative() && !pl.isSpectator()) {
+            float hp = pl.getHealth() / Math.max(1f, pl.getMaxHealth());
+            float low = Mth.clamp((0.35f - hp) / 0.3f, 0f, 1f);
+            float bpm = 70f + 70f * low;
+            heartPhase = (heartPhase + dt * bpm / 60f) % 1f;
+            float beat = (float) (Math.exp(-heartPhase * 14f) + 0.6 * Math.exp(-Math.abs(heartPhase - 0.22f) * 18f));
+            lowHealth = low * (0.55f + 0.45f * Math.min(1f, beat));
+        } else lowHealth = 0f;
         // ---- cor (estilo + bioma)
         float r = 1, g = 1, b = 1, s = 1, c = 1, l = 0;
         switch (CinemaConfig.colorStyle()) {
@@ -157,6 +191,8 @@ public final class CameraFx {
             }
         }
         sh.safeGetUniform("Sun").set(sx, sy, flare);
+        sh.safeGetUniform("Lens").set(wet, frost, lowHealth);
+        sh.safeGetUniform("Scotopic").set(scotopic);
     }
 
     // ---------------------------------------------------------------- camera tremendo

@@ -29,5 +29,9 @@
   "binoscinema.configuration.cameraShake": "Câmera tremendo",
   "binoscinema.configuration.cameraShake.tooltip": "A câmera treme ao levar dano, com explosões perto e quedas fortes.",
   "binoscinema.configuration.betterSpyglass": "Luneta melhor",
-  "binoscinema.configuration.betterSpyglass.tooltip": "Zoom suave, rodinha para aproximar de 2,5x a 50x, balanço leve (agache para firmar) e desfoque de lente longa."
+  "binoscinema.configuration.betterSpyglass.tooltip": "Zoom suave, rodinha para aproximar de 2,5x a 50x, balanço leve (agache para firmar) e desfoque de lente longa.",
+  "binoscinema.configuration.lensWeather": "Lente com clima",
+  "binoscinema.configuration.lensWeather.tooltip": "Gotas na lente ao sair da água ou olhando para cima na chuva; geada nas bordas ao congelar.",
+  "binoscinema.configuration.lowHealthEffect": "Efeito de pouca vida",
+  "binoscinema.configuration.lowHealthEffect.tooltip": "Com pouca vida, as cores somem e as bordas pulsam vermelhas com o coração."
 }

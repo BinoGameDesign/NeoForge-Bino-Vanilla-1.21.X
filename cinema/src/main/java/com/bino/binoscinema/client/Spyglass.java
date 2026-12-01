@@ -7,7 +7,6 @@ import net.minecraft.util.Mth;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.event.ComputeFovModifierEvent;
 import net.neoforged.neoforge.client.event.InputEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
@@ -33,20 +32,22 @@ public final class Spyglass {
         return p != null && p.isScoping() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
     }
 
+    // (30/11) o zoom e' aplicado no campo de visao final de cada quadro: o jogo devolve 0,1 direto quando esta na
+    // luneta e nao chama o evento do modificador (por isso o zoom da rodinha nao funcionava)
     @SubscribeEvent
-    public static void onFov(ComputeFovModifierEvent e) {
+    public static void onFov(ViewportEvent.ComputeFov e) {
+        if (!e.usedConfiguredFov()) return;   // so o mundo (nao a mao)
+        Minecraft mc = Minecraft.getInstance();
         if (!CinemaConfig.spyglass()) { zoom = 1f; return; }
         long now = System.nanoTime();
         float dt = lastNs == 0 ? 0f : Mth.clamp((now - lastNs) / 1e9f, 0f, 0.1f);
         lastNs = now;
         boolean on = scoping();
         float want = on ? target : 1f;
-        // em escala de "aumento" (1/zoom) para entrar e sair com a mesma sensacao
         float inv = 1f / zoom, invT = 1f / want;
-        inv += (invT - inv) * (1f - (float) Math.exp(-9f * dt));
+        inv += (invT - inv) * (1f - (float) Math.exp(-9f * dt));   // em "aumento", entra e sai com a mesma sensacao
         zoom = 1f / inv;
-        if (on) e.setNewFovModifier(zoom);
-        else if (zoom < 0.98f) e.setNewFovModifier(e.getNewFovModifier() * zoom);
+        if (on || zoom < 0.98f) e.setFOV(mc.options.fov().get() * zoom);
     }
 
     @SubscribeEvent

@@ -175,11 +175,12 @@ public final class DepthOfField {
     private static void dofPass(RenderTarget main, int w, int h, Matrix4f proj) {
         CinemaConfig.Preset p = CinemaConfig.preset();
         // forca = quanto desfoca por dioptria de diferenca (1 dioptria = foco a 1 bloco com o fundo longe)
-        float strength = p == CinemaConfig.Preset.SUBTLE ? 0.45f : p == CinemaConfig.Preset.DRAMATIC ? 1.4f : 0.8f;
-        float radius = (p == CinemaConfig.Preset.SUBTLE ? 5f : p == CinemaConfig.Preset.DRAMATIC ? 15f : 9f) * h / 1080f;
+        // (30/11) mais forte: em dioptrias o desfoque tinha ficado fraco demais (parecia desligado)
+        float strength = p == CinemaConfig.Preset.SUBTLE ? 1.2f : p == CinemaConfig.Preset.DRAMATIC ? 3.2f : 2.0f;
+        float radius = (p == CinemaConfig.Preset.SUBTLE ? 7f : p == CinemaConfig.Preset.DRAMATIC ? 18f : 12f) * h / 1080f;
         // luneta: lente de longo alcance, o fundo e a frente desfocam bem mais
         float zoom = Spyglass.zoomFactor();
-        if (zoom < 0.9f) { strength *= 1f + 4f * (1f - zoom); radius *= 1.3f; }
+        if (zoom < 0.9f) { strength *= 1f + 2f * (1f - zoom); radius *= 1.2f; }
         Matrix4f inv = new Matrix4f(proj).invert();
 
         shader.setSampler("ColorTex", copy.getColorTextureId());
