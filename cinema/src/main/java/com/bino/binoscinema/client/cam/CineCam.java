@@ -143,9 +143,9 @@ public final class CineCam {
         input();
     }
 
-    /** o mouse mexeu: so sai do AFK (as outras cenas nao pulam com o mouse) */
+    /** o mouse mexeu */
     static void mouseMoved() {
-        if (shot != null && shot.endsOnInput()) stop(0f);
+        // (01/12) mexer o mouse nao interrompe nenhuma cena (nem o AFK): so apertar teclas/botoes
     }
 
     static void input() {

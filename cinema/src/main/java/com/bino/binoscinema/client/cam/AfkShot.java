@@ -7,7 +7,7 @@ import net.minecraft.world.phys.Vec3;
 
 // AFK (30/11): parado um tempo sem mexer em nada, cenas de cinema do personagem trocando a cada 18 s (com um
 // escurecer entre elas): girando em volta, vista de cima, bem de longe (paisagem) e close no rosto (o rosto vivo
-// piscando e olhando). O visor some. Qualquer tecla ou mexer o mouse volta na hora.
+// piscando e olhando). O visor some. Qualquer tecla ou botao do mouse volta na hora (mexer o mouse nao).
 final class AfkShot extends Shot {
     private static final float EACH = 18f;
     private final float baseYaw;

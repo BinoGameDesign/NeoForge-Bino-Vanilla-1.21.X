@@ -138,6 +138,14 @@ public final class Detect {
         TimeLapse.clear();
     }
 
+    // ---- dormindo com a camera la fora: a tela da cama (chat e "Levantar da cama") nao aparece por cima da cena
+    //      (continua aberta: Esc ou o botao continuam funcionando)
+    @SubscribeEvent
+    public static void onScreenRender(ScreenEvent.Render.Pre e) {
+        if (e.getScreen() instanceof net.minecraft.client.gui.screens.InBedChatScreen && CineCam.current() instanceof SleepShot)
+            e.setCanceled(true);
+    }
+
     // ---- conversa de troca
     @SubscribeEvent
     public static void onScreen(ScreenEvent.Opening e) {
