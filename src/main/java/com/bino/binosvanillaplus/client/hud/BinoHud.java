@@ -670,7 +670,10 @@ public final class BinoHud {
         g.pose().pushPose();
         g.pose().translate(-ARROW_L, 0, 0);
         g.pose().scale(-1f, 1f, 1f);
+        // (30/11) espelhada vira "de costas" e o jogo nao desenhava (face de tras e' descartada): sem descarte aqui
+        RenderSystem.disableCull();
         tinted(g, ARROW, -aw, -MAIN_Y - ARROW_H / 2f, aw, ARROW_H, 4, 0, 24, 32, 32, 32, 0xFFFFFFFF);
+        RenderSystem.enableCull();
         g.pose().popPose();
 
         item(g, mc, p.getMainHandItem(), -MAIN_X, -MAIN_Y, MAIN_ITEM);
