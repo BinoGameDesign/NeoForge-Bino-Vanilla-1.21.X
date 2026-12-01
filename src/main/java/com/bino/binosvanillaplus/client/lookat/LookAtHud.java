@@ -49,6 +49,7 @@ public class LookAtHud {
 
         LookAtInfo info = collect(mc);
         if (info == null) { LookAtTarget.clear(); return; }
+        outline(g);
         draw(g, mc.font, info);
     }
 
@@ -181,6 +182,10 @@ public class LookAtHud {
         RenderSystem.applyModelViewMatrix();
         int alpha = Math.round(ap * 255f), a24 = Math.max(4, alpha) << 24;
         float angle = BASE_ANGLE + (1f - ap) * 50f;
+        // (01/12) o visor empilha as camadas subindo o "z" (200 por camada): na perspectiva isso jogava os cartoes para
+        // tras da camera (nao apareciam). Comeca do zero.
+        g.pose().pushPose();
+        g.pose().setIdentity();
         try {
             if (!split) {
                 // um cartao: icone saindo pela borda esquerda, nome/mod e linhas centralizados
@@ -214,11 +219,41 @@ public class LookAtHud {
                 endCard(g);
             }
         } finally {
+            g.pose().popPose();
             mv.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(oldProj, oldSort);
             RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         }
+    }
+
+    /** contorno branco do bloco: so a silhueta de fora (sem as linhas de dentro), 1,6 px de interface */
+    private static void outline(GuiGraphics g) {
+        float[][] h = LookAtTarget.hull(g.guiWidth(), g.guiHeight());
+        if (h == null || h.length < 3) return;
+        final float th = 1.6f;
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        org.joml.Matrix4f m = g.pose().last().pose();
+        var buf = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < h.length; i++) {
+            float[] a = h[i], b = h[(i + 1) % h.length];
+            float dx = b[0] - a[0], dy = b[1] - a[1], l = (float) Math.sqrt(dx * dx + dy * dy);
+            if (l < 1e-3f) continue;
+            // estende meio traco nas pontas (as quinas fecham sem buraco)
+            float ux = dx / l * th / 2f, uy = dy / l * th / 2f, nx = -uy, ny = ux;
+            buf.addVertex(m, a[0] - ux + nx, a[1] - uy + ny, 0).setColor(255, 255, 255, 242);
+            buf.addVertex(m, a[0] - ux - nx, a[1] - uy - ny, 0).setColor(255, 255, 255, 242);
+            buf.addVertex(m, b[0] + ux - nx, b[1] + uy - ny, 0).setColor(255, 255, 255, 242);
+            buf.addVertex(m, b[0] + ux + nx, b[1] + uy + ny, 0).setColor(255, 255, 255, 242);
+        }
+        var mesh = buf.build();
+        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
     }
 
     /** comeca um cartao: posiciona, inclina (graus em Y, pivo no ponto px,py) e pinta o fundo de (x0,y0) w x h */
