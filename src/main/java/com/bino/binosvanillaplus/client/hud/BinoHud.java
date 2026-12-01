@@ -660,15 +660,32 @@ public final class BinoHud {
     }
 
     // ---------------------------------------------------------------- maos (canto direito)
+    private static int prevSlot = -1, slideDir = 1;
+    private static ItemStack slideOld = ItemStack.EMPTY;
+    private static long slideAt = -100000;
+    private static final int SLIDE_MS = 200;
+
     private static void hands(GuiGraphics g, Minecraft mc, Player p) {
         disk(g, -MAIN_X, -MAIN_Y, MAIN_R, 0x4D000000);
         disk(g, -OFF_X, -OFF_Y, OFF_R, 0x4D000000);
         // setinhas de trocar (a rodinha do mouse e as teclas 1-9 continuam trocando o item)
         mc.getTextureManager().getTexture(ARROW).setFilter(true, false);
         float aw = ARROW_H * 0.75f;
-        tinted(g, ARROW, -ARROW_R - aw, -MAIN_Y - ARROW_H / 2f, aw, ARROW_H, 4, 0, 24, 32, 32, 32, 0xFFFFFFFF);
+        // (30/11) trocou de slot: o item atual sai rolando para um lado e o proximo chega do outro; a setinha do lado
+        // para onde rolou da um toque para fora
+        int sel = p.getInventory().selected;
+        long now = net.minecraft.Util.getMillis();
+        if (prevSlot >= 0 && sel != prevSlot) {
+            slideDir = ((sel - prevSlot + 9) % 9) <= 4 ? 1 : -1;   // para frente (rodinha/tecla maior) = o novo vem da direita
+            slideOld = p.getInventory().getItem(prevSlot);
+            slideAt = now;
+        }
+        prevSlot = sel;
+        float st = Mth.clamp((now - slideAt) / (float) SLIDE_MS, 0f, 1f), se = 1f - (1f - st) * (1f - st) * (1f - st);
+        float bump = st < 1f ? Mth.sin(st * Mth.PI) * 1.8f : 0f;
+        tinted(g, ARROW, -ARROW_R - aw + (slideDir > 0 ? bump : 0f), -MAIN_Y - ARROW_H / 2f, aw, ARROW_H, 4, 0, 24, 32, 32, 32, 0xFFFFFFFF);
         g.pose().pushPose();
-        g.pose().translate(-ARROW_L, 0, 0);
+        g.pose().translate(-ARROW_L - (slideDir < 0 ? bump : 0f), 0, 0);
         g.pose().scale(-1f, 1f, 1f);
         // (30/11) espelhada vira "de costas" e o jogo nao desenhava (face de tras e' descartada): sem descarte aqui
         RenderSystem.disableCull();
@@ -676,7 +693,15 @@ public final class BinoHud {
         RenderSystem.enableCull();
         g.pose().popPose();
 
-        item(g, mc, p.getMainHandItem(), -MAIN_X, -MAIN_Y, MAIN_ITEM);
+        if (st < 1f) {
+            float out = MAIN_R * 0.85f;
+            if (!slideOld.isEmpty())   // o que sai: vai para o lado e diminui
+                item(g, mc, slideOld, -MAIN_X - slideDir * out * se, -MAIN_Y, MAIN_ITEM * (1f - 0.45f * se));
+            // o que chega: vem do outro lado e cresce ate o tamanho normal
+            item(g, mc, p.getMainHandItem(), -MAIN_X + slideDir * out * (1f - se), -MAIN_Y, MAIN_ITEM * (0.55f + 0.45f * se));
+        } else {
+            item(g, mc, p.getMainHandItem(), -MAIN_X, -MAIN_Y, MAIN_ITEM);
+        }
         item(g, mc, p.getOffhandItem(), -OFF_X, -OFF_Y, OFF_ITEM);
 
         itemName(g, mc, p.getMainHandItem());
