@@ -120,18 +120,22 @@ public class LookAtHud {
     private static long lastMs;
     private static Object lastKey;
 
+    // (01/12, segundo modelo do Bino) Pouca informacao: UM cartao a direita do alvo, o icone saindo pela borda esquerda,
+    // nome e mod centralizados. Muita informacao: DOIS cartoes, um de cada lado do alvo - o da esquerda com o comeco
+    // (icone na borda de dentro, nome e mod) e o da direita com o resto (vida, nivel, linhas). Os dois inclinados como
+    // espelho: o lado de FORA de cada um vem para perto.
+    private static final int SPLIT_AT = 3;   // a partir de quantas linhas extras (vida conta como uma) divide em dois
+
     private static void draw(GuiGraphics g, Font font, LookAtInfo info) {
         Minecraft mc = Minecraft.getInstance();
         int gw = g.guiWidth(), gh = g.guiHeight();
         long now = net.minecraft.Util.getMillis();
         float dt = lastMs == 0 ? 0f : net.minecraft.util.Mth.clamp((now - lastMs) / 1000f, 0f, 0.1f);
         lastMs = now;
-        // aparece girando para a inclinacao (e de novo quando troca de alvo)
         Object key = info.entity != null ? info.entity : info.title.getString();
         if (!java.util.Objects.equals(key, lastKey)) { appear = 0f; lastKey = key; }
         appear = Math.min(1f, appear + dt / 0.22f);
         float ap = 1f - (1f - appear) * (1f - appear) * (1f - appear);
-        // balanco atrasado (mola): girar a camera empurra o cartao para o lado contrario
         var cam = mc.gameRenderer.getMainCamera();
         float yaw = cam.getYRot(), pitch = cam.getXRot();
         if (Float.isNaN(lastYaw) || dt <= 0f) { lastYaw = yaw; lastPitch = pitch; }
@@ -142,32 +146,28 @@ public class LookAtHud {
         swayX = net.minecraft.util.Mth.clamp(swayX + swayVX * dt * 8f, -30f, 30f);
         swayY = net.minecraft.util.Mth.clamp(swayY + swayVY * dt * 8f, -20f, 20f);
 
-        // ---- tamanho do conteudo
-        final int pad = 7, icon = 26, gap = 7, lineH = font.lineHeight + 3;
+        // ---- medidas
+        final int pad = 7, icon = 26, lineH = font.lineHeight + 3, gem = 12;
         final float small = 0.85f;
-        boolean hasBar = info.health >= 0 && info.maxHealth > 0;
-        final int gem = 12;
-        // titulo e mod na fonte Inter (a mesma do "Lvl" do HUD), como no modelo do Bino
         Component title = info.title.copy().withStyle(st -> st.withFont(INTER));
         Component modName = Component.literal(info.modName.getString()).withStyle(st -> st.withFont(INTER));
-        int titleW = font.width(title) + (info.level > 0 ? gem + 4 : 0);
-        int textW = Math.max(titleW, font.width(modName));
-        int heartsW = hasBar ? 10 * 9 + 4 + font.width(hpText(info)) : 0;
-        textW = Math.max(textW, (int) (heartsW * small));
-        for (Component c : info.lines) textW = Math.max(textW, (int) (font.width(c) * small));
-        int w = pad * 2 + icon + gap + textW;
-        int h = pad * 2 + lineH * 2 - 3 + (hasBar ? 10 : 0) + Math.round(info.lines.size() * lineH * small);
-        h = Math.max(h, pad * 2 + icon);
+        boolean hasBar = info.health >= 0 && info.maxHealth > 0;
+        int extras = info.lines.size() + (hasBar ? 1 : 0);
+        boolean split = extras >= SPLIT_AT;
+        int headW = Math.max(font.width(title) + (info.level > 0 ? gem + 4 : 0), font.width(modName));
+        int headH = lineH * 2 - 3;
+        int extraW = hasBar ? (int) ((10 * 9 + 4 + font.width(hpText(info))) * small) : 0;
+        for (Component c : info.lines) extraW = Math.max(extraW, (int) (font.width(c) * small));
+        int extraH = (hasBar ? 10 : 0) + Math.round(info.lines.size() * lineH * small);
 
-        // ---- onde: a direita do alvo (contorno), no meio da altura dele
         float[] r = LookAtTarget.rect(gw, gh);
-        float px, py;
-        if (r != null) { px = r[2] + 22f; py = (r[1] + r[3]) / 2f; }   // (01/12) um espaco entre o alvo e o cartao
-        else { px = gw / 2f + 40f; py = gh / 2f; }
-        if (px + w * 0.9f > gw - 6) px = gw - 6 - w * 0.9f;
-        py = net.minecraft.util.Mth.clamp(py, h / 2f + 6, gh - h / 2f - 6);
+        float left, right, cy, top;
+        if (r != null) { left = r[0]; right = r[2]; cy = (r[1] + r[3]) / 2f; top = r[1]; }
+        else { left = gw / 2f - 30f; right = gw / 2f + 30f; cy = gh / 2f; top = cy - 20f; }
+        final float GAP = 22f;
+        float iconOut = icon / 2f;   // quanto o icone sai pela borda do cartao
 
-        // ---- perspectiva so para o cartao: o plano z = 0 continua sendo a tela (mesmos pixels)
+        // ---- perspectiva so para os cartoes: o plano z = 0 continua sendo a tela
         g.flush();
         org.joml.Matrix4f oldProj = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
         com.mojang.blaze3d.vertex.VertexSorting oldSort = RenderSystem.getVertexSorting();
@@ -179,49 +179,98 @@ public class LookAtHud {
         mv.pushMatrix();
         mv.identity();
         RenderSystem.applyModelViewMatrix();
-        g.pose().pushPose();
+        int alpha = Math.round(ap * 255f), a24 = Math.max(4, alpha) << 24;
+        float angle = BASE_ANGLE + (1f - ap) * 50f;
         try {
-            g.pose().translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f);
-            float angle = BASE_ANGLE + (1f - ap) * 50f + swayX * 0.5f;
-            g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(-angle));   // (01/12, Bino) o lado de fora (direita) vem para perto
-            g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(swayY * 0.4f));
-            g.pose().scale(1f, 1f, 0.002f);   // achata o "z" do visor (itens/texto nao saltam do cartao)
-            int alpha = Math.round(ap * 255f);
-            int y0 = -h / 2;
-            g.fill(0, y0, w, y0 + h, (Math.round(((BG >>> 24) & 255) * ap) << 24) | (BG & 0xFFFFFF));
-            // icone (rosto do mob ou o item, maior)
-            float ic = icon / 16f;
-            if (info.entity != null) com.bino.binosvanillaplus.client.map.MobIcons.drawOpaque(g, info.entity, pad + icon / 2f, y0 + pad + icon / 2f, icon * 0.8f);
-            else if (!info.icon.isEmpty()) {
-                g.pose().pushPose();
-                g.pose().translate(pad, y0 + pad, 0);
-                g.pose().scale(ic, ic, 1f);
-                g.renderItem(info.icon, 0, 0);
-                g.pose().popPose();
+            if (!split) {
+                // um cartao: icone saindo pela borda esquerda, nome/mod e linhas centralizados
+                int w = pad * 2 + (int) iconOut + Math.max(headW, extraW), h = Math.max(pad * 2 + headH + (extras > 0 ? extraH + 3 : 0), icon + 6);
+                float px = Math.min(right + GAP + iconOut, gw - 6 - w * 0.85f), py = net.minecraft.util.Mth.clamp(cy, h / 2f + 6, gh - h / 2f - 6);
+                card(g, px, py, -(angle + swayX * 0.5f), 0, -h / 2, w, h, ap);
+                int cx = (int) (iconOut + (w - iconOut) / 2f);
+                int ty = -h / 2 + pad + (extras == 0 ? (h - pad * 2 - headH) / 2 : 0);
+                ty = header(g, font, info, title, modName, cx, ty, lineH, gem, a24);
+                if (extras > 0) extrasBlock(g, font, info, cx - extraW / 2, ty + 3, lineH, small, a24, hasBar);
+                iconAt(g, info, -iconOut + 2, -icon / 2f, icon);
+                endCard(g);
+            } else {
+                // dois cartoes da mesma altura, alinhados pelo topo do alvo
+                int h = Math.max(pad * 2 + headH, pad * 2 + extraH);
+                h = Math.max(h, icon + 6);
+                float py = net.minecraft.util.Mth.clamp(Math.max(top, cy - h / 2f) + h / 2f, h / 2f + 6, gh - h / 2f - 6);
+                // esquerda (o comeco): pivo na borda de dentro (direita), o lado de fora vem para perto
+                int wl = pad * 2 + (int) iconOut + headW;
+                float pxl = Math.max(left - GAP - iconOut, 6 + wl * 0.85f);
+                card(g, pxl, py, angle + swayX * 0.5f, -wl, -h / 2, wl, h, ap);
+                int cxl = (int) (-wl + (wl - iconOut) / 2f);
+                header(g, font, info, title, modName, cxl, -h / 2 + pad, lineH, gem, a24);
+                iconAt(g, info, -icon + iconOut - 2, -h / 2f + pad - 2, icon);
+                endCard(g);
+                // direita (o resto)
+                int wr = pad * 2 + extraW;
+                float pxr = Math.min(right + GAP, gw - 6 - wr * 0.85f);
+                card(g, pxr, py, -(angle + swayX * 0.5f), 0, -h / 2, wr, h, ap);
+                extrasBlock(g, font, info, pad, -h / 2 + pad, lineH, small, a24, hasBar);
+                endCard(g);
             }
-            int tx = pad + icon + gap, ty = y0 + pad + 1;
-            int a24 = Math.max(4, alpha) << 24;
-            g.drawString(font, title, tx, ty, a24 | 0xFFFFFF, true);
-            if (info.level > 0) levelGem(g, font, info.level, tx + font.width(title) + 4, ty + font.lineHeight / 2 - gem / 2, gem);
-            ty += lineH;
-            g.drawString(font, modName, tx, ty, a24 | (ORANGE & 0xFFFFFF), true);
-            ty += lineH;
-            if (hasBar) { hearts(g, font, info, tx, ty, small, a24); ty += 10; }
-            for (Component c : info.lines) {
-                g.pose().pushPose();
-                g.pose().translate(tx, ty, 0);
-                g.pose().scale(small, small, 1f);
-                g.drawString(font, c, 0, 0, a24 | 0xFFFFFF, true);
-                g.pose().popPose();
-                ty += Math.round(lineH * small);
-            }
-            g.flush();
         } finally {
-            g.pose().popPose();
             mv.popMatrix();
             RenderSystem.applyModelViewMatrix();
             RenderSystem.setProjectionMatrix(oldProj, oldSort);
             RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        }
+    }
+
+    /** comeca um cartao: posiciona, inclina (graus em Y, pivo no ponto px,py) e pinta o fundo de (x0,y0) w x h */
+    private static void card(GuiGraphics g, float px, float py, float angleY, int x0, int y0, int w, int h, float ap) {
+        g.pose().pushPose();
+        g.pose().translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f);
+        g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(angleY));
+        g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(swayY * 0.4f));
+        g.pose().scale(1f, 1f, 0.002f);   // achata o "z" do visor (itens/texto nao saltam do cartao)
+        g.fill(x0, y0, x0 + w, y0 + h, (Math.round(((BG >>> 24) & 255) * ap) << 24) | (BG & 0xFFFFFF));
+    }
+
+    private static void endCard(GuiGraphics g) {
+        g.flush();
+        g.pose().popPose();
+    }
+
+    /** nome (com a gema) e mod, centralizados em cx; devolve o y de baixo */
+    private static int header(GuiGraphics g, Font font, LookAtInfo info, Component title, Component modName, int cx, int ty,
+                              int lineH, int gem, int a24) {
+        int tw = font.width(title) + (info.level > 0 ? gem + 4 : 0);
+        int x = cx - tw / 2;
+        g.drawString(font, title, x, ty, a24 | 0xFFFFFF, true);
+        if (info.level > 0) levelGem(g, font, info.level, x + font.width(title) + 4, ty + font.lineHeight / 2 - gem / 2, gem);
+        ty += lineH;
+        g.drawString(font, modName, cx - font.width(modName) / 2, ty, a24 | (ORANGE & 0xFFFFFF), true);
+        return ty + lineH;
+    }
+
+    /** vida (coracoes) e as linhas extras, a partir de (x, y) */
+    private static void extrasBlock(GuiGraphics g, Font font, LookAtInfo info, int x, int y, int lineH, float small, int a24, boolean hasBar) {
+        if (hasBar) { hearts(g, font, info, x, y, small, a24); y += 10; }
+        for (Component c : info.lines) {
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().scale(small, small, 1f);
+            g.drawString(font, c, 0, 0, a24 | 0xFFFFFF, true);
+            g.pose().popPose();
+            y += Math.round(lineH * small);
+        }
+    }
+
+    /** o icone (rosto do mob ou item) com o canto de cima-esquerda em (x, y) */
+    private static void iconAt(GuiGraphics g, LookAtInfo info, float x, float y, int icon) {
+        if (info.entity != null) com.bino.binosvanillaplus.client.map.MobIcons.drawOpaque(g, info.entity, x + icon / 2f, y + icon / 2f, icon * 0.8f);
+        else if (!info.icon.isEmpty()) {
+            float ic = icon / 16f;
+            g.pose().pushPose();
+            g.pose().translate(x, y, 0);
+            g.pose().scale(ic, ic, 1f);
+            g.renderItem(info.icon, 0, 0);
+            g.pose().popPose();
         }
     }
 
