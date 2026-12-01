@@ -584,7 +584,7 @@ public final class BinoHud {
         alpha = aFood;
         if (alpha > 0.01f) {
             tinted(g, FOOD, STAT_ICON_X, -FOOD_TOP, 14.5f, 15f, fi * 29, 0, 29, 30, 29 * 11, 30, hungry ? 0xFFA0FF70 : 0xFFFFFFFF);
-            text(g, mc, String.valueOf(Math.round(food * 5f)), STAT_NUM_X, -FOOD_TOP + 3, NUM, 0xFFFFFF);
+            text(g, mc, Math.round(food * 5f) + "%", STAT_NUM_X, -FOOD_TOP + 3, NUM, 0xFFFFFF);
         }
         alpha = aThirst;
         if (alpha > 0.01f) {
@@ -601,7 +601,7 @@ public final class BinoHud {
                 if (ph < 90 || (ph >= 180 && ph < 270)) col = 11; else if (ph < 180) col = 12;
             }
             tinted(g, THIRST_ANIM, STAT_ICON_X - 0.5f, -THIRST_TOP - 0.5f, 15.5f, 14.5f, col * 31, sick ? 29 : 0, 31, 29, 31 * 13, 58, 0xFFFFFFFF);
-            text(g, mc, String.valueOf(Math.round(water * 100f / com.bino.binosvanillaplus.thirst.Thirst.MAX)), STAT_NUM_X, -THIRST_TOP + 2, NUM, 0xFFFFFF);
+            text(g, mc, Math.round(water * 100f / com.bino.binosvanillaplus.thirst.Thirst.MAX) + "%", STAT_NUM_X, -THIRST_TOP + 2, NUM, 0xFFFFFF);
         }
         alpha = 1f;
     }
