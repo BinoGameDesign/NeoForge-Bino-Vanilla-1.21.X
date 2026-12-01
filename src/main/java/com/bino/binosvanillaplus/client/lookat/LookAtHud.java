@@ -113,11 +113,12 @@ public class LookAtHud {
     // vida em coracoes do HUD + gema de nivel, aliado/inimigo e as linhas dos providers. O cartao fica INCLINADO em
     // perspectiva (como os menus do Spatial GUI; codigo proprio): o lado de fora (direita) mais perto, e balanca atrasado
     // quando a camera gira, voltando com mola.
-    private static final int BG = 0xA0141818, ORANGE = 0xFFFF8A1F;
+    private static final int BG = 0x4D000000, ORANGE = 0xFFFF8A1F;   // (01/12) fundo igual aos circulos das maos
     private static final net.minecraft.resources.ResourceLocation INTER =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "inter");
     private static final float BASE_ANGLE = 34f;   // inclinacao (graus) - (01/12) mais forte, a de 24 quase nao aparecia
-    private static float swayX, swayY, swayVX, swayVY, lastYaw = Float.NaN, lastPitch, appear;
+    private static float swayX, swayY, lastYaw = Float.NaN, lastPitch, appear;
+    private static float[] smooth;
     private static long lastMs;
     private static Object lastKey;
 
@@ -142,16 +143,18 @@ public class LookAtHud {
         if (Float.isNaN(lastYaw) || dt <= 0f) { lastYaw = yaw; lastPitch = pitch; }
         float dy = net.minecraft.util.Mth.wrapDegrees(yaw - lastYaw), dp = pitch - lastPitch;
         lastYaw = yaw; lastPitch = pitch;
-        swayVX += (-dy * 1.6f - swayX * 90f * dt) - swayVX * 12f * dt;
-        swayVY += (-dp * 1.2f - swayY * 90f * dt) - swayVY * 12f * dt;
-        swayX = net.minecraft.util.Mth.clamp(swayX + swayVX * dt * 8f, -30f, 30f);
-        swayY = net.minecraft.util.Mth.clamp(swayY + swayVY * dt * 8f, -20f, 20f);
+        // (01/12) balanco simples e estavel (a mola antiga oscilava e o cartao "pulava" de um lado para o outro):
+        // segue suave a velocidade de giro da camera, com limite
+        float yawRate = dt > 0f ? dy / dt : 0f, pitchRate = dt > 0f ? dp / dt : 0f;
+        float k = 1f - (float) Math.exp(-6f * dt);
+        swayX += (net.minecraft.util.Mth.clamp(-yawRate * 0.04f, -10f, 10f) - swayX) * k;
+        swayY += (net.minecraft.util.Mth.clamp(-pitchRate * 0.03f, -6f, 6f) - swayY) * k;
 
         // ---- medidas
         final int pad = 7, icon = 26, lineH = font.lineHeight + 3, gem = 12;
         final float small = 0.85f;
-        Component title = info.title.copy().withStyle(st -> st.withFont(INTER));
-        Component modName = Component.literal(info.modName.getString()).withStyle(st -> st.withFont(INTER));
+        Component title = info.title;   // (01/12) fonte do Minecraft
+        Component modName = Component.literal(info.modName.getString());
         boolean hasBar = info.health >= 0 && info.maxHealth > 0;
         int extras = info.lines.size() + (hasBar ? 1 : 0);
         boolean split = extras >= SPLIT_AT;
@@ -162,10 +165,15 @@ public class LookAtHud {
         int extraH = (hasBar ? 10 : 0) + Math.round(info.lines.size() * lineH * small);
 
         float[] r = LookAtTarget.rect(gw, gh);
+        if (r != null) {
+            if (smooth == null || appear < 0.05f) smooth = r.clone();
+            else { float kk = 1f - (float) Math.exp(-25f * dt); for (int i = 0; i < 4; i++) smooth[i] += (r[i] - smooth[i]) * kk; }
+            r = smooth;
+        }
         float left, right, cy, top;
         if (r != null) { left = r[0]; right = r[2]; cy = (r[1] + r[3]) / 2f; top = r[1]; }
         else { left = gw / 2f - 30f; right = gw / 2f + 30f; cy = gh / 2f; top = cy - 20f; }
-        final float GAP = 22f;
+        final float GAP = 8f;   // (01/12) mais perto do alvo
         float iconOut = icon / 2f;   // quanto o icone sai pela borda do cartao
 
         // ---- perspectiva so para os cartoes: o plano z = 0 continua sendo a tela

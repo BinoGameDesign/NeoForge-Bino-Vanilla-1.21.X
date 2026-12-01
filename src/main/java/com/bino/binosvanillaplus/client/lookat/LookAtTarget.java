@@ -9,7 +9,6 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RenderHighlightEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
@@ -32,18 +31,28 @@ public final class LookAtTarget {
     static void set(AABB b, Entity e) { box = b; glow = e; }
     static void clear() { box = null; glow = null; }
 
-    @SubscribeEvent
-    public static void onStage(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
-        PROJ.set(e.getProjectionMatrix());
-        VIEW.set(e.getModelViewMatrix());
-        camPos = e.getCamera().getPosition();
+    // (01/12) as matrizes saem da propria camera a cada quadro (antes vinham do evento de desenho do mundo, que com
+    // shaderpack pode vir de outra passada - o cartao pulava de um lado para o outro)
+    private static double fov = 70;
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.LOWEST)
+    public static void onFov(net.neoforged.neoforge.client.event.ViewportEvent.ComputeFov e) {
+        if (e.usedConfiguredFov()) fov = e.getFOV();
+    }
+
+    private static void updateMats() {
+        Minecraft mc = Minecraft.getInstance();
+        var cam = mc.gameRenderer.getMainCamera();
+        PROJ.set(mc.gameRenderer.getProjectionMatrix(fov));
+        VIEW.rotation(cam.rotation().conjugate(new org.joml.Quaternionf()));
+        camPos = cam.getPosition();
         haveMats = true;
     }
 
     /** retangulo do alvo na tela (gui): {x0, y0, x1, y1}, ou null */
     static float[] rect(int gw, int gh) {
-        if (box == null || !haveMats) return null;
+        if (box == null) return null;
+        updateMats();
         float x0 = 1e9f, y0 = 1e9f, x1 = -1e9f, y1 = -1e9f;
         Matrix4f m = new Matrix4f(PROJ).mul(VIEW);
         for (int i = 0; i < 8; i++) {
@@ -65,7 +74,8 @@ public final class LookAtTarget {
 
     /** silhueta de fora do alvo na tela (gui): os cantos projetados e o "envoltorio" deles, em ordem; ou null */
     static float[][] hull(int gw, int gh) {
-        if (box == null || !haveMats || glow != null) return null;
+        if (box == null || glow != null) return null;
+        updateMats();
         Matrix4f m = new Matrix4f(PROJ).mul(VIEW);
         float[][] p = new float[8][];
         for (int i = 0; i < 8; i++) {
