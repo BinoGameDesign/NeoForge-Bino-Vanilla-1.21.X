@@ -317,12 +317,15 @@ public class LookAtHud {
         // ---- 2) a textura inclinada na tela (perspectiva so para ela; o plano z = 0 continua sendo a tela)
         int gw = g.guiWidth(), gh = g.guiHeight();
         float fovy = (float) Math.toRadians(45), dist = (gh / 2f) / (float) Math.tan(fovy / 2f);
-        org.joml.Matrix4f m = new org.joml.Matrix4f().perspective(fovy, gw / (float) gh, dist * 0.5f, dist * 2f)
-                .scale(1f, -1f, 1f).translate(-gw / 2f, -gh / 2f, -dist)
+        // (01/12) a perspectiva vai na projecao (a placa de video divide por w); a posicao/giro do cartao vai nos vertices.
+        // Antes tudo ia nos vertices e a divisao por w nao acontecia: o cartao ia parar fora da tela (sem texto nenhum)
+        org.joml.Matrix4f proj = new org.joml.Matrix4f().perspective(fovy, gw / (float) gh, dist * 0.5f, dist * 2f)
+                .scale(1f, -1f, 1f).translate(-gw / 2f, -gh / 2f, -dist);
+        org.joml.Matrix4f m = new org.joml.Matrix4f()
                 .translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f)
                 .rotateY((float) Math.toRadians(angleY))
                 .rotateX((float) Math.toRadians(swayY * 0.4f));
-        RenderSystem.setProjectionMatrix(new org.joml.Matrix4f(), com.mojang.blaze3d.vertex.VertexSorting.ORTHOGRAPHIC_Z);
+        RenderSystem.setProjectionMatrix(proj, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         mv.pushMatrix();
         mv.identity();
         RenderSystem.applyModelViewMatrix();
