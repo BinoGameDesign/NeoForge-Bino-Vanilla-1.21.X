@@ -167,3 +167,27 @@ for k, (f, e) in enumerate(KINDS):
             sheet.alpha_composite(recolor_exact(fr, f, e), (i * FW, (k * 6 + a) * FH))
 sheet.save(OUT + 'hearts_anim.png')
 print('hearts_anim', sheet.size)
+
+# ---------------------------------------------------------------- sede animada (30/11, Piskel do Bino)
+# tools/ui/sede_anim.png: 11 quadros 31x29 em grade de 3 colunas - 0 = cheia ... 10 = vazia (ao beber, ao contrario).
+# tools/ui/sede_pisca.png: 2 quadros (um em cima do outro) - a ultima gotinha piscando quando a sede esta no fim.
+# tools/ui/sede_nausea_cores.png: as cores da agua com nausea (agua suja): azul -> verde, azul claro -> verde-limao.
+# Gera thirst_anim.png: 13 colunas (11 nivel + 2 pisca) x 2 linhas (normal, nausea).
+TW, TH = 31, 29
+sa = Image.open('tools/ui/sede_anim.png').convert('RGBA')
+sp = Image.open('tools/ui/sede_pisca.png').convert('RGBA')
+tframes = [sa.crop(((i % 3) * TW, (i // 3) * TH, (i % 3) * TW + TW, (i // 3) * TH + TH)) for i in range(11)]
+tframes += [sp.crop((0, i * TH, TW, i * TH + TH)) for i in range(2)]
+NAUSEA = {(0, 128, 255): (114, 163, 55), (0, 188, 255): (208, 246, 51)}
+def nausea(im):
+    o = im.copy(); px = o.load()
+    for y in range(o.height):
+        for x in range(o.width):
+            r, g, b, a = px[x, y]
+            if a and (r, g, b) in NAUSEA: px[x, y] = NAUSEA[(r, g, b)] + (a,)
+    return o
+ts = Image.new('RGBA', (TW * 13, TH * 2), (0, 0, 0, 0))
+for i, fr in enumerate(tframes):
+    ts.alpha_composite(fr, (i * TW, 0)); ts.alpha_composite(nausea(fr), (i * TW, TH))
+ts.save(OUT + 'thirst_anim.png')
+print('thirst_anim', ts.size)

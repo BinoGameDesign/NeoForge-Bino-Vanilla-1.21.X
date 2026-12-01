@@ -63,7 +63,7 @@ public final class BinoHud {
     private BinoHud() {}
 
     private static ResourceLocation tex(String n) { return ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "textures/gui/hud/" + n + ".png"); }
-    private static final ResourceLocation HEARTS = tex("hearts"), CARROTS = tex("carrots"), FOOD = tex("food"), THIRST = tex("thirst"),
+    private static final ResourceLocation HEARTS = tex("hearts"), CARROTS = tex("carrots"), FOOD = tex("food"), THIRST = tex("thirst"), THIRST_ANIM = tex("thirst_anim"),
             THERMO = tex("thermo"), DISK = tex("disk"), RING = tex("ring"), ARROW = tex("arrow");
     private static final ResourceLocation AIR = ResourceLocation.withDefaultNamespace("hud/air"),
             AIR_BURSTING = ResourceLocation.withDefaultNamespace("hud/air_bursting"), AIR_EMPTY = ResourceLocation.withDefaultNamespace("hud/air_empty");
@@ -570,6 +570,9 @@ public final class BinoHud {
     }
 
     // ---------------------------------------------------------------- fome e sede
+    private static int thirstFrame = -1;
+    private static long thirstStep;
+
     private static void foodAndThirst(GuiGraphics g, Minecraft mc, Player p, float aFood, float aThirst) {
         int food = p.getFoodData().getFoodLevel(), water = ClientThirst.level();
         boolean hungry = p.hasEffect(MobEffects.HUNGER), sick = p.hasEffect(MobEffects.CONFUSION);
@@ -581,7 +584,19 @@ public final class BinoHud {
         }
         alpha = aThirst;
         if (alpha > 0.01f) {
-            tinted(g, THIRST, STAT_ICON_X, -THIRST_TOP, 14.5f, 13.5f, ti * 29, 0, 29, 27, 29 * 11, 27, sick ? 0xFFA0FF70 : 0xFFFFFFFF);
+            // (30/11) animacao do Bino: 11 quadros da gota esvaziando (0 = cheia, 10 = vazia); ao beber volta ao contrario.
+            // A gota anda um quadro por vez ate o nivel atual; com a sede no fim, a ultima gotinha pisca. Com nausea
+            // (agua suja) a agua fica verde (linha de baixo da folha).
+            int target = 10 - ti;
+            long now = net.minecraft.Util.getMillis();
+            if (thirstFrame < 0) thirstFrame = target;
+            if (thirstFrame != target && now - thirstStep >= 70) { thirstFrame += thirstFrame < target ? 1 : -1; thirstStep = now; }
+            int col = thirstFrame;
+            if (thirstFrame == target && ti <= 1) {
+                long ph = now % 1400;
+                if (ph < 90 || (ph >= 180 && ph < 270)) col = 11; else if (ph < 180) col = 12;
+            }
+            tinted(g, THIRST_ANIM, STAT_ICON_X - 0.5f, -THIRST_TOP - 0.5f, 15.5f, 14.5f, col * 31, sick ? 29 : 0, 31, 29, 31 * 13, 58, 0xFFFFFFFF);
             text(g, mc, String.valueOf(Math.round(water * 100f / com.bino.binosvanillaplus.thirst.Thirst.MAX)), STAT_NUM_X, -THIRST_TOP + 2, NUM, 0xFFFFFF);
         }
         alpha = 1f;
