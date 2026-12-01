@@ -48,7 +48,7 @@ import java.io.IOException;
 public final class DepthOfField {
     private DepthOfField() {}
 
-    private static ShaderInstance shader;
+    private static ShaderInstance shader, post;
     private static TextureTarget copy;
     private static VertexBuffer quad;
     private static float focus = 8f, focusTarget = 8f;
@@ -59,6 +59,8 @@ public final class DepthOfField {
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosCinema.MOD_ID, "cinema_dof"), DefaultVertexFormat.POSITION), s -> shader = s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(BinosCinema.MOD_ID, "cinema_post"), DefaultVertexFormat.POSITION), s -> post = s);
     }
 
     /** distancia do foco agora (blocos) - para outros efeitos/mods */
@@ -66,10 +68,11 @@ public final class DepthOfField {
 
     public static void apply(float pt) {
         Minecraft mc = Minecraft.getInstance();
-        if (failed || shader == null || !CinemaConfig.dof() || mc.level == null || mc.getCameraEntity() == null) return;
+        if (failed || shader == null || post == null || mc.level == null || mc.getCameraEntity() == null) return;
         try {
             updateFocus(mc, pt);
-            render(mc);
+            CameraFx.update(mc, pt);
+            render(mc, pt);
         } catch (Throwable t) {
             failed = true;   // nao derruba o jogo: desliga o efeito e avisa no log
             BinosCinema.LOGGER.error("Profundidade de campo falhou; desligada ate reiniciar", t);
@@ -129,7 +132,7 @@ public final class DepthOfField {
     }
 
     // ---------------------------------------------------------------- desenho
-    private static void render(Minecraft mc) {
+    private static void render(Minecraft mc, float pt) {
         RenderTarget main = mc.getMainRenderTarget();
         int w = main.width, h = main.height;
         if (copy == null) {
@@ -156,11 +159,28 @@ public final class DepthOfField {
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_DEPTH_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(false);
 
+        Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
+        if (CinemaConfig.dof()) dofPass(main, w, h, proj);
+        // efeitos de filme por cima (copia de novo a imagem ja desfocada; a profundidade continua a do mundo)
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
+        GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
+        main.bindWrite(false);
+        CameraFx.setUniforms(post, mc, pt, proj, w, h);
+        post.setSampler("ColorTex", copy.getColorTextureId());
+        post.setSampler("DepthTex", copy.getDepthTextureId());
+        draw(post, main);
+    }
+
+    private static void dofPass(RenderTarget main, int w, int h, Matrix4f proj) {
         CinemaConfig.Preset p = CinemaConfig.preset();
         // forca = quanto desfoca por dioptria de diferenca (1 dioptria = foco a 1 bloco com o fundo longe)
         float strength = p == CinemaConfig.Preset.SUBTLE ? 0.45f : p == CinemaConfig.Preset.DRAMATIC ? 1.4f : 0.8f;
         float radius = (p == CinemaConfig.Preset.SUBTLE ? 5f : p == CinemaConfig.Preset.DRAMATIC ? 15f : 9f) * h / 1080f;
-        Matrix4f inv = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
+        // luneta: lente de longo alcance, o fundo e a frente desfocam bem mais
+        float zoom = Spyglass.zoomFactor();
+        if (zoom < 0.9f) { strength *= 1f + 4f * (1f - zoom); radius *= 1.3f; }
+        Matrix4f inv = new Matrix4f(proj).invert();
 
         shader.setSampler("ColorTex", copy.getColorTextureId());
         shader.setSampler("DepthTex", copy.getDepthTextureId());
@@ -172,11 +192,16 @@ public final class DepthOfField {
         shader.safeGetUniform("NearBlur").set(CinemaConfig.nearBlur() ? 1f : 0f);
         shader.safeGetUniform("Bokeh").set(CinemaConfig.bokeh() ? 1f : 0f);
 
+        draw(shader, main);
+        main.bindWrite(false);
+    }
+
+    private static void draw(ShaderInstance sh, RenderTarget main) {
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         RenderSystem.disableBlend();
         quad.bind();
-        quad.drawWithShader(new Matrix4f(), new Matrix4f(), shader);
+        quad.drawWithShader(new Matrix4f(), new Matrix4f(), sh);
         VertexBuffer.unbind();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();

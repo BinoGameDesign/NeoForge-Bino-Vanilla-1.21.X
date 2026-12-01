@@ -4,7 +4,8 @@
     "package": "com.bino.binoscinema.mixin",
     "compatibilityLevel": "JAVA_21",
     "client": [
-        "client.GameRendererDofMixin"
+        "client.GameRendererDofMixin",
+        "client.ClientExplosionShakeMixin"
     ],
     "injectors": {
         "defaultRequire": 0
