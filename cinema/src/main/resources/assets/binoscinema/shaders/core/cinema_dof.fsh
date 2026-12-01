@@ -24,11 +24,13 @@ float viewDist(vec2 p) {
     return length(v.xyz / v.w);
 }
 
-// tamanho do desfoque (0..1) para esta distancia
+// tamanho do desfoque (0..1) para esta distancia - em DIOPTRIAS, como o olho e a lente de verdade:
+// desfoque ~ |1/foco - 1/distancia|. Focando a 20 blocos, o horizonte quase nao desfoca (0,05 dioptria de diferenca);
+// focando a 1 bloco, o fundo desfoca muito (1 dioptria). Assim espacos abertos ficam naturais.
 float coc(float dist) {
-    float c = (dist - Focus) / max(dist, 0.05);   // >0 atras do foco (ate 1), <0 na frente (cresce muito perto)
-    if (c < 0.0) c = NearBlur > 0.5 ? -c * 0.6 : 0.0;
-    return clamp(c * Strength, 0.0, 1.0);
+    float diff = 1.0 / max(Focus, 0.05) - 1.0 / max(dist, 0.05);   // >0 atras do foco, <0 na frente
+    if (diff < 0.0 && NearBlur < 0.5) return 0.0;
+    return clamp(abs(diff) * Strength, 0.0, 1.0);
 }
 
 void main() {

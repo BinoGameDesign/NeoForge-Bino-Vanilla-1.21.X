@@ -85,7 +85,7 @@ public final class DepthOfField {
         Camera cam = mc.gameRenderer.getMainCamera();
         Entity viewer = mc.getCameraEntity();
         float target;
-        if (!cam.isDetached() || !CinemaConfig.thirdPersonOnPlayer()) target = rayDistance(mc, cam, viewer);
+        if (!cam.isDetached() || !CinemaConfig.thirdPersonOnPlayer()) target = focusPoint(mc, cam, viewer);
         else target = (float) cam.getPosition().distanceTo(viewer.getEyePosition(pt).add(0, -0.3, 0));
         focusTarget = target;
         // acomodacao do olho: para perto e' mais rapido que para longe (e quanto maior o salto, mais "procura")
@@ -97,9 +97,26 @@ public final class DepthOfField {
         focus = 1f / d;
     }
 
-    private static float rayDistance(Minecraft mc, Camera cam, Entity viewer) {
+    // (30/11) o olho foca no que esta no centro da visao, nao num pixel: 5 raios (centro e um pouco em volta) e fica a
+    // distancia do meio (mediana) - uma cerca fina ou um tufo de grama nao fazem o foco pular
+    private static float focusPoint(Minecraft mc, Camera cam, Entity viewer) {
+        org.joml.Vector3f look = cam.getLookVector(), up = cam.getUpVector(), left = cam.getLeftVector();
+        float k = 0.035f;   // ~2 graus
+        float[] d = new float[5];
+        d[0] = rayDistance(mc, cam, viewer, new Vec3(look));
+        d[1] = rayDistance(mc, cam, viewer, new Vec3(new org.joml.Vector3f(look).add(new org.joml.Vector3f(up).mul(k))));
+        d[2] = rayDistance(mc, cam, viewer, new Vec3(new org.joml.Vector3f(look).sub(new org.joml.Vector3f(up).mul(k))));
+        d[3] = rayDistance(mc, cam, viewer, new Vec3(new org.joml.Vector3f(look).add(new org.joml.Vector3f(left).mul(k))));
+        d[4] = rayDistance(mc, cam, viewer, new Vec3(new org.joml.Vector3f(look).sub(new org.joml.Vector3f(left).mul(k))));
+        float center = d[0];
+        java.util.Arrays.sort(d);
+        // o centro manda se a mediana for parecida (olhando para algo de verdade); senao a mediana
+        return Math.abs(1f / center - 1f / d[2]) < 0.15f ? center : d[2];
+    }
+
+    private static float rayDistance(Minecraft mc, Camera cam, Entity viewer, Vec3 dirRaw) {
         Vec3 from = cam.getPosition();
-        Vec3 dir = new Vec3(cam.getLookVector());
+        Vec3 dir = dirRaw.normalize();
         double max = 256.0;
         Vec3 to = from.add(dir.scale(max));
         BlockHitResult bh = mc.level.clip(new ClipContext(from, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, viewer));
@@ -140,7 +157,8 @@ public final class DepthOfField {
         main.bindWrite(false);
 
         CinemaConfig.Preset p = CinemaConfig.preset();
-        float strength = p == CinemaConfig.Preset.SUBTLE ? 0.55f : p == CinemaConfig.Preset.DRAMATIC ? 1.5f : 1f;
+        // forca = quanto desfoca por dioptria de diferenca (1 dioptria = foco a 1 bloco com o fundo longe)
+        float strength = p == CinemaConfig.Preset.SUBTLE ? 0.45f : p == CinemaConfig.Preset.DRAMATIC ? 1.4f : 0.8f;
         float radius = (p == CinemaConfig.Preset.SUBTLE ? 5f : p == CinemaConfig.Preset.DRAMATIC ? 15f : 9f) * h / 1080f;
         Matrix4f inv = new Matrix4f(RenderSystem.getProjectionMatrix()).invert();
 
