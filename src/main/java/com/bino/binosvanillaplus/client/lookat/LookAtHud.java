@@ -110,12 +110,12 @@ public class LookAtHud {
     // ================================================================ painel novo (01/12, modelo do Bino no Figma)
     // Cartao escuro ao lado do alvo (a direita do contorno branco), com o icone, o nome em branco e o mod em laranja,
     // vida em coracoes do HUD + gema de nivel, aliado/inimigo e as linhas dos providers. O cartao fica INCLINADO em
-    // perspectiva (como os menus do Spatial GUI; codigo proprio): o lado de fora mais longe, e balanca atrasado
+    // perspectiva (como os menus do Spatial GUI; codigo proprio): o lado de fora (direita) mais longe, e balanca atrasado
     // quando a camera gira, voltando com mola.
     private static final int BG = 0xA0141818, ORANGE = 0xFFFF8A1F;
     private static final net.minecraft.resources.ResourceLocation INTER =
             net.minecraft.resources.ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "inter");
-    private static final float BASE_ANGLE = 24f;   // inclinacao (graus)
+    private static final float BASE_ANGLE = 34f;   // inclinacao (graus) - (01/12) mais forte, a de 24 quase nao aparecia
     private static float swayX, swayY, swayVX, swayVY, lastYaw = Float.NaN, lastPitch, appear;
     private static long lastMs;
     private static Object lastKey;
@@ -162,8 +162,8 @@ public class LookAtHud {
         // ---- onde: a direita do alvo (contorno), no meio da altura dele
         float[] r = LookAtTarget.rect(gw, gh);
         float px, py;
-        if (r != null) { px = r[2] + 10f; py = (r[1] + r[3]) / 2f; }
-        else { px = gw / 2f + 30f; py = gh / 2f; }
+        if (r != null) { px = r[2] + 22f; py = (r[1] + r[3]) / 2f; }   // (01/12) um espaco entre o alvo e o cartao
+        else { px = gw / 2f + 40f; py = gh / 2f; }
         if (px + w * 0.9f > gw - 6) px = gw - 6 - w * 0.9f;
         py = net.minecraft.util.Mth.clamp(py, h / 2f + 6, gh - h / 2f - 6);
 
@@ -183,7 +183,7 @@ public class LookAtHud {
         try {
             g.pose().translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f);
             float angle = BASE_ANGLE + (1f - ap) * 50f + swayX * 0.5f;
-            g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(-angle));   // o lado de fora (direita) vai para longe
+            g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(angle));   // o lado de fora (direita) vai para longe
             g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(swayY * 0.4f));
             g.pose().scale(1f, 1f, 0.002f);   // achata o "z" do visor (itens/texto nao saltam do cartao)
             int alpha = Math.round(ap * 255f);
