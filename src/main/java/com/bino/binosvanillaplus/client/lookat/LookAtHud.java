@@ -160,7 +160,7 @@ public class LookAtHud {
         boolean split = extras >= SPLIT_AT;
         int headW = Math.max(font.width(title) + (info.level > 0 ? gem + 4 : 0), font.width(modName));
         int headH = lineH * 2 - 3;
-        int extraW = hasBar ? (int) ((10 * 9 + 4 + font.width(hpText(info))) * small) : 0;
+        int extraW = hasBar ? (int) (10 * 9 + 4 + font.width(hpText(info)) * small) : 0;   // (01/12) os coracoes nao encolhem
         for (Component c : info.lines) extraW = Math.max(extraW, (int) (font.width(c) * small));
         int extraH = (hasBar ? 10 : 0) + Math.round(info.lines.size() * lineH * small);
 
@@ -181,7 +181,7 @@ public class LookAtHud {
         org.joml.Matrix4f oldProj = new org.joml.Matrix4f(RenderSystem.getProjectionMatrix());
         com.mojang.blaze3d.vertex.VertexSorting oldSort = RenderSystem.getVertexSorting();
         float fovy = (float) Math.toRadians(45), dist = (gh / 2f) / (float) Math.tan(fovy / 2f);
-        org.joml.Matrix4f proj = new org.joml.Matrix4f().perspective(fovy, gw / (float) gh, 1f, dist * 4f)
+        org.joml.Matrix4f proj = new org.joml.Matrix4f().perspective(fovy, gw / (float) gh, dist * 0.5f, dist * 2f)   // (01/12) perto/longe justos: mais precisao de profundidade
                 .scale(1f, -1f, 1f).translate(-gw / 2f, -gh / 2f, -dist);
         RenderSystem.setProjectionMatrix(proj, com.mojang.blaze3d.vertex.VertexSorting.DISTANCE_TO_ORIGIN);
         org.joml.Matrix4fStack mv = RenderSystem.getModelViewStack();
@@ -198,7 +198,7 @@ public class LookAtHud {
             if (!split) {
                 // um cartao: icone saindo pela borda esquerda, nome/mod e linhas centralizados
                 int w = pad * 2 + (int) iconOut + Math.max(headW, extraW), h = Math.max(pad * 2 + headH + (extras > 0 ? extraH + 3 : 0), icon + 6);
-                float px = Math.min(right + GAP + iconOut, gw - 6 - w * 0.85f), py = net.minecraft.util.Mth.clamp(cy, h / 2f + 6, gh - h / 2f - 6);
+                float px = Math.min(right + GAP + iconOut, gw - 8 - w * 1.3f), py = net.minecraft.util.Mth.clamp(cy, h / 2f + 6, gh - h / 2f - 6);
                 card(g, px, py, -(angle + swayX * 0.5f), 0, -h / 2, w, h, ap);
                 int cx = (int) (iconOut + (w - iconOut) / 2f);
                 int ty = -h / 2 + pad + (extras == 0 ? (h - pad * 2 - headH) / 2 : 0);
@@ -213,7 +213,7 @@ public class LookAtHud {
                 float py = net.minecraft.util.Mth.clamp(Math.max(top, cy - h / 2f) + h / 2f, h / 2f + 6, gh - h / 2f - 6);
                 // esquerda (o comeco): pivo na borda de dentro (direita), o lado de fora vem para perto
                 int wl = pad * 2 + (int) iconOut + headW;
-                float pxl = Math.max(left - GAP - iconOut, 6 + wl * 0.85f);
+                float pxl = Math.max(left - GAP - iconOut, 8 + wl * 1.3f);
                 card(g, pxl, py, angle + swayX * 0.5f, -wl, -h / 2, wl, h, ap);
                 int cxl = (int) (-wl + (wl - iconOut) / 2f);
                 header(g, font, info, title, modName, cxl, -h / 2 + pad, lineH, gem, a24);
@@ -221,7 +221,7 @@ public class LookAtHud {
                 endCard(g);
                 // direita (o resto)
                 int wr = pad * 2 + extraW;
-                float pxr = Math.min(right + GAP, gw - 6 - wr * 0.85f);
+                float pxr = Math.min(right + GAP, gw - 8 - wr * 1.3f);
                 card(g, pxr, py, -(angle + swayX * 0.5f), 0, -h / 2, wr, h, ap);
                 extrasBlock(g, font, info, pad, -h / 2 + pad, lineH, small, a24, hasBar);
                 endCard(g);
@@ -270,8 +270,11 @@ public class LookAtHud {
         g.pose().translate(px + swayX * 0.4f, py + swayY * 0.4f, 0f);
         g.pose().mulPose(com.mojang.math.Axis.YP.rotationDegrees(angleY));
         g.pose().mulPose(com.mojang.math.Axis.XP.rotationDegrees(swayY * 0.4f));
-        g.pose().scale(1f, 1f, 0.002f);   // achata o "z" do visor (itens/texto nao saltam do cartao)
+        g.pose().scale(1f, 1f, 0.1f);   // achata o "z" do visor (itens nao saltam do cartao)
         g.fill(x0, y0, x0 + w, y0 + h, (Math.round(((BG >>> 24) & 255) * ap) << 24) | (BG & 0xFFFFFF));
+        // (01/12) o conteudo um pouco a frente do fundo: na mesma profundidade o texto e a sombra dele "brigavam" com o
+        // fundo (listras pretas se mexendo)
+        g.pose().translate(0f, 0f, 10f);
     }
 
     private static void endCard(GuiGraphics g) {
