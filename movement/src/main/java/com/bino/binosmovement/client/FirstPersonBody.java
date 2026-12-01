@@ -80,6 +80,7 @@ public final class FirstPersonBody {
         Minecraft mc = Minecraft.getInstance();
         if (!MovementConfig.firstPersonBody() || mc.player == null || mc.getCameraEntity() != mc.player) return false;
         if (!mc.options.getCameraType().isFirstPerson()) return false;
+        if (mc.gameRenderer.getMainCamera().isDetached()) return false;   // camera de cinema fora da cabeca: corpo inteiro
         Player p = mc.player;
         return !p.isSpectator() && !p.isInvisible() && !p.isSleeping() && !p.isFallFlying() && !p.isVisuallySwimming()
                 && !MovementHooks.fpBodyElsewhereFn.test(p);

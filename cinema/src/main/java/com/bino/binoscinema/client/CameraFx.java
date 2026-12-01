@@ -158,7 +158,7 @@ public final class CameraFx {
         sh.safeGetUniform("MotionBlur").set(blur * shutter);
         sh.safeGetUniform("Exposure").set(exposure);
         sh.safeGetUniform("Tint").set(tr, tg, tb);
-        sh.safeGetUniform("Grade").set(sat, contrast, lift);
+        sh.safeGetUniform("Grade").set(sat * (1f - com.bino.binoscinema.client.cam.CineCam.desat()), contrast, lift);
         // no escuro (olho/camera "puxando" a luz) o grao aparece mais, como ISO alto
         sh.safeGetUniform("Grain").set(CinemaConfig.grain() * (1f + Math.max(0f, exposure - 1f) * 1.2f + scotopic * 1.5f));
         sh.safeGetUniform("Vignette").set(CinemaConfig.vignette());

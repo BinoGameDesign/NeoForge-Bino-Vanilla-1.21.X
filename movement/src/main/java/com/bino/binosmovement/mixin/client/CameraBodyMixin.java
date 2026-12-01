@@ -26,6 +26,7 @@ public abstract class CameraBodyMixin {
     private void binosmovement$body(BlockGetter level, Entity entity, boolean detached, boolean thirdPersonReverse,
                                     float partialTick, CallbackInfo ci) {
         HeadCam.clear();
+        if (!detached && ((Camera) (Object) this).isDetached()) return;   // outra camera (Cinema+) ja mandou nela
         if (!(entity instanceof Player p)) return;
         for (MovementHooks.CinemaCam c : MovementHooks.CINEMA) {
             float[] cine = c.cam(p, partialTick);

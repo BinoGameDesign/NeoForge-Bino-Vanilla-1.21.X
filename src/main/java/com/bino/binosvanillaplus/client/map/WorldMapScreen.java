@@ -344,8 +344,17 @@ public class WorldMapScreen extends BinoScreen {
 
     private void teleport(int x, int y, int z) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player != null && mc.player.connection != null) mc.player.connection.sendCommand("tp @s " + x + " " + y + " " + z);
+        if (mc.player == null || mc.player.connection == null) { closeTo(null); return; }
+        Runnable tp = () -> { if (mc.player != null) mc.player.connection.sendCommand("tp @s " + x + " " + y + " " + z); };
         closeTo(null);
+        // (30/11) com o Cinema+ instalado: a camera sobe ate o ceu antes do teleporte e desce no destino (estilo GTA)
+        if (net.neoforged.fml.ModList.get().isLoaded("binoscinema")) {
+            try {
+                Class.forName("com.bino.binoscinema.CinemaApi").getMethod("riseThen", Runnable.class).invoke(null, tp);
+                return;
+            } catch (Throwable ignored) { }
+        }
+        tp.run();
     }
 
     // ---------------------------------------------------------------- entrada

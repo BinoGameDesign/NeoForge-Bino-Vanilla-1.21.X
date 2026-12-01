@@ -38,6 +38,20 @@ public final class CinemaConfig {
     // (30/11) o ar ondula sobre lava, fogo, fogueira e magma, e ao longe no deserto ao meio-dia
     public static final ModConfigSpec.BooleanValue HEAT_HAZE = B.define("heatHaze", true);
 
+    // ---- cameras de cinema (30/11)
+    public static final ModConfigSpec.BooleanValue CAMERA_TILT = B.define("cameraTilt", true);
+    public static final ModConfigSpec.BooleanValue DEATH_CAM = B.define("deathCamera", true);
+    public static final ModConfigSpec.BooleanValue DEATH_SLOWMO = B.define("deathSlowMotion", true);
+    public static final ModConfigSpec.BooleanValue RESPAWN_CAM = B.define("respawnCamera", true);
+    public static final ModConfigSpec.BooleanValue TELEPORT_CAM = B.define("teleportCamera", true);
+    public static final ModConfigSpec.BooleanValue SLEEP_CAM = B.define("sleepCamera", true);
+    public static final ModConfigSpec.BooleanValue VIEWPOINT_CAM = B.define("viewpointCamera", true);
+    public static final ModConfigSpec.BooleanValue TRADE_CAM = B.define("tradeCamera", true);
+    public static final ModConfigSpec.BooleanValue AFK_CAM = B.define("afkCamera", true);
+    public static final ModConfigSpec.IntValue AFK_SECONDS = B.defineInRange("afkSeconds", 120, 15, 1800);
+    public static final ModConfigSpec.BooleanValue ELYTRA_CAM = B.define("elytraCamera", true);
+    public static final ModConfigSpec.BooleanValue PHOTO_MOMENT = B.define("advancementPhoto", true);
+
     public static final ModConfigSpec SPEC = B.build();
 
     private static int i(ModConfigSpec.IntValue v, int d) { return SPEC.isLoaded() ? v.get() : d; }
@@ -54,6 +68,18 @@ public final class CinemaConfig {
     public static boolean spyglass() { return b(SPYGLASS); }
     public static float halos() { return i(HALOS, 50) / 100f; }
     public static boolean heatHaze() { return b(HEAT_HAZE); }
+    public static boolean cameraTilt() { return b(CAMERA_TILT); }
+    public static boolean deathCam() { return b(DEATH_CAM); }
+    public static boolean deathSlowMo() { return b(DEATH_SLOWMO); }
+    public static boolean respawnCam() { return b(RESPAWN_CAM); }
+    public static boolean teleportCam() { return b(TELEPORT_CAM); }
+    public static boolean sleepCam() { return b(SLEEP_CAM); }
+    public static boolean viewpointCam() { return b(VIEWPOINT_CAM); }
+    public static boolean tradeCam() { return b(TRADE_CAM); }
+    public static boolean afkCam() { return b(AFK_CAM); }
+    public static int afkSeconds() { return i(AFK_SECONDS, 120); }
+    public static boolean elytraCam() { return b(ELYTRA_CAM); }
+    public static boolean photoMoment() { return b(PHOTO_MOMENT); }
 
     public static boolean dof() { return SPEC.isLoaded() ? DOF.get() : true; }
     public static Preset preset() { return SPEC.isLoaded() ? PRESET.get() : Preset.SUBTLE; }

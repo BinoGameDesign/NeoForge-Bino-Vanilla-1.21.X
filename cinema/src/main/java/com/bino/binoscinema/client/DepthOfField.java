@@ -90,6 +90,8 @@ public final class DepthOfField {
         float target;
         if (!cam.isDetached() || !CinemaConfig.thirdPersonOnPlayer()) target = focusPoint(mc, cam, viewer);
         else target = (float) cam.getPosition().distanceTo(viewer.getEyePosition(pt).add(0, -0.3, 0));
+        float forced = com.bino.binoscinema.client.cam.CineCam.focus();   // cena de camera manda no foco
+        if (forced > 0f) target = forced;
         focusTarget = target;
         // acomodacao do olho: para perto e' mais rapido que para longe (e quanto maior o salto, mais "procura")
         boolean nearer = focusTarget < focus;
@@ -160,7 +162,8 @@ public final class DepthOfField {
         main.bindWrite(false);
 
         Matrix4f proj = new Matrix4f(RenderSystem.getProjectionMatrix());
-        if (CinemaConfig.dof()) dofPass(main, w, h, proj);
+        float wakeBlur = com.bino.binoscinema.client.cam.CineCam.blur();   // acordando: tudo desfocado e voltando
+        if (CinemaConfig.dof() || wakeBlur > 0.01f) dofPass(main, w, h, proj);
         // efeitos de filme por cima (copia de novo a imagem ja desfocada; a profundidade continua a do mundo)
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, main.frameBufferId);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
@@ -186,6 +189,8 @@ public final class DepthOfField {
         // luneta: lente de longo alcance, o fundo e a frente desfocam bem mais
         float zoom = Spyglass.zoomFactor();
         if (zoom < 0.9f) { strength *= 1f + 0.8f * (1f - zoom); }   // (30/11) bem menos: dentro da luneta ficava tudo borrado
+        float wake = com.bino.binoscinema.client.cam.CineCam.blur();
+        if (wake > 0.01f) { strength += wake * 10f; radius = Math.max(radius, 18f * h / 1080f * wake); }
         Matrix4f inv = new Matrix4f(proj).invert();
 
         shader.setSampler("ColorTex", copy.getColorTextureId());

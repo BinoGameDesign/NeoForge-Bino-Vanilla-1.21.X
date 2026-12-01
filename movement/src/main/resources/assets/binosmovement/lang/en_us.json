@@ -9,5 +9,6 @@
   "binosmovement.configuration.firstPersonBody": "Show your own body",
   "binosmovement.configuration.firstPersonBody.tooltip": "In first person you see your torso and legs when looking down.",
   "binosmovement.configuration.faceAnimations": "Living face",
-  "binosmovement.configuration.faceAnimations.tooltip": "Blinking, eyes that follow, eyebrows and mouth moving with your own skin's pixels. Turn off if your skin looks odd."
+  "binosmovement.configuration.faceAnimations.tooltip": "Blinking, eyes that follow, eyebrows and mouth moving with your own skin's pixels. Turn off if your skin looks odd.",
+  "key.binosmovement.swap_shoulder": "Swap shoulder (third person)"
 }

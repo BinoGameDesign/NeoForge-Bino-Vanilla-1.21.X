@@ -19,6 +19,12 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import com.mojang.blaze3d.platform.InputConstants;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.world.entity.LivingEntity;
+import org.lwjgl.glfw.GLFW;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Quaternionf;
@@ -29,6 +35,11 @@ import org.joml.Vector3f;
 // No ombro a camera fica perto, atras e a direita do jogador, e nao atravessa paredes (encosta antes).
 // A mira (que o jogo so desenha em primeira pessoa) aparece onde o jogador esta realmente mirando: o ponto que os
 // olhos dele acertam, projetado na tela (a camera fica deslocada, entao o meio da tela nao e' o alvo).
+// (30/11) Terceira pessoa melhor:
+//  - tecla "Trocar ombro" (O) passa a camera para o outro ombro, deslizando;
+//  - F5 suave: a camera desliza da cabeca para tras ao entrar e volta deslizando para a cabeca ao sair;
+//  - parede suave: encostando numa parede a camera se aproxima na hora (nunca entra no bloco), mas volta devagar;
+//  - montado (cavalo, barco...): a camera segue com um pouco de atraso.
 @EventBusSubscriber(modid = BinosMovement.MOD_ID, value = Dist.CLIENT)
 public final class ShoulderCam {
     private ShoulderCam() {}
@@ -38,7 +49,14 @@ public final class ShoulderCam {
     public static final double SIDE = 0.75;      // para a direita (negativo = ombro esquerdo)
     public static final double UP = 0.15;        // acima dos olhos
 
-    private static boolean shoulder;
+    public static final KeyMapping SWAP = new KeyMapping("key.binosmovement.swap_shoulder", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_O, "key.categories.misc");
+
+    private static boolean shoulder, exiting;
+    private static float sideSign = 1f, sideNow = 1f;     // ombro direito (1) ou esquerdo (-1)
+    private static float zoom;                           // F5 suave: 0 = na cabeca, 1 = distancia toda
+    private static double backNow = -1;                 // distancia atual (parede suave)
+    private static Vec3 lagEye;                          // montado: o ponto que a camera segue, com atraso
     private static float blend;   // 0 = camera normal, 1 = no ombro (passa suave)
     private static long lastMs;
     private static double fov = 70;
@@ -52,13 +70,28 @@ public final class ShoulderCam {
     public static void onTick(ClientTickEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
+        while (SWAP.consumeClick()) sideSign = -sideSign;
+        // saindo da terceira pessoa: so troca para a primeira quando a camera chegou na cabeca
+        if (exiting) {
+            while (mc.options.keyTogglePerspective.consumeClick()) { }
+            if (zoom < 0.12f || mc.options.getCameraType().isFirstPerson()) {
+                exiting = false;
+                if (!mc.options.getCameraType().isFirstPerson()) {
+                    mc.options.setCameraType(CameraType.FIRST_PERSON);
+                    mc.gameRenderer.checkEntityPostEffect(mc.getCameraEntity());
+                    mc.levelRenderer.needsUpdate();
+                }
+            }
+            return;
+        }
         while (mc.options.keyTogglePerspective.consumeClick()) {
             CameraType before = mc.options.getCameraType();
             CameraType next;
             if (before == CameraType.FIRST_PERSON) { next = CameraType.THIRD_PERSON_BACK; shoulder = true; }
             else if (before == CameraType.THIRD_PERSON_BACK && shoulder) { next = CameraType.THIRD_PERSON_BACK; shoulder = false; }
             else if (before == CameraType.THIRD_PERSON_BACK) next = CameraType.THIRD_PERSON_FRONT;
-            else { next = CameraType.FIRST_PERSON; }
+            else { exiting = true; return; }   // de frente -> primeira pessoa: volta deslizando (acima)
+            if (before == CameraType.THIRD_PERSON_BACK && next == CameraType.THIRD_PERSON_FRONT) zoom = Math.min(zoom, 0.35f);
             mc.options.setCameraType(next);
             if (before.isFirstPerson() != next.isFirstPerson())
                 mc.gameRenderer.checkEntityPostEffect(next.isFirstPerson() ? mc.getCameraEntity() : null);
@@ -66,28 +99,51 @@ public final class ShoulderCam {
         }
     }
 
-    // chamado no fim do Camera.setup (CameraRollMixin): nova posicao da camera, ou null
+    @SubscribeEvent
+    public static void registerKeys(RegisterKeyMappingsEvent e) { e.register(SWAP); }
+
+    // chamado no fim do Camera.setup (CameraBodyMixin) em terceira pessoa: nova posicao da camera
     public static Vec3 position(Camera cam, BlockGetter level, Entity e, float pt) {
         long now = Util.getMillis();
         float dt = lastMs == 0 ? 0f : Mth.clamp((now - lastMs) / 1000f, 0f, 0.1f);
         lastMs = now;
+        Minecraft mc = Minecraft.getInstance();
+        CameraType type = mc.options.getCameraType();
+        if (type.isFirstPerson()) { blend = 0f; zoom = 0f; backNow = -1; lagEye = null; return null; }
+        // ombro (desliza), lado do ombro (desliza), F5 (desliza)
         float target = active() ? 1f : 0f;
         blend += (target - blend) * Math.min(1f, dt * 9f);
-        if (target == 0f && blend < 0.01f) { blend = 0f; return null; }
-        if (Minecraft.getInstance().options.getCameraType() != CameraType.THIRD_PERSON_BACK) { blend = 0f; return null; }
+        sideNow += (sideSign - sideNow) * Math.min(1f, dt * 7f);
+        float zt = exiting ? 0f : 1f;
+        zoom += (zt - zoom) * Math.min(1f, dt * (exiting ? 11f : 7f));
+        if (!exiting && zoom > 0.995f) zoom = 1f;
 
+        // o ponto que a camera segue: os olhos (montado: com um pouco de atraso)
         Vec3 eye = e.getEyePosition(pt);
+        if (e.isPassenger() && lagEye != null && lagEye.distanceToSqr(eye) < 64) {
+            lagEye = lagEye.lerp(eye, 1f - (float) Math.exp(-9f * dt));
+            eye = lagEye;
+        } else lagEye = eye;
+
         Vector3f f = cam.getLookVector(), l = cam.getLeftVector();
         Vec3 fwd = new Vec3(f.x, f.y, f.z), right = new Vec3(-l.x, -l.y, -l.z);
+        float sb = type == CameraType.THIRD_PERSON_BACK ? smooth(blend) : 0f;
         // primeiro de lado (ate o ombro), depois para tras: cada trecho para antes de uma parede
-        Vec3 side = right.scale(SIDE).add(0, UP, 0);
+        Vec3 from = eye;
+        Vec3 side = right.scale(SIDE * sideNow * sb).add(0, UP * sb, 0);
         double sideLen = side.length();
-        Vec3 sideDir = side.scale(1 / sideLen);
-        Vec3 shoulderPt = eye.add(sideDir.scale(free(level, e, eye, sideDir, sideLen)));
+        if (sideLen > 1e-3) {
+            Vec3 sideDir = side.scale(1 / sideLen);
+            from = eye.add(sideDir.scale(free(level, e, eye, sideDir, sideLen)));
+        }
+        float scale = e instanceof LivingEntity le ? le.getScale() : 1f;
+        double want = Mth.lerp(sb, 4.0 * scale, DISTANCE) * smooth(zoom);
         Vec3 back = fwd.scale(-1);
-        Vec3 pos = shoulderPt.add(back.scale(free(level, e, shoulderPt, back, DISTANCE)));
-        Vec3 vanilla = cam.getPosition();
-        return vanilla.lerp(pos, smooth(blend));
+        double room = free(level, e, from, back, want);
+        // parede suave: aproxima na hora, afasta devagar
+        if (backNow < 0 || room < backNow) backNow = room;
+        else backNow += (room - backNow) * (1f - (float) Math.exp(-4f * dt));
+        return from.add(back.scale(backNow));
     }
 
     // quanto da para andar de "from" na direcao "dir" ate encostar num bloco (8 raios em volta, como o jogo faz)
