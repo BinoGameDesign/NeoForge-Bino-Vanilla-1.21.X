@@ -42,10 +42,11 @@ public class LookAtEvents {
 
     private static void onTickImpl(ClientTickEvent.Post event) {
         while (TOGGLE.consumeClick()) {
-            LookAtHud.enabled = !LookAtHud.enabled;
+            // (01/12) J troca o modo: segurando Alt -> sempre -> desligado
+            LookAtHud.mode = (LookAtHud.mode + 1) % 3;
             Minecraft mc = Minecraft.getInstance();
             if (mc.player != null) mc.player.displayClientMessage(Component.translatable(
-                    LookAtHud.enabled ? "lookat.binosvanillaplus.on" : "lookat.binosvanillaplus.off"), true);
+                    "lookat.binosvanillaplus.mode" + LookAtHud.mode), true);
         }
     }
 }

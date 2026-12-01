@@ -327,5 +327,8 @@
   "item.binosvanillaplus.rat_flute": "Flauta dos Ratos",
   "block.binosvanillaplus.king_rat_nest": "Ninho do Rei Rato",
   "tooltip.binosvanillaplus.rat_flute": "Chama um bando de ratos que te defende por 60 s (e os ratos por perto também)",
-  "key.binosvanillaplus.show_hud": "Mostrar visor (segurar)"
+  "key.binosvanillaplus.show_hud": "Mostrar visor (segurar)",
+  "lookat.binosvanillaplus.mode0": "Painel de informações: segurando o Alt",
+  "lookat.binosvanillaplus.mode1": "Painel de informações: sempre",
+  "lookat.binosvanillaplus.mode2": "Painel de informações desligado"
 }

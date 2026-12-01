@@ -17,7 +17,15 @@ import net.neoforged.fml.ModList;
 
 // Painel "olhando para": mostra nome, mod e detalhes do bloco/entidade sob a mira.
 public class LookAtHud {
-    public static boolean enabled = true;
+    // (01/12) modo: 0 = so segurando o "Mostrar visor" (Alt esquerdo), 1 = sempre, 2 = desligado. A tecla J troca.
+    public static int mode = 0;
+    public static boolean enabled = true;   // (antigo; continua valendo como "nao desligado")
+
+    static boolean visibleNow() {
+        if (mode == 2) return false;
+        if (mode == 1) return true;
+        return com.bino.binosvanillaplus.client.hud.BinoHud.SHOW.isDown();
+    }
 
     // Se o jogador usa Jade/WTHIT/The One Probe, o painel deles mostra tudo (inclusive o nosso, via plugin)
     // e o nosso some para nao ficar um em cima do outro.
@@ -32,7 +40,7 @@ public class LookAtHud {
 
     public static void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (!enabled || otherHudLoaded() || mc.player == null || mc.level == null || mc.options.hideGui
+        if (!enabled || !visibleNow() || otherHudLoaded() || mc.player == null || mc.level == null || mc.options.hideGui
                 || mc.screen != null || mc.getDebugOverlay().showDebugScreen()) return;
 
         LookAtInfo info = collect(mc);
