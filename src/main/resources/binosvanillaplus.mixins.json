@@ -14,7 +14,8 @@
         "client.IntegratedServerHeartbeatMixin",
         "client.CameraChestMixin",
         "client.GameRendererBustShaderMixin",
-        "client.EntityFlagInvoker"
+        "client.EntityFlagInvoker",
+        "client.MinecraftGlowMixin"
     ],
     "injectors": {
         "defaultRequire": 1

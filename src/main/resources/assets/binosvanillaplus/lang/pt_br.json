@@ -330,5 +330,12 @@
   "key.binosvanillaplus.show_hud": "Mostrar visor (segurar)",
   "lookat.binosvanillaplus.mode0": "Painel de informações: segurando o Alt",
   "lookat.binosvanillaplus.mode1": "Painel de informações: sempre",
-  "lookat.binosvanillaplus.mode2": "Painel de informações desligado"
+  "lookat.binosvanillaplus.mode2": "Painel de informações desligado",
+  "lookat.binosvanillaplus.ally": "Aliado",
+  "lookat.binosvanillaplus.enemy": "Inimigo",
+  "lookat.binosvanillaplus.hostile": "Hostil",
+  "lookat.binosvanillaplus.villager.job": "%s · %s",
+  "lookat.binosvanillaplus.villager.nojob": "Sem profissão",
+  "lookat.binosvanillaplus.villager.sleeping": "Dormindo",
+  "lookat.binosvanillaplus.villager.baby": "Filhote"
 }

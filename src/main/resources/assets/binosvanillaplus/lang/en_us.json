@@ -139,5 +139,12 @@
   "key.binosvanillaplus.show_hud": "Show HUD (hold)",
   "lookat.binosvanillaplus.mode0": "Info panel: while holding Alt",
   "lookat.binosvanillaplus.mode1": "Info panel: always",
-  "lookat.binosvanillaplus.mode2": "Info panel: off"
+  "lookat.binosvanillaplus.mode2": "Info panel: off",
+  "lookat.binosvanillaplus.ally": "Ally",
+  "lookat.binosvanillaplus.enemy": "Enemy",
+  "lookat.binosvanillaplus.hostile": "Hostile",
+  "lookat.binosvanillaplus.villager.job": "%s · %s",
+  "lookat.binosvanillaplus.villager.nojob": "No profession",
+  "lookat.binosvanillaplus.villager.sleeping": "Sleeping",
+  "lookat.binosvanillaplus.villager.baby": "Baby"
 }

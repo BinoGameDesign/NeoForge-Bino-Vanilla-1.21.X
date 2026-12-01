@@ -63,10 +63,42 @@ public class BasicProviders {
         public void appendEntity(LookAtInfo info, Level level, Entity entity, LocalPlayer player) {
             if (entity instanceof LivingEntity living) {
                 info.health = living.getHealth();
-                info.maxHealth = living.getMaxHealth();
-                info.line(Component.literal(String.format(Locale.ROOT, "%.1f / %.1f",
-                        info.health, info.maxHealth)).withStyle(ChatFormatting.RED));
+                info.maxHealth = living.getMaxHealth();   // (01/12) o painel desenha os coracoes e o numero
             }
+        }
+    }
+
+    // (01/12) aliado / inimigo / hostil (faccoes)
+    public static class Relation implements LookAtProvider {
+        @Override
+        public void appendEntity(LookAtInfo info, Level level, Entity entity, LocalPlayer player) {
+            if (!(entity instanceof LivingEntity) || entity == player) return;
+            var fp = com.bino.binosvanillaplus.faction.FactionData.get(player);
+            var fe = com.bino.binosvanillaplus.faction.FactionData.side(entity);
+            boolean sided = fp == com.bino.binosvanillaplus.faction.Faction.VILLAGER || fp == com.bino.binosvanillaplus.faction.Faction.PILLAGER;
+            boolean eSided = fe == com.bino.binosvanillaplus.faction.Faction.VILLAGER || fe == com.bino.binosvanillaplus.faction.Faction.PILLAGER;
+            if (sided && eSided && fp == fe) info.line(Component.translatable("lookat.binosvanillaplus.ally").withStyle(ChatFormatting.GREEN));
+            else if (sided && eSided) info.line(Component.translatable("lookat.binosvanillaplus.enemy").withStyle(ChatFormatting.RED));
+            else if (entity instanceof net.minecraft.world.entity.monster.Enemy) info.line(Component.translatable("lookat.binosvanillaplus.hostile").withStyle(ChatFormatting.RED));
+        }
+    }
+
+    // (01/12) villagers: profissao, nivel de troca, dormindo, filhote
+    public static class Villager implements LookAtProvider {
+        @Override
+        public void appendEntity(LookAtInfo info, Level level, Entity entity, LocalPlayer player) {
+            if (!(entity instanceof net.minecraft.world.entity.npc.VillagerDataHolder v)) return;
+            var data = v.getVillagerData();
+            var prof = data.getProfession();
+            if (prof != net.minecraft.world.entity.npc.VillagerProfession.NONE) {
+                Component name = Component.translatable("entity.minecraft.villager." + prof.name());
+                info.line(Component.translatable("lookat.binosvanillaplus.villager.job", name,
+                        Component.translatable("merchant.level." + data.getLevel())).withStyle(ChatFormatting.YELLOW));
+            } else info.line(Component.translatable("lookat.binosvanillaplus.villager.nojob").withStyle(ChatFormatting.GRAY));
+            if (entity instanceof LivingEntity le && le.isSleeping())
+                info.line(Component.translatable("lookat.binosvanillaplus.villager.sleeping").withStyle(ChatFormatting.AQUA));
+            if (entity instanceof net.minecraft.world.entity.AgeableMob am && am.isBaby())
+                info.line(Component.translatable("lookat.binosvanillaplus.villager.baby").withStyle(ChatFormatting.GRAY));
         }
     }
 

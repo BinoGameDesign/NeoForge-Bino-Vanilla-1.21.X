@@ -12,5 +12,7 @@ public class LookAtRegistry {
         PROVIDERS.add(new BasicProviders.MilkCauldron());
         PROVIDERS.add(new com.bino.binosvanillaplus.client.leveling.LevelClient.Provider());   // nivel do mob
         PROVIDERS.add(new BasicProviders.Health());
+        PROVIDERS.add(new BasicProviders.Relation());   // (01/12)
+        PROVIDERS.add(new BasicProviders.Villager());   // (01/12)
     }
 }
