@@ -168,7 +168,9 @@ dependencies {
     // runtimeOnly "maven.modrinth:kotlin-for-forge:5.12.0"         // exigido pelo Supplemental Patches
     // Jade (mostra informacoes do bloco olhado). Opcional: o mod funciona sem ele
     compileOnly "maven.modrinth:jade:15.9.4+neoforge"
-    localRuntime "maven.modrinth:jade:15.9.4+neoforge"
+    // (01/12) o Jade saiu do runClient: o painel "olhando para" do proprio mod substitui ele (com o Jade instalado o
+    // nosso se esconde para nao ficar um em cima do outro). O suporte ao Jade continua (compileOnly + plugin).
+    // localRuntime "maven.modrinth:jade:15.9.4+neoforge"
     // Example optional mod dependency with JEI
     // The JEI API is declared for compile time use, while the full JEI artifact is used at runtime
     // compileOnly "mezz.jei:jei-${mc_version}-common-api:${jei_version}"
