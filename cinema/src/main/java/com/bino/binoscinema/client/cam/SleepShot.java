@@ -9,10 +9,11 @@ import net.minecraft.world.phys.Vec3;
 
 // Dormir (30/11, refeito 01/12 a pedido do Bino): deitou, a tela escurece e a camera aparece LA FORA, acima do
 // telhado da casa, olhando o ceu a leste. Quando a noite passa (o jogo pula a hora de uma vez), o Cinema+ faz o
-// "tempo passando" so na imagem: o ceu vai da noite ao amanhecer em ~8 s. Depois escurece, mostra o personagem,
+// "tempo passando" so na imagem: um timelapse rapido (~6 s) da noite virando dia e depois uns segundos contemplando o
+// nascer do sol. Depois escurece, mostra o personagem,
 // a camera entra na cabeca e ele acorda piscando.
 final class SleepShot extends Shot {
-    private static final float FADE = 0.6f, LAPSE = 8f;
+    private static final float FADE = 0.6f, LAPSE = 6f, HOLD = 4.5f;
     private final float baseYaw;
     private boolean lapsing;
     private float lapseAt, leaveAt = -1f;
@@ -65,20 +66,30 @@ final class SleepShot extends Shot {
             return true;
         }
         float tl = t - lapseAt;
-        // 3) o tempo passando
+        // 3) o tempo passando rapido (estrelas e lua girando) e o ceu clareando; olha para cima e vai descendo ate o horizonte
         if (tl < LAPSE) {
-            TimeLapse.set(from + (long) ((to - from) * CamPose.inOut(tl / LAPSE)));
+            float k = tl / LAPSE;
+            TimeLapse.set(from + (long) ((to - from) * (k * 0.85f + 0.15f * CamPose.smooth(k))), to);
             skyPose(o, t);
-            o.pitch = Mth.lerp(CamPose.smooth(tl / LAPSE), -22f, -8f);
+            o.pitch = Mth.lerp(CamPose.smooth(k), -32f, -6f);
             o.black = 0f;
             return true;
         }
+        // 3b) contemplando o nascer do sol (o tempo volta ao normal), a camera chega devagar mais perto do horizonte
         TimeLapse.clear();
+        if (tl < LAPSE + HOLD) {
+            skyPose(o, t);
+            o.pitch = Mth.lerp(CamPose.smooth((tl - LAPSE) / HOLD), -6f, -3f);
+            o.fov = Mth.lerp(CamPose.smooth((tl - LAPSE) / HOLD), 1f, 0.9f);
+            return true;
+        }
+        tl -= HOLD;
         // 4) escurece e mostra o personagem (de frente, um pouco de cima)
         float tc = tl - LAPSE;
         if (tc < 0.5f) {
             skyPose(o, t);
-            o.pitch = -8f;
+            o.pitch = -3f;
+            o.fov = 0.9f;
             o.black = CamPose.ramp(tc, 0f, 0.5f);
             return true;
         }

@@ -93,6 +93,8 @@ public final class FirstPersonBody {
     public static void onPre(RenderPlayerEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         if (e.getEntity() != mc.player || gui > 0 || !active() || e.isCanceled()) return;
+        // (01/12) a camera saiu da cabeca (cena do bau, bancada...): o corpo aparece inteiro, com cabeca
+        if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(mc.player.getEyePosition((float) e.getPartialTick())) > 0.6 * 0.6) return;
         rendering = true;
         PlayerModel<?> m = e.getRenderer().getModel();
         m.head.visible = false; m.hat.visible = false;

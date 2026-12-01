@@ -50,7 +50,25 @@ public final class FactionData {
 
     // mesmo lado (e os dois tem lado)? Para jogador Errante/sem faccao nunca e' aliado.
     public static boolean allied(Entity a, Entity b) {
+        if (traitor(a) || traitor(b)) return false;   // bateu num aliado: deixa de ser aliado por um tempo
         Faction fa = side(a), fb = side(b);
         return fa == fb && (fa == Faction.VILLAGER || fa == Faction.PILLAGER);
+    }
+
+    // ---------------------------------------------------------------- traicao (01/12)
+    // Jogador que bate num aliado da propria faccao (villager, golem, guarda...) deixa de ser aliado por 2 minutos
+    // (renovados a cada golpe): o golem e os guardas podem revidar normalmente. Antes eles nunca ficavam bravos.
+    public static final long TRAITOR_TICKS = 20 * 120;
+    private static final java.util.Map<java.util.UUID, Long> TRAITOR = new java.util.HashMap<>();
+
+    public static boolean traitor(Entity e) {
+        if (!(e instanceof Player p) || p.level().isClientSide()) return false;
+        Long until = TRAITOR.get(p.getUUID());
+        return until != null && until > p.level().getGameTime();
+    }
+
+    public static void betrayed(Player p) {
+        TRAITOR.put(p.getUUID(), p.level().getGameTime() + TRAITOR_TICKS);
+        if (TRAITOR.size() > 256) TRAITOR.values().removeIf(t -> t < p.level().getGameTime());
     }
 }

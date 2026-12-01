@@ -24,6 +24,15 @@ import net.neoforged.neoforge.network.PacketDistributor;
 public final class FactionEvents {
     private FactionEvents() {}
 
+    // (01/12) bater num aliado da propria faccao = traicao por um tempo (FactionData.betrayed): o golem revida
+    @SubscribeEvent
+    public static void onHurt(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (e.getEntity().level().isClientSide()) return;
+        if (!(e.getSource().getEntity() instanceof net.minecraft.world.entity.player.Player p) || p == e.getEntity()) return;
+        Faction fp = FactionData.side(p);
+        if ((fp == Faction.VILLAGER || fp == Faction.PILLAGER) && FactionData.side(e.getEntity()) == fp) FactionData.betrayed(p);
+    }
+
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
