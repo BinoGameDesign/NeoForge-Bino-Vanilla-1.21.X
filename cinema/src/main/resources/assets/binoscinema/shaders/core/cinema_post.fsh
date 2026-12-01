@@ -168,9 +168,11 @@ void main() {
     // ---- 4) exposicao e cor
     // (30/11) clarear (olho acostumado ao escuro / estouro ao sair para o claro) levanta os escuros como uma curva,
     // nao so multiplica - senao o preto da caverna continuava preto; escurecer multiplica
+    // (30/11, 2a) clarear so levanta o que JA tem alguma luz: o escuro de verdade continua escuro (antes a curva
+    // levantava ate o preto e a caverna ficava clara sem tocha). Escurecer multiplica.
     if (Exposure > 1.0) {
-        vec3 lifted = pow(max(col, 0.0), vec3(1.0 / (1.0 + (Exposure - 1.0) * 0.7)));
-        col = mix(col * Exposure, lifted * (1.0 + (Exposure - 1.0) * 0.25), 0.75);
+        float el = dot(col, vec3(0.299, 0.587, 0.114));
+        col *= mix(1.0, Exposure, smoothstep(0.015, 0.12, el));
     } else {
         col *= Exposure;
     }

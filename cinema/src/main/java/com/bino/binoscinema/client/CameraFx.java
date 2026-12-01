@@ -75,9 +75,10 @@ public final class CameraFx {
         float target = 1f;
         if (CinemaConfig.autoExposure()) {
             float ratio = (float) Math.pow((scene + 0.04f) / (adapted + 0.04f), 0.65f);           // diferenca para o acostumado
-            float darkBoost = 1f + 1.1f * (1f - Mth.clamp((adapted - 0.04f) / 0.4f, 0f, 1f));    // acostumado ao escuro: ve mais
-            // (30/11) entrando no escuro so escurece um pouco (o escuro do jogo ja e' bem escuro); clarear e' o que mais muda
-            target = Mth.clamp(ratio * darkBoost, 0.7f, 3.0f);
+            // (30/11, 2a) acostumado ao escuro ve um POUCO mais (era 2,1x e ficava claro demais: dava para andar sem tocha)
+            float darkBoost = 1f + 0.3f * (1f - Mth.clamp((adapted - 0.04f) / 0.4f, 0f, 1f));
+            // entrando no escuro so escurece um pouco; clarear (ofuscar ao sair para o claro) vai ate 2,2x
+            target = Mth.clamp(ratio * darkBoost, 0.7f, 2.2f);
         }
         exposure += (target - exposure) * (1f - (float) Math.exp(-10f * dt));
         // visao noturna (cores somem) so quando o olho esta bem acostumado a um escuro de verdade, e de leve
