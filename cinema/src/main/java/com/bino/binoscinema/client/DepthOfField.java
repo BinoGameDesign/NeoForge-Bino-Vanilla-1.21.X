@@ -166,6 +166,8 @@ public final class DepthOfField {
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, copy.frameBufferId);
         GlStateManager._glBlitFrameBuffer(0, 0, w, h, 0, 0, w, h, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_NEAREST);
         main.bindWrite(false);
+        if (CinemaConfig.autoExposure()) LumaMeter.measure(copy);   // o que o olho esta vendo (para se acostumar)
+        main.bindWrite(false);
         CameraFx.setUniforms(post, mc, pt, proj, w, h);
         post.setSampler("ColorTex", copy.getColorTextureId());
         post.setSampler("DepthTex", copy.getDepthTextureId());

@@ -48,7 +48,7 @@ void main() {
         vec4 prev = PrevViewProj * world;
         if (prev.w > 0.001) {
             vec2 puv = prev.xy / prev.w * 0.5 + 0.5;
-            vel = (p - puv) * MotionBlur * 0.6;
+            vel = (p - puv) * MotionBlur;
             float l = length(vel);
             if (l > 0.04) vel *= 0.04 / l;
         }

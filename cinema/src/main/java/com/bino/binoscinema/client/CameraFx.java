@@ -61,6 +61,10 @@ public final class CameraFx {
         float sky = lvl.dimensionType().hasSkyLight() ? lvl.getBrightness(LightLayer.SKY, at) / 15f * day : 0f;
         float block = lvl.getBrightness(LightLayer.BLOCK, at) / 15f * 0.75f;
         float scene = Math.max(Math.max(sky, block), 0.02f);
+        // (30/11) o que o olho esta vendo manda mais que a luz do lugar: olhar para a saida clara da caverna ja ofusca,
+        // olhar para um canto escuro de dia ja comeca a abrir a pupila. A luz do lugar fica como base (30%).
+        float seen = LumaMeter.value();
+        if (seen >= 0f) scene = Math.max(0.02f, 0.7f * Mth.clamp(seen * 1.6f, 0f, 1f) + 0.3f * scene);
         if (adapted < 0) adapted = scene;
         // (30/11) o olho de verdade: no claro a pupila fecha rapido (~1 s); no escuro abre devagar (varios segundos).
         // Entrando num lugar escuro, primeiro quase nao se ve nada e a visao vai melhorando; ja acostumado ao escuro,
@@ -147,11 +151,15 @@ public final class CameraFx {
         sh.safeGetUniform("PrevViewProj").set(prev);
         sh.safeGetUniform("ScreenSize").set((float) w, (float) h);
         sh.safeGetUniform("Time").set((System.nanoTime() / 1e9f) % 1000f);
-        sh.safeGetUniform("MotionBlur").set(blur);
+        // como uma camera de cinema (obturador de 180 graus a 24 quadros = 1/48 s): o rastro e' o que a camera anda em
+        // 1/48 s, qualquer que seja o FPS (antes, com FPS alto o rastro sumia e com FPS baixo exagerava)
+        float shutter = dt > 0.0005f ? Mth.clamp((1f / 48f) / dt, 0.3f, 4f) : 1f;
+        sh.safeGetUniform("MotionBlur").set(blur * shutter);
         sh.safeGetUniform("Exposure").set(exposure);
         sh.safeGetUniform("Tint").set(tr, tg, tb);
         sh.safeGetUniform("Grade").set(sat, contrast, lift);
-        sh.safeGetUniform("Grain").set(CinemaConfig.grain());
+        // no escuro (olho/camera "puxando" a luz) o grao aparece mais, como ISO alto
+        sh.safeGetUniform("Grain").set(CinemaConfig.grain() * (1f + Math.max(0f, exposure - 1f) * 1.2f + scotopic * 1.5f));
         sh.safeGetUniform("Vignette").set(CinemaConfig.vignette());
         sh.safeGetUniform("Chromatic").set(CinemaConfig.chromatic() * 4f * h / 1080f);
         // sol na tela (reflexo de lente)
