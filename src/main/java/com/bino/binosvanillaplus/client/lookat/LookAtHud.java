@@ -244,6 +244,35 @@ public class LookAtHud {
         }
     }
 
+    /** contorno branco da caixa do bloco (blocos sem modelo: bau, placa...): so a silhueta de fora, 1,2 px de interface */
+    private static void outline(GuiGraphics g) {
+        float[][] h = LookAtTarget.hull(g.guiWidth(), g.guiHeight());
+        if (h == null || h.length < 3) return;
+        final float th = 1.2f;
+        g.flush();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(net.minecraft.client.renderer.GameRenderer::getPositionColorShader);
+        org.joml.Matrix4f m = g.pose().last().pose();
+        var buf = com.mojang.blaze3d.vertex.Tesselator.getInstance().begin(com.mojang.blaze3d.vertex.VertexFormat.Mode.QUADS,
+                com.mojang.blaze3d.vertex.DefaultVertexFormat.POSITION_COLOR);
+        for (int i = 0; i < h.length; i++) {
+            float[] a = h[i], b = h[(i + 1) % h.length];
+            float dx = b[0] - a[0], dy = b[1] - a[1], l = (float) Math.sqrt(dx * dx + dy * dy);
+            if (l < 1e-3f) continue;
+            // estende meio traco nas pontas (as quinas fecham sem buraco)
+            float ux = dx / l * th / 2f, uy = dy / l * th / 2f, nx = -uy, ny = ux;
+            buf.addVertex(m, a[0] - ux + nx, a[1] - uy + ny, 0).setColor(255, 255, 255, 242);
+            buf.addVertex(m, a[0] - ux - nx, a[1] - uy - ny, 0).setColor(255, 255, 255, 242);
+            buf.addVertex(m, b[0] + ux - nx, b[1] + uy - ny, 0).setColor(255, 255, 255, 242);
+            buf.addVertex(m, b[0] + ux + nx, b[1] + uy + ny, 0).setColor(255, 255, 255, 242);
+        }
+        var mesh = buf.build();
+        if (mesh != null) com.mojang.blaze3d.vertex.BufferUploader.drawWithShader(mesh);
+        RenderSystem.enableCull();
+    }
+
     private static com.mojang.blaze3d.pipeline.TextureTarget cardTex;
 
     /**
