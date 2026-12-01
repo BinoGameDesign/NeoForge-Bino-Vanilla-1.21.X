@@ -11,7 +11,9 @@
         "client.MerchantScreenMixin",
         "client.ScreenBackgroundMixin",
         "client.ToastPhotoMixin",
-        "client.LevelTimeMixin"
+        "client.LevelTimeMixin",
+        "client.PlayerSleepPoseMixin",
+        "client.PlayerSleepBedMixin"
     ],
     "injectors": {
         "defaultRequire": 0

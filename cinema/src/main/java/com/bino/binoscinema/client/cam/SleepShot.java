@@ -15,19 +15,20 @@ import net.minecraft.world.phys.Vec3;
 final class SleepShot extends Shot {
     private static final float FADE = 0.6f, LAPSE = 11f, HOLD = 2.5f;
     private final float baseYaw;
+    private final BlockPos bed;
     private boolean lapsing;
     private float lapseAt, leaveAt = -1f;
     private long from, to;
     private Vec3 sky;
     private final CamPose a = new CamPose(), b = new CamPose();
 
-    SleepShot(Player p) { baseYaw = p.getYRot(); }
+    SleepShot(Player p) { baseYaw = p.getYRot(); bed = p.getSleepingPos().orElse(null); }
 
     @Override public int priority() { return 60; }
     @Override public float introTime() { return 0f; }
     @Override public float outroTime() { return 0f; }
     @Override public boolean skippable() { return lapsing; }
-    @Override public void onEnd() { TimeLapse.clear(); }
+    @Override public void onEnd() { TimeLapse.clear(); SleepVisual.clear(); }
 
     void startLapse(long from, long to) {
         if (lapsing) return;
@@ -103,6 +104,62 @@ final class SleepShot extends Shot {
             o.black = CamPose.ramp(tc, 0f, 0.5f);
             return true;
         }
+        if (bed == null) return standingEnd(mc, p, pt, eye, o, tc);
+        // (01/12, pedido do Bino) o personagem continua DEITADO na cama no fim (so na imagem: SleepVisual), pisca acordando
+        // e so entao levanta. O jogo ja o colocou de pe ao lado da cama quando a noite passou.
+        Vec3 bedC = new Vec3(bed.getX() + 0.5, bed.getY() + 0.6, bed.getZ() + 0.5);
+        Vec3 lyingEye = new Vec3(bed.getX() + 0.5, bed.getY() + 0.95, bed.getZ() + 0.5);
+        float side = (baseYaw + 90f) * Mth.DEG_TO_RAD;
+        double dd = 1.8 * (1 - 0.15 * CamPose.ramp(tc, 0.5f, 2.2f));   // chega bem devagar mais perto
+        Vec3 shot = clip(mc, p, bedC.add(0, 0.6, 0), bedC.add(-Mth.sin(side) * dd, 1.7, Mth.cos(side) * dd));
+        a.reset().pos(shot).lookAt(bedC);
+        a.letterbox = 1f;
+        a.focus = (float) shot.distanceTo(bedC);
+        // 4b) o personagem deitado, ainda dormindo (de cima, de lado)
+        SleepVisual.set(bed, true, false);
+        if (tc < 2.2f) {
+            o.set(a);
+            o.black = 1f - CamPose.ramp(tc, 0.5f, 0.9f);
+            return true;
+        }
+        // 5) a camera entra na cabeca deitada (o corpo some quando chega perto, para nao ver por dentro)
+        b.reset().pos(lyingEye);
+        b.yaw = baseYaw; b.pitch = -80f;
+        b.lids = 0f;
+        if (tc < 3.4f) {
+            float k = CamPose.inOut(CamPose.ramp(tc, 2.2f, 3.4f));
+            o.lerp(a, b, k);
+            o.lids = 1f - CamPose.ramp(tc, 3.0f, 3.4f);
+            o.letterbox = 1f - k;
+            if (k > 0.7f) SleepVisual.set(bed, true, true);
+            return true;
+        }
+        SleepVisual.set(bed, true, true);
+        // 6) acorda deitado, olhando o teto: abre os olhos, pisca
+        float tw = tc - 3.4f + 0.25f;
+        if (tw < 2.0f) {
+            o.set(b);
+            o.lids = ArrivalShot.wakeLids(tw);
+            o.blur = 0.6f * (1f - CamPose.ramp(tw, 0.2f, 1.6f));
+            if (o.blur > 0.35f) o.focus = 0.25f;
+            return true;
+        }
+        // 7) levanta: da cabeca deitada ate os olhos de verdade (de pe)
+        float tu = tw - 2.0f;
+        if (tu < 1.2f) {
+            a.reset().pos(eye);
+            a.yaw = p.getViewYRot(pt); a.pitch = p.getViewXRot(pt);
+            o.lerp(b, a, CamPose.inOut(tu / 1.2f));
+            return true;
+        }
+        SleepVisual.clear();
+        o.override = false;
+        o.hideHud = false;
+        return false;
+    }
+
+    /** sem cama conhecida: mostra o personagem de pe, entra na cabeca e acorda (como antes) */
+    private boolean standingEnd(Minecraft mc, Player p, float pt, Vec3 eye, CamPose o, float tc) {
         float hy = p.getViewYRot(pt) * Mth.DEG_TO_RAD;
         Vec3 fwd = new Vec3(-Mth.sin(hy), 0, Mth.cos(hy));
         Vec3 shot = clip(mc, p, eye, eye.add(fwd.scale(2.4)).add(0, 0.6, 0));
@@ -114,7 +171,6 @@ final class SleepShot extends Shot {
             o.black = 1f - CamPose.ramp(tc, 0.5f, 0.9f);
             return true;
         }
-        // 5) a camera entra na cabeca
         if (tc < 2.6f) {
             b.reset().pos(eye);
             b.yaw = p.getViewYRot(pt); b.pitch = p.getViewXRot(pt);
@@ -123,7 +179,6 @@ final class SleepShot extends Shot {
             o.lids = 1f - CamPose.ramp(tc, 2.2f, 2.6f);
             return true;
         }
-        // 6) acorda
         float tw = tc - 2.6f + 0.25f;
         o.override = false;
         o.lids = ArrivalShot.wakeLids(tw);
