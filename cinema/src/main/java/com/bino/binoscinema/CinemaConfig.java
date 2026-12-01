@@ -14,7 +14,7 @@ public final class CinemaConfig {
     // profundidade de campo ligada
     public static final ModConfigSpec.BooleanValue DOF = B.define("depthOfField", true);
     // forca: Sutil / Cinema / Dramatico
-    public static final ModConfigSpec.EnumValue<Preset> PRESET = B.defineEnum("preset", Preset.CINEMA);
+    public static final ModConfigSpec.EnumValue<Preset> PRESET = B.defineEnum("preset", Preset.SUBTLE);   // (30/11) comeca no Sutil
     // pontos de luz desfocados viram bolinhas brilhantes (como lente de camera)
     public static final ModConfigSpec.BooleanValue BOKEH = B.define("bokeh", true);
     // o que esta mais perto que o foco tambem desfoca
@@ -33,10 +33,6 @@ public final class CinemaConfig {
     public static final ModConfigSpec.BooleanValue AUTO_EXPOSURE = B.define("autoExposure", true);
     public static final ModConfigSpec.BooleanValue CAMERA_SHAKE = B.define("cameraShake", true);
     public static final ModConfigSpec.BooleanValue SPYGLASS = B.define("betterSpyglass", true);
-    // lente molhada (saindo da agua, chuva olhando para cima) e congelando nas bordas (frio extremo)
-    public static final ModConfigSpec.BooleanValue LENS_WEATHER = B.define("lensWeather", true);
-    // pouca vida: cores somem e a borda pulsa vermelha com o coracao
-    public static final ModConfigSpec.BooleanValue LOW_HEALTH = B.define("lowHealthEffect", true);
 
     public static final ModConfigSpec SPEC = B.build();
 
@@ -52,11 +48,9 @@ public final class CinemaConfig {
     public static boolean autoExposure() { return b(AUTO_EXPOSURE); }
     public static boolean cameraShake() { return b(CAMERA_SHAKE); }
     public static boolean spyglass() { return b(SPYGLASS); }
-    public static boolean lensWeather() { return b(LENS_WEATHER); }
-    public static boolean lowHealth() { return b(LOW_HEALTH); }
 
     public static boolean dof() { return SPEC.isLoaded() ? DOF.get() : true; }
-    public static Preset preset() { return SPEC.isLoaded() ? PRESET.get() : Preset.CINEMA; }
+    public static Preset preset() { return SPEC.isLoaded() ? PRESET.get() : Preset.SUBTLE; }
     public static boolean bokeh() { return SPEC.isLoaded() ? BOKEH.get() : true; }
     public static boolean nearBlur() { return SPEC.isLoaded() ? NEAR_BLUR.get() : true; }
     public static boolean thirdPersonOnPlayer() { return SPEC.isLoaded() ? THIRD_PERSON_ON_PLAYER.get() : true; }

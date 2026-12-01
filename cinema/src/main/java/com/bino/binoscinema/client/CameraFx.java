@@ -44,8 +44,7 @@ public final class CameraFx {
     private static long lastNs;
     private static float dt;
     private static float trauma;
-    private static float lastFall, scotopic, wet, frost, heartPhase, lowHealth;
-    private static boolean wasUnder;
+    private static float lastFall, scotopic;
     private static int lastHurt;
     private static boolean wasOnGround = true;
 
@@ -73,33 +72,12 @@ public final class CameraFx {
         if (CinemaConfig.autoExposure()) {
             float ratio = (float) Math.pow((scene + 0.04f) / (adapted + 0.04f), 0.65f);           // diferenca para o acostumado
             float darkBoost = 1f + 1.1f * (1f - Mth.clamp((adapted - 0.04f) / 0.4f, 0f, 1f));    // acostumado ao escuro: ve mais
-            target = Mth.clamp(ratio * darkBoost, 0.25f, 3.2f);
+            // (30/11) entrando no escuro so escurece um pouco (o escuro do jogo ja e' bem escuro); clarear e' o que mais muda
+            target = Mth.clamp(ratio * darkBoost, 0.7f, 3.0f);
         }
         exposure += (target - exposure) * (1f - (float) Math.exp(-10f * dt));
-        scotopic = CinemaConfig.autoExposure() ? 1f - Mth.clamp((adapted - 0.03f) / 0.3f, 0f, 1f) : 0f;
-        // ---- lente molhada / congelando
-        var pl = mc.player;
-        if (pl != null && CinemaConfig.lensWeather()) {
-            boolean under = pl.isEyeInFluid(FluidTags.WATER);
-            if (wasUnder && !under) wet = 1f;                                          // saiu da agua: lente cheia de gotas
-            wasUnder = under;
-            boolean rain = lvl.isRainingAt(BlockPos.containing(cam.getPosition()).above()) && cam.getXRot() < -15f;
-            if (rain) wet = Math.min(0.55f, wet + dt * 0.15f);                         // chuva olhando para cima
-            if (under) wet = 0f;
-            wet = Math.max(0f, wet - dt * 0.22f);
-            float cold = pl.getTicksFrozen() > 0 ? Mth.clamp(pl.getTicksFrozen() / 140f, 0f, 1f) : 0f;
-            if (lvl.getBiome(at).value().coldEnoughToSnow(at) && lvl.isRaining() && sky > 0.3f) cold = Math.max(cold, 0.35f);
-            frost += (cold - frost) * (1f - (float) Math.exp(-0.6f * dt));
-        } else { wet = 0f; frost = 0f; }
-        // ---- pouca vida: pulso com o coracao (mais rapido quanto menos vida)
-        if (pl != null && CinemaConfig.lowHealth() && !pl.isCreative() && !pl.isSpectator()) {
-            float hp = pl.getHealth() / Math.max(1f, pl.getMaxHealth());
-            float low = Mth.clamp((0.35f - hp) / 0.3f, 0f, 1f);
-            float bpm = 70f + 70f * low;
-            heartPhase = (heartPhase + dt * bpm / 60f) % 1f;
-            float beat = (float) (Math.exp(-heartPhase * 14f) + 0.6 * Math.exp(-Math.abs(heartPhase - 0.22f) * 18f));
-            lowHealth = low * (0.55f + 0.45f * Math.min(1f, beat));
-        } else lowHealth = 0f;
+        // visao noturna (cores somem) so quando o olho esta bem acostumado a um escuro de verdade, e de leve
+        scotopic = CinemaConfig.autoExposure() ? 0.45f * (1f - Mth.clamp((adapted - 0.02f) / 0.15f, 0f, 1f)) : 0f;
         // ---- cor (estilo + bioma)
         float r = 1, g = 1, b = 1, s = 1, c = 1, l = 0;
         switch (CinemaConfig.colorStyle()) {
@@ -154,7 +132,7 @@ public final class CameraFx {
         Vec3 pos = cam.getPosition();
         // anterior: rotacao/projecao do quadro passado, deslocada pelo quanto a camera andou
         Matrix4f prev = new Matrix4f(prevViewProj);
-        float blur = CinemaConfig.motionBlur();
+        float blur = CinemaConfig.motionBlur() * Mth.clamp((Spyglass.zoomFactor() - 0.3f) / 0.6f, 0f, 1f);   // nada na luneta
         if (!hasPrev || prevCam == null || prevCam.distanceToSqr(pos) > 16 || mc.isPaused()) { prev.set(viewProj); blur = 0; }
         else {
             Vector3f d = new Vector3f((float) (pos.x - prevCam.x), (float) (pos.y - prevCam.y), (float) (pos.z - prevCam.z));
@@ -191,7 +169,6 @@ public final class CameraFx {
             }
         }
         sh.safeGetUniform("Sun").set(sx, sy, flare);
-        sh.safeGetUniform("Lens").set(wet, frost, lowHealth);
         sh.safeGetUniform("Scotopic").set(scotopic);
     }
 

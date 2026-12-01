@@ -180,7 +180,7 @@ public final class DepthOfField {
         float radius = (p == CinemaConfig.Preset.SUBTLE ? 7f : p == CinemaConfig.Preset.DRAMATIC ? 18f : 12f) * h / 1080f;
         // luneta: lente de longo alcance, o fundo e a frente desfocam bem mais
         float zoom = Spyglass.zoomFactor();
-        if (zoom < 0.9f) { strength *= 1f + 2f * (1f - zoom); radius *= 1.2f; }
+        if (zoom < 0.9f) { strength *= 1f + 0.8f * (1f - zoom); }   // (30/11) bem menos: dentro da luneta ficava tudo borrado
         Matrix4f inv = new Matrix4f(proj).invert();
 
         shader.setSampler("ColorTex", copy.getColorTextureId());

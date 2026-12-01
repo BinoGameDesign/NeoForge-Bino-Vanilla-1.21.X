@@ -66,8 +66,8 @@ public final class Spyglass {
         float k = (1f - zoom) * (p != null && p.isCrouching() ? 0.25f : 1f);
         float t = (float) (System.nanoTime() / 1e9 % 1000.0);
         // balanco lento (respiracao) + um tremor fino da mao; o angulo e' pequeno, mas com o zoom aparece
-        e.setYaw(e.getYaw() + (Mth.sin(t * 0.9f) * 0.05f + Mth.sin(t * 6.3f) * 0.008f) * k);
-        e.setPitch(e.getPitch() + (Mth.sin(t * 1.3f + 1f) * 0.04f + Mth.sin(t * 7.1f) * 0.007f) * k);
+        e.setYaw(e.getYaw() + (Mth.sin(t * 0.9f) * 0.03f + Mth.sin(t * 6.3f) * 0.003f) * k);
+        e.setPitch(e.getPitch() + (Mth.sin(t * 1.3f + 1f) * 0.025f + Mth.sin(t * 7.1f) * 0.003f) * k);
     }
 
     @SubscribeEvent
