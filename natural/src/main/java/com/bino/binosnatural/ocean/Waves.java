@@ -40,8 +40,28 @@ public final class Waves {
         public double windX = 1, windZ = 0;
         public boolean active;
 
+        /** (v4) "conjuntos" de ondas: duas ondulacoes bem longas (~200 e ~330 blocos) por serie que aumentam e
+         *  diminuem a altura das ondas por regioes - o mar deixa de parecer um padrao repetido. [serie][0..1] */
+        public final double[][] gdx = new double[2][2], gdz = new double[2][2], gk = new double[2][2], gomega = new double[2][2], gseed = new double[2][2];
+        /** quanto cada onda sente os conjuntos (as longas mais, as curtas menos) */
+        public final double[] gweight = new double[COUNT];
+
         /** fase da onda i num ponto (mundo) */
         public double phase(int i, double x, double z) { return k[i] * (dx[i] * x + dz[i] * z) - omega[i] * t + seed[i]; }
+
+        /** fase do conjunto g da serie sr */
+        public double gphase(int sr, int g, double x, double z) { return gk[sr][g] * (gdx[sr][g] * x + gdz[sr][g] * z) - gomega[sr][g] * t + gseed[sr][g]; }
+
+        /** forca dos conjuntos na serie sr neste ponto (0,15 .. 1,1) */
+        public double group(int sr, double x, double z) {
+            return Math.max(0.15, Math.min(1.1, 0.6 + 0.3 * Math.sin(gphase(sr, 0, x, z)) + 0.25 * Math.sin(gphase(sr, 1, x, z))));
+        }
+
+        /** multiplicador da onda i neste ponto (com os conjuntos ja calculados para as duas series) */
+        public double mul(int i, double g0, double g1) {
+            double g = i < PER_SET ? g0 : g1;
+            return 1 + (g - 1) * gweight[i];
+        }
     }
 
     private static final ThreadLocal<State> CACHE = ThreadLocal.withInitial(State::new);
@@ -77,15 +97,29 @@ public final class Waves {
         s.windX = Math.cos(wind); s.windZ = Math.sin(wind);
     }
 
+    private static final double[] GWEIGHT = {1.0, 1.0, 0.95, 0.85, 0.7, 0.55, 0.4, 0.3};
+
     private static void fill(State s, int o, long day, double weight) {
         double wind = hash(day * 7919L + 13) * Math.PI * 2;
+        int sr = o == 0 ? 0 : 1;
+        for (int g = 0; g < 2; g++) {   // conjuntos: quase na direcao do vento, bem longos e lentos
+            double ga = wind + (hash(day * 389L + g * 7) - 0.5) * 1.2;
+            double gl = (g == 0 ? 200 : 330) * (0.85 + 0.3 * hash(day * 211L + g));
+            s.gdx[sr][g] = Math.cos(ga); s.gdz[sr][g] = Math.sin(ga);
+            s.gk[sr][g] = Math.PI * 2 / gl;
+            double n = Math.max(1, Math.round((g == 0 ? 0.07 : 0.045) * LOOP / (Math.PI * 2)));
+            s.gomega[sr][g] = n * Math.PI * 2 / LOOP;
+            s.gseed[sr][g] = hash(day * 613L + g * 17) * Math.PI * 2;
+        }
         double sharp = 0.5 + 0.3 * s.storm;   // (v3) ponta moderada: perto de 1 a malha dobrava e ficava bugada; a "quebra" vem da espuma
         for (int i = 0; i < PER_SET; i++) {
             int j = o + i;
-            double a = wind + SPREAD[i] + (hash(day * 131L + i) - 0.5) * 0.3;
+            // (v4) cada dia sorteia a direcao (bem mais espalhada) e o comprimento (+-20%) de cada onda: menos "padrao"
+            double a = wind + SPREAD[i] * (0.6 + 0.8 * hash(day * 71L + i)) + (hash(day * 131L + i) - 0.5) * 0.9;
             s.dx[j] = Math.cos(a);
             s.dz[j] = Math.sin(a);
-            s.k[j] = Math.PI * 2 / LEN[i];
+            s.k[j] = Math.PI * 2 / (LEN[i] * (0.8 + 0.4 * hash(day * 53L + i * 3)));
+            s.gweight[j] = GWEIGHT[i];
             double om = Math.sqrt(G * s.k[j]);
             double n = Math.max(1, Math.round(om * LOOP / (Math.PI * 2)));
             s.omega[j] = n * Math.PI * 2 / LOOP;
@@ -130,26 +164,29 @@ public final class Waves {
         double px = x, pz = z;
         for (int it = 0; it < 3; it++) {
             double ox = 0, oz = 0;
+            double g0 = s.group(0, px, pz), g1 = s.group(1, px, pz);
             for (int i = 0; i < COUNT; i++) {
                 if (s.amp[i] <= 1e-5) continue;
-                double c = Math.cos(s.phase(i, px, pz));
+                double c = Math.cos(s.phase(i, px, pz)) * s.mul(i, g0, g1);
                 ox += s.dx[i] * s.qa[i] * c;
                 oz += s.dz[i] * s.qa[i] * c;
             }
             px = x - ox * ca;
             pz = z - oz * ca;
         }
+        double g0 = s.group(0, px, pz), g1 = s.group(1, px, pz);
         double y = 0;
-        for (int i = 0; i < COUNT; i++) if (s.amp[i] > 1e-5) y += s.amp[i] * Math.sin(s.phase(i, px, pz));
+        for (int i = 0; i < COUNT; i++) if (s.amp[i] > 1e-5) y += s.amp[i] * s.mul(i, g0, g1) * Math.sin(s.phase(i, px, pz));
         return y;
     }
 
     /** velocidade da agua na superficie (blocos/s, so de lado): o que empurra quem boia */
     public static double[] flow(State s, double x, double z, double ca) {
         double vx = 0, vz = 0;
+        double g0 = s.group(0, x, z), g1 = s.group(1, x, z);
         for (int i = 0; i < COUNT; i++) {
             if (s.amp[i] <= 1e-5) continue;
-            double sn = Math.sin(s.phase(i, x, z));
+            double sn = Math.sin(s.phase(i, x, z)) * s.mul(i, g0, g1);
             vx += s.dx[i] * s.qa[i] * s.omega[i] * sn;
             vz += s.dz[i] * s.qa[i] * s.omega[i] * sn;
         }
@@ -159,9 +196,10 @@ public final class Waves {
     /** quanto a crista "aperta" neste ponto (0 = agua lisa; perto de 1 = crista quase quebrando: espuma e respingo) */
     public static double crest(State s, double x, double z, double ca) {
         double j = 0;
+        double g0 = s.group(0, x, z), g1 = s.group(1, x, z);
         for (int i = 0; i < COUNT; i++) {
             if (s.amp[i] <= 1e-5) continue;
-            j += s.k[i] * s.qa[i] * Math.sin(s.phase(i, x, z));
+            j += s.k[i] * s.qa[i] * s.mul(i, g0, g1) * Math.sin(s.phase(i, x, z));
         }
         return j * ca;
     }

@@ -22,8 +22,7 @@ public class SprayParticle extends TextureSheetParticle {
         this.lifetime = 16 + random.nextInt(16);
         this.size0 = 0.12f + random.nextFloat() * 0.12f;
         this.quadSize = size0;
-        float g = 0.92f + random.nextFloat() * 0.08f;
-        setColor(g, g, g + 0.02f);
+        setColor(1f, 1f, 1f);   // (v4) branco puro: a cor vem so da textura
         setAlpha(0.9f);
         setSpriteFromAge(sprites);
     }

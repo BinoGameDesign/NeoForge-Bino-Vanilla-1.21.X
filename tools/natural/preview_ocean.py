@@ -25,17 +25,23 @@ def waves(rain,thunder,daytime=6000,gametime=1234,scale=1.0, cfg=None):
         z=z^(z>>31); return (z>>11)*2.0**-53
     day=daytime//24000; tod=daytime%24000; w=min(1,tod/2400); w=w*w*(3-2*w)
     WS=[]
+    GW=[1.0,1.0,0.95,0.85,0.7,0.55,0.4,0.3]; GR=[]
     for o,dd,wt in ((0,day,w),(PER,day-1,1-w)):
+        windg=hsh(dd*7919+13)*math.pi*2
+        for g in range(2):
+            ga=windg+(hsh(dd*389+g*7)-0.5)*1.2; gl=(200 if g==0 else 330)*(0.85+0.3*hsh(dd*211+g))
+            n=max(1,round((0.07 if g==0 else 0.045)*LOOP/(2*math.pi)))
+            GR.append((math.cos(ga),math.sin(ga),2*math.pi/gl,n*2*math.pi/LOOP,hsh(dd*613+g*17)*math.pi*2))
         wind=hsh(dd*7919+13)*math.pi*2
         for i in range(PER):
-            a=wind+SPREAD[i]+(hsh(dd*131+i)-0.5)*0.3
-            k=2*math.pi/LEN[i]; om=math.sqrt(G*k); n=max(1,round(om*LOOP/(2*math.pi))); om=n*2*math.pi/LOOP
+            a=wind+SPREAD[i]*(0.6+0.8*hsh(dd*71+i))+(hsh(dd*131+i)-0.5)*0.9
+            k=2*math.pi/(LEN[i]*(0.8+0.4*hsh(dd*53+i*3))); om=math.sqrt(G*k); n=max(1,round(om*LOOP/(2*math.pi))); om=n*2*math.pi/LOOP
             full=h*(CALM[i]+(STORM[i]-CALM[i])*storm)
             amp=full*wt; qa=min(sharp/(k*PER),full)*wt
             seed=hsh(dd*977+i*31+5)*math.pi*2
-            WS.append((math.cos(a),math.sin(a),k,amp,qa,om,seed))
+            WS.append((math.cos(a),math.sin(a),k,amp,qa,om,seed,GW[i]))
     wind=hsh(day*7919+13)*math.pi*2
-    return dict(W=WS,t=t,storm=storm,h=h,wind=(math.cos(wind),math.sin(wind)))
+    return dict(W=WS,G=GR,t=t,storm=storm,h=h,wind=(math.cos(wind),math.sin(wind)))
 
 def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, pitch=-6, yaw=0, cfg=None, sky=(0.47,0.65,1.0), fog=(0.75,0.85,1.0), daylight=1.0, linear=0):
     s=waves(rain,thunder,cfg=cfg)
@@ -59,7 +65,7 @@ def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, 
     camx,camz=100.0,100.0   # camera world pos (anchor 0)
     # depth field: 25 everywhere, shore toward z=-? : island centered at (100,-120)->wrap
     dx=((xx-100+512)%1024)-512; dz=((yy-(100-90)+512)%1024)-512
-    dist=np.sqrt(dx**2+(dz*1.0)**2)
+    dist=np.sqrt(dx**2+(dz*1.0)**2)  # ilha em (100,10)
     depth=np.clip((dist-25)*0.4,0,20).astype(int)
     drawn=depth>=cfg.get('MIN_DEPTH',3)
     def ampOf(d):
@@ -84,14 +90,17 @@ def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, 
         if name in prog: prog[name].value=val
     U('ModelViewMat',tuple(MV.T.flatten())); U('ProjMat',tuple(P.T.flatten()))
     U('CamMod',(camx,camz)); U('SnapRel',(math.floor(camx*4)/4-camx, math.floor(camz*4)/4-camz)); U('SurfaceRel',-cam_h); U('MaxDist',300.0)
-    for i,(dx_,dz_,k,amp,qa,om,seed) in enumerate(s['W']):
+    for i,(dx_,dz_,k,amp,qa,om,seed,gw) in enumerate(s['W']):
         off=(-om*s['t']+seed)%(2*math.pi)
-        U(f'WaveA{i}',(dx_,dz_,k,amp)); U(f'WaveB{i}',(off,qa,om,0.0))
+        U(f'WaveA{i}',(dx_,dz_,k,amp)); U(f'WaveB{i}',(off,qa,om,gw))
+    for j,(gx,gz,gk,gom,gs) in enumerate(s['G']):
+        U(f'Group{j//2}{j%2}',(gx,gz,gk,(-gom*s['t']+gs)%(2*math.pi)))
+    U('Near',n_); U('Far',fa)
     sa=math.radians(sun_deg); az=math.radians(sun_az)
     U('SunDir',(math.cos(sa)*-math.sin(az), math.sin(sa), math.cos(sa)*math.cos(az)))
     U('SkyCol',sky); U('DayLight',daylight); U('Storm',s['storm']); U('Rain',float(rain)); U('Time',s['t']); U('Wind',s['wind'])
     U('WaveH',max(0.3,s['h'])); U('UseSceneDepth',0.0); U('ScreenSize',(W,H)); U('OFogColor',(*fog,1.0)); U('OFogStart',150.0); U('OFogEnd',200.0); U('OFogShape',1)
-    U('MaskTex',0); U('ColorTex',1); U('DetailTex',2); U('SceneDepth',2)
+    U('MaskTex',0); U('ColorTex',1); U('DetailTex',2)
     mask.use(0); colt.use(1); dt.use(2)
     fbo=ctx.simple_framebuffer((W,H)); fbo.use()
     # background sky gradient
@@ -111,9 +120,23 @@ def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, 
     qb=ctx.buffer(np.array([-1,-1,1,-1,1,1,-1,-1,1,1,-1,1],'f4').tobytes()); bt.use(3); q['t']=3
     ctx.disable(moderngl.DEPTH_TEST); ctx.vertex_array(q,[(qb,'2f','p')]).render(); ctx.enable(moderngl.DEPTH_TEST)
     # seabed at -12 (deep) - approximate
-    sbv=np.array([[-400,-cam_h-12,-400],[400,-cam_h-12,-400],[400,-cam_h-12,400],[-400,-cam_h-12,-400],[400,-cam_h-12,400],[-400,-cam_h-12,400]],'f4')
+    # fundo/ilha seguindo a profundidade da mascara (relativo a camera)
+    G=2.0; R=260; tv=[]
+    def hgt(wx,wz):
+        ddx=((wx-100+512)%1024)-512; ddz=((wz-10+512)%1024)-512; dd=math.hypot(ddx,ddz)
+        return (-min(max((dd-25)*0.4,0),20) + (max(0,25-dd)*0.25)) - 0.11
+    for gx in np.arange(-R,R,G):
+        for gz in np.arange(-R,R,G):
+            q=[(gx,gz),(gx+G,gz),(gx+G,gz+G),(gx,gz+G)]
+            pts=[(x,hgt(camx+x,camz+z)-cam_h,z) for x,z in q]
+            tv+=[pts[0],pts[1],pts[2],pts[0],pts[2],pts[3]]
+    tbuf=ctx.buffer(np.array(tv,'f4').tobytes())
     seabed['M'].value=tuple(MV.T.flatten()); seabed['Pm'].value=tuple(P.T.flatten())
-    ctx.vertex_array(seabed,[(ctx.buffer(sbv.tobytes()),'3f','p')]).render()
+    dtex=ctx.depth_texture((W,H)); dtex.compare_func=''; dfbo=ctx.framebuffer(depth_attachment=dtex); dfbo.use(); dfbo.clear(depth=1.0)
+    ctx.vertex_array(seabed,[(tbuf,'3f','p')]).render()
+    fbo.use()
+    ctx.vertex_array(seabed,[(tbuf,'3f','p')]).render()
+    dtex.use(4); U('SceneDepth',4); U('SceneDepth2',4)
     ctx.enable(moderngl.BLEND); ctx.blend_func=moderngl.SRC_ALPHA,moderngl.ONE_MINUS_SRC_ALPHA
     vao.render()
     data=fbo.read(components=3)
@@ -131,4 +154,6 @@ if __name__=='__main__':
     render(f'/tmp/claude-0/prev/{tag}_rain.png',rain=1,cfg=NEW,sky=(0.42,0.48,0.56),fog=(0.55,0.6,0.66),daylight=0.75,cam_h=2.0)
     render(f'/tmp/claude-0/prev/{tag}_storm.png',rain=1,thunder=1,cfg=NEW,sky=(0.25,0.28,0.32),fog=(0.32,0.34,0.38),daylight=0.55,cam_h=3.5,pitch=-10)
     render(f'/tmp/claude-0/prev/{tag}_sunset.png',cfg=NEW,sun_deg=6,sun_az=0,sky=(0.35,0.42,0.6),fog=(0.95,0.6,0.35),daylight=0.7,cam_h=1.6)
+    render(f'/tmp/claude-0/prev/{tag}_shore.png',cfg=NEW,cam_h=14,pitch=-30,yaw=180)
+    render(f'/tmp/claude-0/prev/{tag}_top.png',cfg=NEW,cam_h=60,pitch=-60)
     print('ok')

@@ -66,6 +66,7 @@ public final class OceanRenderer {
     private static float fogStart, fogEnd, fogShape;
     private static final float[] fogColor = new float[4];
     private static boolean captured, mipmapped;
+    private static com.mojang.blaze3d.pipeline.TextureTarget depthCopy;
 
     /** no meio do desenho do mundo (depois da agua do jogo): guarda camera, matrizes e nevoa */
     static void capture(RenderLevelStageEvent e, float pt) {
@@ -107,8 +108,18 @@ public final class OceanRenderer {
             off = off - Math.floor(off / (Math.PI * 2)) * Math.PI * 2;
             float amp = s.active ? (float) s.amp[i] : 0f;
             shader.safeGetUniform("WaveA" + i).set((float) s.dx[i], (float) s.dz[i], (float) s.k[i], amp);
-            shader.safeGetUniform("WaveB" + i).set((float) off, s.active ? (float) s.qa[i] : 0f, (float) s.omega[i], 0f);
+            shader.safeGetUniform("WaveB" + i).set((float) off, s.active ? (float) s.qa[i] : 0f, (float) s.omega[i], (float) s.gweight[i]);
         }
+        for (int sr = 0; sr < 2; sr++)
+            for (int g = 0; g < 2; g++) {   // conjuntos de ondas (v4)
+                double off = s.gk[sr][g] * (s.gdx[sr][g] * ax + s.gdz[sr][g] * az) - s.gomega[sr][g] * s.t + s.gseed[sr][g];
+                off = off - Math.floor(off / (Math.PI * 2)) * Math.PI * 2;
+                shader.safeGetUniform("Group" + sr + g).set((float) s.gdx[sr][g], (float) s.gdz[sr][g], (float) s.gk[sr][g], (float) off);
+            }
+        // perto/longe da camera (para ler a profundidade do mundo: espuma onde a agua encosta em qualquer coisa)
+        float m22 = capProj.m22(), m32 = capProj.m32();
+        shader.safeGetUniform("Near").set(m32 / (m22 - 1f));
+        shader.safeGetUniform("Far").set(m32 / (m22 + 1f));
         float sunA = level.getSunAngle(pt);
         shader.safeGetUniform("SunDir").set((float) -Math.sin(sunA), (float) Math.cos(sunA), 0f);
         Vec3 sky = level.getSkyColor(cp, pt);
@@ -136,15 +147,25 @@ public final class OceanRenderer {
         shader.setSampler("DetailTex", detail.getId());
         int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
         shader.safeGetUniform("ScreenSize").set((float) w, (float) h);
-        int depthA = -1, depthB = -1;
+        int depthA, depthB;
         if (iris) {
             depthA = IrisDepth.main();
             depthB = IrisDepth.noHand();
             if (depthA < 0 && depthB < 0) return;   // sem a profundidade do Iris nao da para desenhar por cima
+            if (depthA < 0) depthA = depthB;
+            if (depthB < 0) depthB = depthA;
+        } else {
+            // (v4) copia da profundidade do mundo (terreno, barcos, mobs...) antes do mar: espuma onde encosta
+            var main = mc.getMainRenderTarget();
+            if (depthCopy == null) depthCopy = new com.mojang.blaze3d.pipeline.TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+            else if (depthCopy.width != main.width || depthCopy.height != main.height) depthCopy.resize(main.width, main.height, Minecraft.ON_OSX);
+            depthCopy.copyDepthFrom(main);
+            main.bindWrite(false);
+            depthA = depthB = depthCopy.getDepthTextureId();
         }
         shader.safeGetUniform("UseSceneDepth").set(iris ? 1f : 0f);
-        shader.setSampler("SceneDepth", iris ? (depthA >= 0 ? depthA : depthB) : detail.getId());
-        shader.setSampler("SceneDepth2", iris ? (depthB >= 0 ? depthB : depthA) : detail.getId());
+        shader.setSampler("SceneDepth", depthA);
+        shader.setSampler("SceneDepth2", depthB);
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();

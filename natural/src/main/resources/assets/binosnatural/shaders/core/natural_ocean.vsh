@@ -41,6 +41,10 @@ uniform vec4 WaveA14;
 uniform vec4 WaveB14;
 uniform vec4 WaveA15;
 uniform vec4 WaveB15;
+uniform vec4 Group00;
+uniform vec4 Group01;
+uniform vec4 Group10;
+uniform vec4 Group11;
 
 out vec3 vRel;    // posicao em relacao a camera
 out vec2 vP0;     // ponto da malha antes da onda (relativo a ancora)
@@ -49,6 +53,12 @@ out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
 out float vCell;  // tamanho da celula da malha aqui (blocos)
+
+
+// (v4) "conjuntos" de ondas: duas ondulacoes longas por serie aumentam/diminuem as ondas por regioes (igual a Waves.java)
+float grp(vec4 a, vec4 b, vec2 p) {
+    return clamp(0.6 + 0.3 * sin(a.z * dot(a.xy, p) + a.w) + 0.25 * sin(b.z * dot(b.xy, p) + b.w), 0.15, 1.1);
+}
 
 vec2 maskAt(vec2 p) {
     vec2 t = p - 0.5;
@@ -71,9 +81,10 @@ void main() {
     // tamanho da celula da malha (cresce com a distancia): ondas mais curtas que ~4 celulas somem (sem serrilhado)
     float cell = 0.25 + 0.0327 * length(Position.xz);
     vec3 d = vec3(0.0);
+    float g0 = grp(Group00, Group01, p), g1 = grp(Group10, Group11, p);
     for (int i = 0; i < 16; i++) {
         float L = 6.2831853 / WA[i].z;
-        float fade = clamp(L / (cell * 4.0) - 1.0, 0.0, 1.0);
+        float fade = clamp(L / (cell * 4.0) - 1.0, 0.0, 1.0) * (1.0 + ((i < 16 / 2 ? g0 : g1) - 1.0) * WB[i].w);
         float ph = WA[i].z * dot(WA[i].xy, p) + WB[i].x;
         d.xz += WA[i].xy * (WB[i].y * cos(ph) * fade);
         d.y += WA[i].w * sin(ph) * fade;

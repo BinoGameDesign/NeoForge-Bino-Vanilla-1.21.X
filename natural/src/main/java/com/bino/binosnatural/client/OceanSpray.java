@@ -7,7 +7,6 @@ import com.bino.binosnatural.ocean.Waves;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.phys.Vec3;
@@ -71,8 +70,7 @@ public final class OceanSpray {
                 for (int k = 0; k < 10; k++)
                     level.addParticle(NaturalParticles.SEA_SPRAY.get(), bx + r.nextGaussian() * 0.6, surf + 0.15, bz + r.nextGaussian() * 0.6,
                             r.nextGaussian() * 0.08, 0.15 + r.nextDouble() * 0.12, r.nextGaussian() * 0.08);
-                for (int k = 0; k < 4; k++)
-                    level.addParticle(ParticleTypes.SPLASH, bx + r.nextGaussian() * 0.6, surf + 0.2, bz + r.nextGaussian() * 0.6, 0, 0.2, 0);
+
             }
         }
     }
