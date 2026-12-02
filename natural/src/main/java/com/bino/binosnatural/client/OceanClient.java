@@ -36,6 +36,11 @@ public final class OceanClient {
     private static boolean lastHide, lastIris, iris;
 
     @SubscribeEvent
+    public static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
+        e.registerSpriteSet(com.bino.binosnatural.NaturalParticles.SEA_SPRAY.get(), com.bino.binosnatural.client.fx.SprayParticle.Provider::new);
+    }
+
+    @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_ocean"), DefaultVertexFormat.POSITION), s -> OceanRenderer.shader = s);
@@ -49,7 +54,7 @@ public final class OceanClient {
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
             iris = irisShaders();
-            boolean hide = NaturalConfig.oceanRender() && NaturalConfig.waves() && (!iris || NaturalConfig.oceanWithShaders())
+            boolean hide = NaturalConfig.oceanRender() && NaturalConfig.waves() && (!iris || (NaturalConfig.oceanWithShaders() && IrisDepth.available()))
                     && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
             OceanState.seaLevel = level.getSeaLevel();
             OceanState.hideVanillaTop = hide;
@@ -62,9 +67,20 @@ public final class OceanClient {
             if (hide) OceanMask.frame(level, mc.gameRenderer.getMainCamera().getBlockPosition().getX() >> 4,
                     mc.gameRenderer.getMainCamera().getBlockPosition().getZ() >> 4);
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && drawing) {
-            try { OceanRenderer.render(e, level, pt, iris); }
-            catch (Throwable t) { BinosNatural.LOGGER.error("Mar do Natural+ falhou ao desenhar; desligando ate reiniciar", t); OceanRenderer.shader = null; }
+            OceanRenderer.capture(e, pt);
+            if (!iris) draw(level, false);
         }
+    }
+
+    private static void draw(ClientLevel level, boolean withIris) {
+        try { OceanRenderer.draw(level, withIris); }
+        catch (Throwable t) { BinosNatural.LOGGER.error("Mar do Natural+ falhou ao desenhar; desligando ate reiniciar", t); OceanRenderer.shader = null; }
+    }
+
+    /** fim do desenho do mundo (GameRendererOceanMixin): com shaderpack, o mar entra por cima da imagem pronta */
+    public static void afterLevel() {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level != null && drawing && iris) draw(level, true);
     }
 
     @SubscribeEvent

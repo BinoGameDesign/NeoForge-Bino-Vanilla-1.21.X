@@ -17,6 +17,7 @@ public class BinosNatural {
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public BinosNatural(IEventBus modEventBus, ModContainer modContainer) {
+        NaturalParticles.PARTICLES.register(modEventBus);
         modContainer.registerConfig(ModConfig.Type.COMMON, NaturalConfig.COMMON_SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, NaturalConfig.CLIENT_SPEC);
     }

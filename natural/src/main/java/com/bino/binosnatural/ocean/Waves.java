@@ -17,13 +17,14 @@ import net.minecraft.world.level.Level;
 public final class Waves {
     private Waves() {}
 
-    public static final int PER_SET = 6, COUNT = PER_SET * 2;
+    public static final int PER_SET = 8, COUNT = PER_SET * 2;
     public static final double LOOP = 1200.0;
     private static final double G = 9.81;
-    private static final double[] LEN = {64, 41, 27, 17, 11, 7};
-    private static final double[] SPREAD = {0.0, 0.35, -0.3, 0.7, -0.75, 1.2};
-    private static final double[] CALM = {0.10, 0.15, 0.22, 0.22, 0.18, 0.13};
-    private static final double[] STORM = {0.36, 0.24, 0.16, 0.11, 0.08, 0.05};
+    // (02/12 v3) 8 ondas por vento, ate 2,9 blocos: a agua "picada" do SoT. Longe da camera as curtas somem no desenho.
+    private static final double[] LEN = {62, 39, 25, 16, 10.5, 6.8, 4.4, 2.9};
+    private static final double[] SPREAD = {0.0, 0.4, -0.35, 0.75, -0.8, 1.1, -1.25, 0.25};
+    private static final double[] CALM = {0.06, 0.10, 0.15, 0.18, 0.17, 0.14, 0.11, 0.09};
+    private static final double[] STORM = {0.34, 0.24, 0.15, 0.10, 0.07, 0.05, 0.03, 0.02};
 
     /** as ondas num instante */
     public static final class State {
@@ -78,7 +79,7 @@ public final class Waves {
 
     private static void fill(State s, int o, long day, double weight) {
         double wind = hash(day * 7919L + 13) * Math.PI * 2;
-        double sharp = 0.62 + 0.36 * s.storm;   // crista pontuda (perto de 1 = a crista quase dobra, onde nasce a espuma)
+        double sharp = 0.5 + 0.3 * s.storm;   // (v3) ponta moderada: perto de 1 a malha dobrava e ficava bugada; a "quebra" vem da espuma
         for (int i = 0; i < PER_SET; i++) {
             int j = o + i;
             double a = wind + SPREAD[i] + (hash(day * 131L + i) - 0.5) * 0.3;

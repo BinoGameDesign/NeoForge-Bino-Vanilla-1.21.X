@@ -19,11 +19,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.system.MemoryStack;
+import org.lwjgl.opengl.GL30;
 
-// Desenha o mar novo (02/12). Sem shaderpack e (02/12, pedido do Bino, que usa o Complementary) tambem com shaderpack:
-// nesse caso a cor sai linear (o shaderpack converte no fim) e so na saida de cor do quadro dele.
+// Desenha o mar novo (02/12). Sem shaderpack e tambem com shaderpack (o Bino usa o Complementary).
 //  - Malha "polar" presa na camera: aneis cada vez mais largos (celulas de 1/4 de bloco perto, ~10 blocos a 300),
 //    sempre quadradinhas. Anda com a camera em passos de 1/4 de bloco (o desenho nao "escorrega" perto).
 //  - A placa de video soma as mesmas ondas da Waves (as fases vem calculadas daqui em double, sem perder precisao
@@ -61,12 +59,40 @@ public final class OceanRenderer {
         VertexBuffer.unbind();
     }
 
-    static void render(RenderLevelStageEvent e, ClientLevel level, float pt, boolean iris) {
-        if (shader == null) return;
+    // o que foi capturado no meio do desenho do mundo (para desenhar depois, com shaderpack)
+    private static final Matrix4f capMv = new Matrix4f(), capProj = new Matrix4f();
+    private static Vec3 capCam = Vec3.ZERO;
+    private static float capPt;
+    private static float fogStart, fogEnd, fogShape;
+    private static final float[] fogColor = new float[4];
+    private static boolean captured, mipmapped;
+
+    /** no meio do desenho do mundo (depois da agua do jogo): guarda camera, matrizes e nevoa */
+    static void capture(RenderLevelStageEvent e, float pt) {
+        capMv.set(e.getModelViewMatrix());
+        capProj.set(e.getProjectionMatrix());
+        capCam = e.getCamera().getPosition();
+        capPt = pt;
+        fogStart = RenderSystem.getShaderFogStart();
+        fogEnd = RenderSystem.getShaderFogEnd();
+        fogShape = RenderSystem.getShaderFogShape().getIndex();
+        float[] fc = RenderSystem.getShaderFogColor();
+        System.arraycopy(fc, 0, fogColor, 0, 4);
+        captured = true;
+    }
+
+    /**
+     * Desenha o mar. Sem shaderpack: logo depois da agua do jogo (com a profundidade do mundo).
+     * Com shaderpack (Iris): depois que o shaderpack terminou a imagem (02/12 v3 - antes, desenhado no meio do quadro
+     * do Iris, o mar ficava invisivel). A profundidade do mundo vem do proprio Iris (IrisDepth): o mar some atras do
+     * que estiver na frente (terreno, barco, a mao).
+     */
+    static void draw(ClientLevel level, boolean iris) {
+        if (shader == null || !captured) return;
         if (mesh == null) buildMesh();
         Minecraft mc = Minecraft.getInstance();
-        Camera cam = e.getCamera();
-        Vec3 cp = cam.getPosition();
+        Vec3 cp = capCam;
+        float pt = capPt;
         Waves.State s = Waves.state(level, pt);
 
         double ax = Math.floor(cp.x / 4096) * 4096, az = Math.floor(cp.z / 4096) * 4096;
@@ -93,38 +119,48 @@ public final class OceanRenderer {
         shader.safeGetUniform("Time").set((float) s.t);
         shader.safeGetUniform("Wind").set((float) s.windX, (float) s.windZ);
         shader.safeGetUniform("WaveH").set((float) Math.max(0.3, s.height));
-        shader.safeGetUniform("LinearOut").set(iris ? 1f : 0f);
+        shader.safeGetUniform("OFogStart").set(fogStart);
+        shader.safeGetUniform("OFogEnd").set(fogEnd);
+        shader.safeGetUniform("OFogColor").set(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
+        shader.safeGetUniform("OFogShape").set((int) fogShape);
         shader.setSampler("MaskTex", OceanMask.textureId());
         shader.setSampler("ColorTex", OceanMask.colorTextureId());
         AbstractTexture detail = mc.getTextureManager().getTexture(DETAIL);
+        if (!mipmapped) {   // mipmaps do detalhe: sem eles, longe o detalhe vira chuvisco
+            mipmapped = true;
+            detail.bind();
+            GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
+        }
         shader.setSampler("DetailTex", detail.getId());
+        int w = mc.getWindow().getWidth(), h = mc.getWindow().getHeight();
+        shader.safeGetUniform("ScreenSize").set((float) w, (float) h);
+        int depthA = -1, depthB = -1;
+        if (iris) {
+            depthA = IrisDepth.main();
+            depthB = IrisDepth.noHand();
+            if (depthA < 0 && depthB < 0) return;   // sem a profundidade do Iris nao da para desenhar por cima
+        }
+        shader.safeGetUniform("UseSceneDepth").set(iris ? 1f : 0f);
+        shader.setSampler("SceneDepth", iris ? (depthA >= 0 ? depthA : depthB) : detail.getId());
+        shader.setSampler("SceneDepth2", iris ? (depthB >= 0 ? depthB : depthA) : detail.getId());
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.disableCull();
-        // com shaderpack (Iris): o quadro atual tem varias saidas (cor, normal, material...); o mar so escreve na
-        // primeira (a cor). Guarda quais estavam ligadas e devolve depois.
-        int[] saved = null;
         if (iris) {
-            saved = new int[8];
-            for (int i = 0; i < 8; i++) saved[i] = GL11.glGetInteger(GL20.GL_DRAW_BUFFER0 + i);
-            if (saved[0] != GL11.GL_NONE) GL20.glDrawBuffers(saved[0]);
+            // a imagem pronta do Iris: a profundidade da tela nao e' a do mundo; o mar usa a dele (so contra si mesmo)
+            mc.getMainRenderTarget().bindWrite(true);
+            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
         }
         mesh.bind();
-        mesh.drawWithShader(new Matrix4f(e.getModelViewMatrix()), new Matrix4f(e.getProjectionMatrix()), shader);
+        mesh.drawWithShader(new Matrix4f(capMv), new Matrix4f(capProj), shader);
         VertexBuffer.unbind();
-        if (saved != null && saved[0] != GL11.GL_NONE) {
-            int count = 8;
-            while (count > 1 && saved[count - 1] == GL11.GL_NONE) count--;
-            try (MemoryStack st = MemoryStack.stackPush()) {
-                java.nio.IntBuffer ib = st.mallocInt(count);
-                for (int i = 0; i < count; i++) ib.put(i, saved[i]);
-                GL20.glDrawBuffers(ib);
-            }
-        }
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
+        if (iris) RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
     }
 }

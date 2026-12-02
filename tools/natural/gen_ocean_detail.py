@@ -7,12 +7,13 @@ from PIL import Image
 
 N = 256
 rng = np.random.default_rng(20261202)
-k = np.fft.fftfreq(N) * 2 * np.pi * N / 24.0   # a textura cobre 24 "metros"
+k = np.fft.fftfreq(N) * 2 * np.pi * N / 16.0   # a textura cobre 16 "metros"
 kx, kz = np.meshgrid(k, k)
 kk = np.sqrt(kx ** 2 + kz ** 2) + 1e-9
-wind = np.array([0.8, 0.6]); V = 6.0; L = V * V / 9.81
-ph = np.exp(-1.0 / (kk * L) ** 2) / kk ** 4 * (np.abs((kx * wind[0] + kz * wind[1]) / kk) ** 2)
-ph *= np.exp(-(kk * 0.05) ** 2)          # corta o miudo demais
+wind = np.array([0.8, 0.6]); V = 4.0; L = V * V / 9.81
+# (v3) quase sem direcao: agua "picada" por igual, como no SoT (com direcao forte saiam riscos compridos)
+ph = np.exp(-1.0 / (kk * L) ** 2) / kk ** 4 * (0.55 + 0.45 * np.abs((kx * wind[0] + kz * wind[1]) / kk))
+ph *= np.exp(-(kk * 0.03) ** 2)          # corta o miudo demais
 ph[0, 0] = 0
 h0 = (rng.normal(size=(N, N)) + 1j * rng.normal(size=(N, N))) * np.sqrt(ph / 2)
 h = np.real(np.fft.ifft2(h0))
@@ -25,7 +26,22 @@ lap = np.real(np.fft.ifft2(-(kk ** 2) * h0))
 foam = np.clip(-lap / np.abs(lap).max() * 2.5, 0, 1)
 noise = np.real(np.fft.ifft2(np.fft.fft2(rng.random((N, N))) * np.exp(-(kk * 0.6) ** 2)))
 noise = (noise - noise.min()) / (noise.max() - noise.min())
-a = np.clip(foam * 0.7 + noise * 0.5 - 0.1, 0, 1)
+# (v3) espuma em renda: rede de celulas (bordas de Voronoi, que se repetem) em duas escalas, como espuma do mar
+def cells(n, seed, width):
+    r = np.random.default_rng(seed)
+    pts = (np.stack(np.meshgrid(np.arange(n), np.arange(n)), -1) + r.random((n, n, 2))) * (N / n)
+    pts = pts.reshape(-1, 2)
+    yy, xx = np.mgrid[0:N, 0:N]
+    f1 = np.full((N, N), 1e9); f2 = np.full((N, N), 1e9)
+    for px, py in pts:
+        dx = np.abs(xx - px); dx = np.minimum(dx, N - dx)
+        dy = np.abs(yy - py); dy = np.minimum(dy, N - dy)
+        d = np.sqrt(dx * dx + dy * dy)
+        f2 = np.where(d < f1, f1, np.minimum(f2, d)); f1 = np.minimum(f1, d)
+    e = f2 - f1
+    return np.clip(1 - e / width, 0, 1)
+lace = np.maximum(cells(7, 7, 7.0) ** 1.5, cells(16, 11, 3.5) ** 1.5 * 0.8)
+a = np.clip(lace + foam * 0.15, 0, 1)
 img = np.stack([r, g, b, a], -1)
 Image.fromarray((img * 255).round().astype(np.uint8), 'RGBA').save(
     'natural/src/main/resources/assets/binosnatural/textures/environment/ocean_detail.png')

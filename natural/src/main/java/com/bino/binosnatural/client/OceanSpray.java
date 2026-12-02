@@ -2,6 +2,7 @@ package com.bino.binosnatural.client;
 
 import com.bino.binosnatural.BinosNatural;
 import com.bino.binosnatural.NaturalConfig;
+import com.bino.binosnatural.NaturalParticles;
 import com.bino.binosnatural.ocean.Waves;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -17,7 +18,7 @@ import net.neoforged.neoforge.client.event.ClientTickEvent;
 
 // Respingos do mar (02/12): "a onda quebrando" do Sea of Thieves e' a crista pontuda + espuma + respingo.
 //  - Cristas: a cada tick sorteia pontos na frente da camera (ate ~40 blocos); onde a crista esta apertando (quase
-//    quebrando) solta nevoa branca (levada pelo vento) e gotas. Mais pontos e mais respingo na tempestade.
+//    quebrando) solta borrifos brancos (particula nossa, v3; antes era a nuvem do jogo, que ficava enorme e quadrada). Mais pontos e mais respingo na tempestade.
 //  - Barcos: gotas na proa quando o barco anda rapido e um estouro quando ele cai de uma onda na agua.
 @EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
 public final class OceanSpray {
@@ -36,7 +37,7 @@ public final class OceanSpray {
         if (Math.abs(c.y - sea) > 48) return;
         RandomSource r = level.random;
         double max = Waves.crestMax(s);
-        double thr = 0.72 - 0.2 * s.storm;
+        double thr = 0.62 - 0.3 * s.storm;
         int tries = 8 + (int) (s.storm * 28);
         double yaw = Math.toRadians(cam.getYRot());
         for (int t = 0; t < tries; t++) {
@@ -48,12 +49,10 @@ public final class OceanSpray {
             if (Waves.crest(s, x, z, ca) / (max * ca) < thr) continue;
             double y = Waves.surface(level, x, z, 0f);
             if (Double.isNaN(y)) continue;
-            int n = 1 + (int) (s.storm * 3);
-            for (int k = 0; k < n; k++) {
-                level.addParticle(ParticleTypes.CLOUD, x + r.nextGaussian() * 0.6, y + 0.15, z + r.nextGaussian() * 0.6,
-                        s.windX * 0.12 + r.nextGaussian() * 0.03, 0.03 + r.nextDouble() * 0.07, s.windZ * 0.12 + r.nextGaussian() * 0.03);
-                level.addParticle(ParticleTypes.SPLASH, x + r.nextGaussian() * 0.5, y + 0.1, z + r.nextGaussian() * 0.5, 0, 0.1, 0);
-            }
+            int n = 2 + (int) (s.storm * 5);
+            for (int k = 0; k < n; k++)
+                level.addParticle(NaturalParticles.SEA_SPRAY.get(), x + r.nextGaussian() * 0.5, y + 0.1, z + r.nextGaussian() * 0.5,
+                        s.windX * 0.06 + r.nextGaussian() * 0.03, 0.08 + r.nextDouble() * 0.1, s.windZ * 0.06 + r.nextGaussian() * 0.03);
         }
         // barcos perto
         for (Boat b : level.getEntitiesOfClass(Boat.class, mc.player.getBoundingBox().inflate(40))) {
@@ -65,15 +64,15 @@ public final class OceanSpray {
             double bx = b.getX() + dir.x * 1.2, bz = b.getZ() + dir.z * 1.2;
             if (sp > 0.18 && r.nextFloat() < sp * 1.6) {
                 for (int k = 0; k < 3; k++)
-                    level.addParticle(ParticleTypes.SPLASH, bx + r.nextGaussian() * 0.4, surf + 0.2, bz + r.nextGaussian() * 0.4,
-                            dir.x * 0.1, 0.15, dir.z * 0.1);
+                    level.addParticle(NaturalParticles.SEA_SPRAY.get(), bx + r.nextGaussian() * 0.3, surf + 0.15, bz + r.nextGaussian() * 0.3,
+                            dir.x * 0.08 + r.nextGaussian() * 0.04, 0.12 + r.nextDouble() * 0.08, dir.z * 0.08 + r.nextGaussian() * 0.04);
             }
             if (v.y < -0.14) {   // caiu da onda: estouro
-                for (int k = 0; k < 8; k++)
-                    level.addParticle(ParticleTypes.SPLASH, bx + r.nextGaussian() * 0.7, surf + 0.2, bz + r.nextGaussian() * 0.7, 0, 0.2, 0);
-                for (int k = 0; k < 3; k++)
-                    level.addParticle(ParticleTypes.CLOUD, bx + r.nextGaussian() * 0.6, surf + 0.3, bz + r.nextGaussian() * 0.6,
-                            r.nextGaussian() * 0.05, 0.08, r.nextGaussian() * 0.05);
+                for (int k = 0; k < 10; k++)
+                    level.addParticle(NaturalParticles.SEA_SPRAY.get(), bx + r.nextGaussian() * 0.6, surf + 0.15, bz + r.nextGaussian() * 0.6,
+                            r.nextGaussian() * 0.08, 0.15 + r.nextDouble() * 0.12, r.nextGaussian() * 0.08);
+                for (int k = 0; k < 4; k++)
+                    level.addParticle(ParticleTypes.SPLASH, bx + r.nextGaussian() * 0.6, surf + 0.2, bz + r.nextGaussian() * 0.6, 0, 0.2, 0);
             }
         }
     }

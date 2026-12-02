@@ -10,7 +10,8 @@
         "client.LiquidTopMixin",
         "client.SodiumFluidTopMixin",
         "client.CameraWaveMixin",
-        "client.BoatTiltMixin"
+        "client.BoatTiltMixin",
+        "client.GameRendererOceanMixin"
     ],
     "injectors": {
         "defaultRequire": 0

@@ -13,6 +13,12 @@
     },
     {
       "name": "DetailTex"
+    },
+    {
+      "name": "SceneDepth"
+    },
+    {
+      "name": "SceneDepth2"
     }
   ],
   "uniforms": [
@@ -361,6 +367,94 @@
       ]
     },
     {
+      "name": "WaveA12",
+      "type": "float",
+      "count": 4,
+      "values": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveB12",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveA13",
+      "type": "float",
+      "count": 4,
+      "values": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveB13",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveA14",
+      "type": "float",
+      "count": 4,
+      "values": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveB14",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveA15",
+      "type": "float",
+      "count": 4,
+      "values": [
+        1,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "WaveB15",
+      "type": "float",
+      "count": 4,
+      "values": [
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
       "name": "SunDir",
       "type": "float",
       "count": 3,
@@ -421,11 +515,20 @@
       ]
     },
     {
-      "name": "LinearOut",
+      "name": "UseSceneDepth",
       "type": "float",
       "count": 1,
       "values": [
         0
+      ]
+    },
+    {
+      "name": "ScreenSize",
+      "type": "float",
+      "count": 2,
+      "values": [
+        1,
+        1
       ]
     },
     {
@@ -438,7 +541,7 @@
       ]
     },
     {
-      "name": "FogColor",
+      "name": "OFogColor",
       "type": "float",
       "count": 4,
       "values": [
@@ -449,7 +552,7 @@
       ]
     },
     {
-      "name": "FogStart",
+      "name": "OFogStart",
       "type": "float",
       "count": 1,
       "values": [
@@ -457,7 +560,7 @@
       ]
     },
     {
-      "name": "FogEnd",
+      "name": "OFogEnd",
       "type": "float",
       "count": 1,
       "values": [
@@ -465,7 +568,7 @@
       ]
     },
     {
-      "name": "FogShape",
+      "name": "OFogShape",
       "type": "int",
       "count": 1,
       "values": [

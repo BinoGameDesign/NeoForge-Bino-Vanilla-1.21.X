@@ -33,6 +33,14 @@ uniform vec4 WaveA10;
 uniform vec4 WaveB10;
 uniform vec4 WaveA11;
 uniform vec4 WaveB11;
+uniform vec4 WaveA12;
+uniform vec4 WaveB12;
+uniform vec4 WaveA13;
+uniform vec4 WaveB13;
+uniform vec4 WaveA14;
+uniform vec4 WaveB14;
+uniform vec4 WaveA15;
+uniform vec4 WaveB15;
 
 out vec3 vRel;    // posicao em relacao a camera
 out vec2 vP0;     // ponto da malha antes da onda (relativo a ancora)
@@ -40,6 +48,7 @@ out vec2 vP;      // ponto depois da onda
 out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
+out float vCell;  // tamanho da celula da malha aqui (blocos)
 
 vec2 maskAt(vec2 p) {
     vec2 t = p - 0.5;
@@ -53,17 +62,21 @@ vec2 maskAt(vec2 p) {
 }
 
 void main() {
-    vec4 WA[12] = vec4[](WaveA0, WaveA1, WaveA2, WaveA3, WaveA4, WaveA5, WaveA6, WaveA7, WaveA8, WaveA9, WaveA10, WaveA11);
-    vec4 WB[12] = vec4[](WaveB0, WaveB1, WaveB2, WaveB3, WaveB4, WaveB5, WaveB6, WaveB7, WaveB8, WaveB9, WaveB10, WaveB11);
+    vec4 WA[16] = vec4[](WaveA0, WaveA1, WaveA2, WaveA3, WaveA4, WaveA5, WaveA6, WaveA7, WaveA8, WaveA9, WaveA10, WaveA11, WaveA12, WaveA13, WaveA14, WaveA15);
+    vec4 WB[16] = vec4[](WaveB0, WaveB1, WaveB2, WaveB3, WaveB4, WaveB5, WaveB6, WaveB7, WaveB8, WaveB9, WaveB10, WaveB11, WaveB12, WaveB13, WaveB14, WaveB15);
     vec2 rel = Position.xz + SnapRel;
     vec2 p = CamMod + rel;
     vec2 m = maskAt(p);
     float amp = m.x;
+    // tamanho da celula da malha (cresce com a distancia): ondas mais curtas que ~4 celulas somem (sem serrilhado)
+    float cell = 0.25 + 0.0327 * length(Position.xz);
     vec3 d = vec3(0.0);
-    for (int i = 0; i < 12; i++) {
+    for (int i = 0; i < 16; i++) {
+        float L = 6.2831853 / WA[i].z;
+        float fade = clamp(L / (cell * 4.0) - 1.0, 0.0, 1.0);
         float ph = WA[i].z * dot(WA[i].xy, p) + WB[i].x;
-        d.xz += WA[i].xy * (WB[i].y * cos(ph));
-        d.y += WA[i].w * sin(ph);
+        d.xz += WA[i].xy * (WB[i].y * cos(ph) * fade);
+        d.y += WA[i].w * sin(ph) * fade;
     }
     d *= amp;
     vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
@@ -73,5 +86,6 @@ void main() {
     vAmp = amp;
     vDepth = m.y;
     vH = d.y;
+    vCell = cell;
     gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
 }
