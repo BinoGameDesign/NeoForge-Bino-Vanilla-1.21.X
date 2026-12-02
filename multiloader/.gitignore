@@ -1,0 +1,9 @@
+.gradle/
+build/
+run/
+out/
+.idea/
+*.iml
+# pastas que o Stonecutter cria para cada versao-loader (so o que foi gerado; as dependencias ficam)
+versions/*/
+!versions/dependencies/
