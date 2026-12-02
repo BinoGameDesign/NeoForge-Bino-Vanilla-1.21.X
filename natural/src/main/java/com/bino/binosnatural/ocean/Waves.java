@@ -1,0 +1,167 @@
+package com.bino.binosnatural.ocean;
+
+import com.bino.binosnatural.NaturalConfig;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+
+// A "formula do mar" (02/12). Servidor e cliente calculam exatamente as mesmas ondas a partir do que os dois ja sabem
+// (relogio do mundo, chuva, trovao e o dia), entao o barco boia na mesma onda que o jogador ve - sem pacotes.
+//
+// Como o Sea of Thieves, o mar e' a soma de varias ondas; aqui sao ondas de Gerstner (a crista fica pontuda e o vale
+// largo, como onda de verdade), baratas o bastante para a placa de video desenhar e para o processador saber a altura
+// em qualquer ponto. O detalhe fino (a agua "picada") e' uma textura de FFT feita antes (client/ocean_detail).
+//  - Tamanho com o clima: sol +-0,5 bloco; chuva +-1,5; tempestade ate ~4 (soma das ondas).
+//  - Calmo: mais energia nas ondas curtas. Tempestade: nas longas (vagalhoes) e as cristas ficam mais pontudas.
+//  - Vento: cada dia do jogo tem uma direcao; na virada do dia as ondas de ontem somem devagar e as de hoje crescem.
+//  - As velocidades sao arredondadas para o mar repetir exatamente a cada LOOP segundos (sem salto no relogio).
+public final class Waves {
+    private Waves() {}
+
+    public static final int PER_SET = 6, COUNT = PER_SET * 2;
+    public static final double LOOP = 1200.0;
+    private static final double G = 9.81;
+    private static final double[] LEN = {64, 41, 27, 17, 11, 7};
+    private static final double[] SPREAD = {0.0, 0.35, -0.3, 0.7, -0.75, 1.2};
+    private static final double[] CALM = {0.10, 0.15, 0.22, 0.22, 0.18, 0.13};
+    private static final double[] STORM = {0.36, 0.24, 0.16, 0.11, 0.08, 0.05};
+
+    /** as ondas num instante */
+    public static final class State {
+        public final double[] dx = new double[COUNT], dz = new double[COUNT], k = new double[COUNT], amp = new double[COUNT],
+                qa = new double[COUNT], omega = new double[COUNT], seed = new double[COUNT];
+        /** segundos dentro do LOOP */
+        public double t;
+        /** 0 sol .. 1 tempestade */
+        public float storm;
+        /** soma das alturas (o "tamanho" do mar agora) */
+        public double height;
+        /** direcao do vento de hoje */
+        public double windX = 1, windZ = 0;
+        public boolean active;
+
+        /** fase da onda i num ponto (mundo) */
+        public double phase(int i, double x, double z) { return k[i] * (dx[i] * x + dz[i] * z) - omega[i] * t + seed[i]; }
+    }
+
+    private static final ThreadLocal<State> CACHE = ThreadLocal.withInitial(State::new);
+    private static final ThreadLocal<long[]> KEY = ThreadLocal.withInitial(() -> new long[]{Long.MIN_VALUE, 0, 0});
+
+    /** as ondas agora (pt = fracao do tick, so no cliente; no servidor 0) */
+    public static State state(Level level, float pt) {
+        long gt = level.getGameTime();
+        long[] key = KEY.get();
+        long ptBits = Float.floatToIntBits(pt);
+        int lvlId = System.identityHashCode(level);
+        State s = CACHE.get();
+        if (key[0] == gt && key[1] == ptBits && key[2] == lvlId) return s;
+        key[0] = gt; key[1] = ptBits; key[2] = lvlId;
+        compute(s, level, gt, pt);
+        return s;
+    }
+
+    private static void compute(State s, Level level, long gt, float pt) {
+        s.active = NaturalConfig.waves() && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
+        double rain = level.getRainLevel(pt), thunder = level.getThunderLevel(pt);
+        double h = (0.5 + 1.0 * rain + 2.5 * thunder) * NaturalConfig.waveScale();
+        s.height = s.active ? h : 0;
+        s.storm = (float) Mth.clamp((h - 0.5) / 3.5, 0, 1);
+        s.t = (Math.floorMod(gt, (long) (LOOP * 20)) + pt) / 20.0;
+        long dayTime = level.getDayTime();
+        long day = Math.floorDiv(dayTime, 24000L);
+        double tod = Math.floorMod(dayTime, 24000L);
+        double w = smooth(Mth.clamp(tod / 2400.0, 0, 1));   // 2 horas do jogo (~2 min) trocando o vento
+        fill(s, 0, day, w);
+        fill(s, PER_SET, day - 1, 1 - w);
+        double wind = hash(day * 7919L + 13) * Math.PI * 2;
+        s.windX = Math.cos(wind); s.windZ = Math.sin(wind);
+    }
+
+    private static void fill(State s, int o, long day, double weight) {
+        double wind = hash(day * 7919L + 13) * Math.PI * 2;
+        double sharp = 0.35 + 0.45 * s.storm;
+        for (int i = 0; i < PER_SET; i++) {
+            int j = o + i;
+            double a = wind + SPREAD[i] + (hash(day * 131L + i) - 0.5) * 0.3;
+            s.dx[j] = Math.cos(a);
+            s.dz[j] = Math.sin(a);
+            s.k[j] = Math.PI * 2 / LEN[i];
+            double om = Math.sqrt(G * s.k[j]);
+            double n = Math.max(1, Math.round(om * LOOP / (Math.PI * 2)));
+            s.omega[j] = n * Math.PI * 2 / LOOP;
+            s.amp[j] = s.height * Mth.lerp(s.storm, CALM[i], STORM[i]) * weight;
+            s.qa[j] = Math.min(sharp / (s.k[j] * PER_SET), s.amp[j]);
+            s.seed[j] = hash(day * 977L + i * 31L + 5) * Math.PI * 2;
+        }
+    }
+
+    // ---------------------------------------------------------------- consultas (processador)
+
+    /** quanto da onda existe nesta posicao (0..1, mistura das 4 colunas em volta, como na placa de video); -1 fora do mar */
+    public static double columnAmp(Level level, double x, double z) {
+        int sea = level.getSeaLevel();
+        double fx = x - 0.5, fz = z - 0.5;
+        int x0 = Mth.floor(fx), z0 = Mth.floor(fz);
+        double tx = fx - x0, tz = fz - z0;
+        double a00 = amp(level, x0, z0, sea), a10 = amp(level, x0 + 1, z0, sea), a01 = amp(level, x0, z0 + 1, sea), a11 = amp(level, x0 + 1, z0 + 1, sea);
+        if (OceanColumn.depth(level, Mth.floor(x), Mth.floor(z), sea) < 0) return -1;
+        return Mth.lerp(tz, Mth.lerp(tx, a00, a10), Mth.lerp(tx, a01, a11));
+    }
+
+    private static double amp(Level level, int x, int z, int sea) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return 0;
+        return OceanColumn.ampOf(OceanColumn.depth(level, x, z, sea));
+    }
+
+    /** Y da superficie do mar nesta posicao; NaN fora do mar aberto */
+    public static double surface(Level level, double x, double z, float pt) {
+        State s = state(level, pt);
+        double base = level.getSeaLevel() - 1 + OceanColumn.SURFACE;
+        double ca = columnAmp(level, x, z);
+        if (ca < 0) return Double.NaN;
+        if (!s.active || ca <= 0) return base;
+        return base + ca * height(s, x, z, ca);
+    }
+
+    /** altura da onda (sem o nivel do mar) no ponto do MUNDO x,z: desfaz o empurrao de lado das ondas de Gerstner */
+    public static double height(State s, double x, double z, double ca) {
+        double px = x, pz = z;
+        for (int it = 0; it < 3; it++) {
+            double ox = 0, oz = 0;
+            for (int i = 0; i < COUNT; i++) {
+                if (s.amp[i] <= 1e-5) continue;
+                double c = Math.cos(s.phase(i, px, pz));
+                ox += s.dx[i] * s.qa[i] * c;
+                oz += s.dz[i] * s.qa[i] * c;
+            }
+            px = x - ox * ca;
+            pz = z - oz * ca;
+        }
+        double y = 0;
+        for (int i = 0; i < COUNT; i++) if (s.amp[i] > 1e-5) y += s.amp[i] * Math.sin(s.phase(i, px, pz));
+        return y;
+    }
+
+    /** velocidade da agua na superficie (blocos/s, so de lado): o que empurra quem boia */
+    public static double[] flow(State s, double x, double z, double ca) {
+        double vx = 0, vz = 0;
+        for (int i = 0; i < COUNT; i++) {
+            if (s.amp[i] <= 1e-5) continue;
+            double sn = Math.sin(s.phase(i, x, z));
+            vx += s.dx[i] * s.qa[i] * s.omega[i] * sn;
+            vz += s.dz[i] * s.qa[i] * s.omega[i] * sn;
+        }
+        return new double[]{vx * ca, vz * ca};
+    }
+
+    // ---------------------------------------------------------------- utilidades
+    public static double smooth(double k) { return k * k * (3 - 2 * k); }
+
+    /** numero "aleatorio" fixo de 0 a 1 para um valor (igual no servidor e no cliente) */
+    public static double hash(long v) {
+        long z = v + 0x9E3779B97F4A7C15L;
+        z = (z ^ (z >>> 30)) * 0xBF58476D1CE4E5B9L;
+        z = (z ^ (z >>> 27)) * 0x94D049BB133111EBL;
+        z = z ^ (z >>> 31);
+        return (z >>> 11) * 0x1.0p-53;
+    }
+}

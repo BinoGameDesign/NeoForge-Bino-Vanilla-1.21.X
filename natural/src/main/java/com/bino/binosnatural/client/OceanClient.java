@@ -1,0 +1,96 @@
+package com.bino.binosnatural.client;
+
+import com.bino.binosnatural.BinosNatural;
+import com.bino.binosnatural.NaturalConfig;
+import com.bino.binosnatural.ocean.OceanState;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.resources.ResourceLocation;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterShadersEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.event.level.ChunkEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+
+import java.io.IOException;
+import java.lang.reflect.Method;
+
+// Liga tudo do mar no cliente (02/12): decide se o mar novo e' desenhado (sem shaderpack, opcao ligada, mundo com ceu),
+// avisa as threads dos chunks (esconder a face de cima da agua do jogo), refaz os chunks quando isso muda, mantem a
+// mascara e desenha depois da agua do jogo.
+@EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
+public final class OceanClient {
+    private OceanClient() {}
+
+    /** o mar novo esta sendo desenhado neste quadro */
+    public static boolean drawing;
+    public static float pt;
+    private static boolean lastHide;
+
+    @SubscribeEvent
+    public static void registerShaders(RegisterShadersEvent e) throws IOException {
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_ocean"), DefaultVertexFormat.POSITION), s -> OceanRenderer.shader = s);
+    }
+
+    @SubscribeEvent
+    public static void onStage(RenderLevelStageEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        if (level == null) return;
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
+            pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+            boolean hide = NaturalConfig.oceanRender() && NaturalConfig.waves() && !irisShaders()
+                    && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
+            OceanState.seaLevel = level.getSeaLevel();
+            OceanState.hideVanillaTop = hide;
+            if (hide != lastHide) {
+                lastHide = hide;
+                mc.levelRenderer.allChanged();   // refaz os chunks: a face da agua some/volta
+            }
+            drawing = hide;
+            if (hide) OceanMask.frame(level, mc.gameRenderer.getMainCamera().getBlockPosition().getX() >> 4,
+                    mc.gameRenderer.getMainCamera().getBlockPosition().getZ() >> 4);
+        } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && drawing) {
+            try { OceanRenderer.render(e, level, pt); }
+            catch (Throwable t) { BinosNatural.LOGGER.error("Mar do Natural+ falhou ao desenhar; desligando ate reiniciar", t); OceanRenderer.shader = null; }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onChunkLoad(ChunkEvent.Load e) {
+        if (e.getLevel().isClientSide()) OceanMask.chunkLoaded(e.getChunk().getPos().x, e.getChunk().getPos().z);
+    }
+
+    @SubscribeEvent
+    public static void onChunkUnload(ChunkEvent.Unload e) {
+        if (e.getLevel().isClientSide()) OceanMask.chunkUnloaded(e.getChunk().getPos().x, e.getChunk().getPos().z);
+    }
+
+    @SubscribeEvent
+    public static void onLevelUnload(LevelEvent.Unload e) {
+        if (e.getLevel().isClientSide()) OceanMask.clear();
+    }
+
+    // ---- shaderpack ligado? (Iris, sem depender dele)
+    private static boolean irisChecked;
+    private static Object irisApi;
+    private static Method irisInUse;
+
+    public static boolean irisShaders() {
+        if (!irisChecked) {
+            irisChecked = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = c.getMethod("getInstance").invoke(null);
+                irisInUse = c.getMethod("isShaderPackInUse");
+            } catch (Throwable ignored) { irisInUse = null; }
+        }
+        if (irisInUse == null) return false;
+        try { return (Boolean) irisInUse.invoke(irisApi); } catch (Throwable t) { return false; }
+    }
+}

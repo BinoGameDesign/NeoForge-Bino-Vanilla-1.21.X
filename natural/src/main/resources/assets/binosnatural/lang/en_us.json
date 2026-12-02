@@ -1,0 +1,9 @@
+{
+  "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
+  "binosnatural.configuration.mar": "Sea",
+  "binosnatural.config.waves": "Ocean waves",
+  "binosnatural.config.wave_scale": "Wave size",
+  "binosnatural.config.physics": "Float on the waves",
+  "binosnatural.config.storm_eject": "Storms can throw you off the boat",
+  "binosnatural.config.ocean_render": "Draw the new sea (without shaders)"
+}

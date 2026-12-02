@@ -1,0 +1,77 @@
+#version 150
+// Natural+ (02/12): mar com ondas de Gerstner (as mesmas da Waves.java). Coordenadas relativas a uma ancora fixa do
+// mundo (multipla de 4096) para nao perder precisao longe do 0,0.
+in vec3 Position;
+
+uniform mat4 ModelViewMat;
+uniform mat4 ProjMat;
+uniform vec2 CamMod;      // camera em relacao a ancora
+uniform vec2 SnapRel;     // centro da malha (camera em passos de 1/4) - camera
+uniform float SurfaceRel; // nivel da agua - altura da camera
+uniform sampler2D MaskTex;
+uniform vec4 WaveA0;
+uniform vec4 WaveB0;
+uniform vec4 WaveA1;
+uniform vec4 WaveB1;
+uniform vec4 WaveA2;
+uniform vec4 WaveB2;
+uniform vec4 WaveA3;
+uniform vec4 WaveB3;
+uniform vec4 WaveA4;
+uniform vec4 WaveB4;
+uniform vec4 WaveA5;
+uniform vec4 WaveB5;
+uniform vec4 WaveA6;
+uniform vec4 WaveB6;
+uniform vec4 WaveA7;
+uniform vec4 WaveB7;
+uniform vec4 WaveA8;
+uniform vec4 WaveB8;
+uniform vec4 WaveA9;
+uniform vec4 WaveB9;
+uniform vec4 WaveA10;
+uniform vec4 WaveB10;
+uniform vec4 WaveA11;
+uniform vec4 WaveB11;
+
+out vec3 vRel;    // posicao em relacao a camera
+out vec2 vP0;     // ponto da malha antes da onda (relativo a ancora)
+out vec2 vP;      // ponto depois da onda
+out float vAmp;   // quanto da onda existe aqui (profundidade)
+out float vDepth; // profundidade (0..1 = 0..21 blocos)
+out float vH;     // altura da onda
+
+vec2 maskAt(vec2 p) {
+    vec2 t = p - 0.5;
+    ivec2 i = ivec2(floor(t));
+    vec2 f = t - vec2(i);
+    vec2 a = texelFetch(MaskTex, i & 1023, 0).rg;
+    vec2 b = texelFetch(MaskTex, (i + ivec2(1, 0)) & 1023, 0).rg;
+    vec2 c = texelFetch(MaskTex, (i + ivec2(0, 1)) & 1023, 0).rg;
+    vec2 d = texelFetch(MaskTex, (i + ivec2(1, 1)) & 1023, 0).rg;
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+void main() {
+    vec4 WA[12] = vec4[](WaveA0, WaveA1, WaveA2, WaveA3, WaveA4, WaveA5, WaveA6, WaveA7, WaveA8, WaveA9, WaveA10, WaveA11);
+    vec4 WB[12] = vec4[](WaveB0, WaveB1, WaveB2, WaveB3, WaveB4, WaveB5, WaveB6, WaveB7, WaveB8, WaveB9, WaveB10, WaveB11);
+    vec2 rel = Position.xz + SnapRel;
+    vec2 p = CamMod + rel;
+    vec2 m = maskAt(p);
+    float amp = m.x;
+    vec3 d = vec3(0.0);
+    for (int i = 0; i < 12; i++) {
+        float ph = WA[i].z * dot(WA[i].xy, p) + WB[i].x;
+        d.xz += WA[i].xy * (WB[i].y * cos(ph));
+        d.y += WA[i].w * sin(ph);
+    }
+    d *= amp;
+    vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
+    vRel = pos;
+    vP0 = p;
+    vP = p + d.xz;
+    vAmp = amp;
+    vDepth = m.y;
+    vH = d.y;
+    gl_Position = ProjMat * ModelViewMat * vec4(pos, 1.0);
+}
