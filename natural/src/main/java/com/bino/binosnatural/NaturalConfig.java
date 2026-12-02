@@ -8,7 +8,7 @@ public final class NaturalConfig {
 
     public static final ModConfigSpec COMMON_SPEC, CLIENT_SPEC;
     private static final ModConfigSpec.BooleanValue WAVES, PHYSICS, STORM_EJECT;
-    private static final ModConfigSpec.BooleanValue OCEAN_RENDER;
+    private static final ModConfigSpec.BooleanValue OCEAN_RENDER, OCEAN_SHADERS;
     private static final ModConfigSpec.DoubleValue WAVE_SCALE;
 
     static {
@@ -23,8 +23,10 @@ public final class NaturalConfig {
 
         ModConfigSpec.Builder c = new ModConfigSpec.Builder();
         c.push("mar");
-        OCEAN_RENDER = c.comment("Desenhar o mar novo (sem shaderpack). Com o Bino Shaders o proprio shaderpack desenha as ondas.")
+        OCEAN_RENDER = c.comment("Desenhar o mar novo")
                 .translation("binosnatural.config.ocean_render").define("desenharMar", true);
+        OCEAN_SHADERS = c.comment("Desenhar o mar novo tambem com shaderpack (Iris). Desligue se o mar ficar estranho com o seu shaderpack.")
+                .translation("binosnatural.config.ocean_shaders").define("marComShader", true);
         c.pop();
         CLIENT_SPEC = c.build();
     }
@@ -37,6 +39,7 @@ public final class NaturalConfig {
     public static boolean physics() { return get(COMMON_SPEC, PHYSICS, true); }
     public static boolean stormEject() { return get(COMMON_SPEC, STORM_EJECT, true); }
     public static boolean oceanRender() { return get(CLIENT_SPEC, OCEAN_RENDER, true); }
+    public static boolean oceanWithShaders() { return get(CLIENT_SPEC, OCEAN_SHADERS, true); }
     public static double waveScale() {
         try { return COMMON_SPEC.isLoaded() ? WAVE_SCALE.get() : 1.0; } catch (Throwable t) { return 1.0; }
     }

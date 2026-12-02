@@ -5,5 +5,6 @@
   "binosnatural.config.wave_scale": "Wave size",
   "binosnatural.config.physics": "Float on the waves",
   "binosnatural.config.storm_eject": "Storms can throw you off the boat",
-  "binosnatural.config.ocean_render": "Draw the new sea (without shaders)"
+  "binosnatural.config.ocean_render": "Draw the new sea",
+  "binosnatural.config.ocean_shaders": "Also with shader packs (Iris)"
 }

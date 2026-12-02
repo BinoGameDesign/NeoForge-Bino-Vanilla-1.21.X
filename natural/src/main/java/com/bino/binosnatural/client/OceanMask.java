@@ -18,13 +18,16 @@ import net.minecraft.world.level.ChunkPos;
 // Cada chunk e' lido uma vez quando carrega (poucos por quadro) e de novo aos poucos (um chunk por quadro, em volta do
 // jogador), para pegar blocos colocados/quebrados. Registrada como binosnatural:dynamic/ocean_mask - o shaderpack
 // tambem pode ler (texture.gbuffers... = binosnatural:dynamic/ocean_mask).
+// (02/12) Segunda textura do mesmo jeito: a cor da agua do bioma em cada coluna (binosnatural:dynamic/ocean_color), para
+// o mar novo ter a cor do bioma e encontrar a agua do jogo sem a costura de cor.
 public final class OceanMask {
     private OceanMask() {}
 
     public static final int SIZE = 1024;
     public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "dynamic/ocean_mask");
-    private static DynamicTexture tex;
-    private static NativeImage img;
+    public static final ResourceLocation COLOR_ID = ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "dynamic/ocean_color");
+    private static DynamicTexture tex, colTex;
+    private static NativeImage img, colImg;
     private static final LongArrayFIFOQueue queue = new LongArrayFIFOQueue();
     private static final LongOpenHashSet queued = new LongOpenHashSet();
     private static int refreshIdx;
@@ -34,6 +37,11 @@ public final class OceanMask {
         return tex.getId();
     }
 
+    public static int colorTextureId() {
+        ensure();
+        return colTex.getId();
+    }
+
     private static void ensure() {
         if (tex != null) return;
         img = new NativeImage(NativeImage.Format.RGBA, SIZE, SIZE, true);
@@ -41,6 +49,11 @@ public final class OceanMask {
         tex = new DynamicTexture(img);
         Minecraft.getInstance().getTextureManager().register(ID, tex);
         tex.upload();
+        colImg = new NativeImage(NativeImage.Format.RGBA, SIZE, SIZE, true);
+        colImg.fillRect(0, 0, SIZE, SIZE, 0xFFE4763F);   // ABGR: azul da agua do jogo
+        colTex = new DynamicTexture(colImg);
+        Minecraft.getInstance().getTextureManager().register(COLOR_ID, colTex);
+        colTex.upload();
     }
 
     public static void chunkLoaded(int cx, int cz) {
@@ -85,10 +98,16 @@ public final class OceanMask {
 
     private static void scan(ClientLevel level, int cx, int cz, int sea) {
         int tx = Math.floorMod(cx * 16, SIZE), tz = Math.floorMod(cz * 16, SIZE);
-        boolean changed = false;
+        boolean changed = false, colChanged = false;
+        net.minecraft.core.BlockPos.MutableBlockPos bp = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int z = 0; z < 16; z++)
             for (int x = 0; x < 16; x++) {
                 int d = OceanColumn.depth(level, cx * 16 + x, cz * 16 + z, sea);
+                if (d >= 0) {
+                    int wc = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, bp.set(cx * 16 + x, sea - 1, cz * 16 + z));
+                    int c = 0xFF000000 | (wc & 255) << 16 | (wc >> 8 & 255) << 8 | (wc >> 16 & 255);   // RGB -> ABGR
+                    if (colImg.getPixelRGBA(tx + x, tz + z) != c) { colImg.setPixelRGBA(tx + x, tz + z, c); colChanged = true; }
+                }
                 int px;
                 if (d < 0) px = 0;
                 else {
@@ -99,6 +118,10 @@ public final class OceanMask {
                 if (img.getPixelRGBA(tx + x, tz + z) != px) { img.setPixelRGBA(tx + x, tz + z, px); changed = true; }
             }
         if (changed) upload(tx, tz);
+        if (colChanged) {
+            colTex.bind();
+            colImg.upload(0, tx, tz, tx, tz, 16, 16, false, false, false, false);
+        }
     }
 
     private static void upload(int tx, int tz) {

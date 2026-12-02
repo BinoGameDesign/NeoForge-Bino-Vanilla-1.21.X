@@ -1,6 +1,6 @@
 #version 150
 // Natural+ (02/12): mar com ondas de Gerstner (as mesmas da Waves.java). Coordenadas relativas a uma ancora fixa do
-// mundo (multipla de 4096) para nao perder precisao longe do 0,0.
+// mundo (multipla de 4096) para nao perder precisao longe do 0,0.  (gerado por tools/natural/gen_ocean_shader.py)
 in vec3 Position;
 
 uniform mat4 ModelViewMat;

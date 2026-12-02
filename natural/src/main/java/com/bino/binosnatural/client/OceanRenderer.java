@@ -18,8 +18,12 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import org.joml.Matrix4f;
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL20;
+import org.lwjgl.system.MemoryStack;
 
-// Desenha o mar novo (02/12) - so sem shaderpack (com o Bino Shaders o proprio shaderpack ondula a agua).
+// Desenha o mar novo (02/12). Sem shaderpack e (02/12, pedido do Bino, que usa o Complementary) tambem com shaderpack:
+// nesse caso a cor sai linear (o shaderpack converte no fim) e so na saida de cor do quadro dele.
 //  - Malha "polar" presa na camera: aneis cada vez mais largos (celulas de 1/4 de bloco perto, ~10 blocos a 300),
 //    sempre quadradinhas. Anda com a camera em passos de 1/4 de bloco (o desenho nao "escorrega" perto).
 //  - A placa de video soma as mesmas ondas da Waves (as fases vem calculadas daqui em double, sem perder precisao
@@ -57,7 +61,7 @@ public final class OceanRenderer {
         VertexBuffer.unbind();
     }
 
-    static void render(RenderLevelStageEvent e, ClientLevel level, float pt) {
+    static void render(RenderLevelStageEvent e, ClientLevel level, float pt, boolean iris) {
         if (shader == null) return;
         if (mesh == null) buildMesh();
         Minecraft mc = Minecraft.getInstance();
@@ -83,14 +87,15 @@ public final class OceanRenderer {
         shader.safeGetUniform("SunDir").set((float) -Math.sin(sunA), (float) Math.cos(sunA), 0f);
         Vec3 sky = level.getSkyColor(cp, pt);
         shader.safeGetUniform("SkyCol").set((float) sky.x, (float) sky.y, (float) sky.z);
-        int wc = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, cam.getBlockPosition());
-        shader.safeGetUniform("WaterCol").set((wc >> 16 & 255) / 255f, (wc >> 8 & 255) / 255f, (wc & 255) / 255f);
         shader.safeGetUniform("DayLight").set(level.getSkyDarken(pt));
         shader.safeGetUniform("Storm").set(s.storm);
         shader.safeGetUniform("Rain").set(level.getRainLevel(pt));
         shader.safeGetUniform("Time").set((float) s.t);
         shader.safeGetUniform("Wind").set((float) s.windX, (float) s.windZ);
+        shader.safeGetUniform("WaveH").set((float) Math.max(0.3, s.height));
+        shader.safeGetUniform("LinearOut").set(iris ? 1f : 0f);
         shader.setSampler("MaskTex", OceanMask.textureId());
+        shader.setSampler("ColorTex", OceanMask.colorTextureId());
         AbstractTexture detail = mc.getTextureManager().getTexture(DETAIL);
         shader.setSampler("DetailTex", detail.getId());
 
@@ -99,9 +104,26 @@ public final class OceanRenderer {
         RenderSystem.enableDepthTest();
         RenderSystem.depthMask(true);
         RenderSystem.disableCull();
+        // com shaderpack (Iris): o quadro atual tem varias saidas (cor, normal, material...); o mar so escreve na
+        // primeira (a cor). Guarda quais estavam ligadas e devolve depois.
+        int[] saved = null;
+        if (iris) {
+            saved = new int[8];
+            for (int i = 0; i < 8; i++) saved[i] = GL11.glGetInteger(GL20.GL_DRAW_BUFFER0 + i);
+            if (saved[0] != GL11.GL_NONE) GL20.glDrawBuffers(saved[0]);
+        }
         mesh.bind();
         mesh.drawWithShader(new Matrix4f(e.getModelViewMatrix()), new Matrix4f(e.getProjectionMatrix()), shader);
         VertexBuffer.unbind();
+        if (saved != null && saved[0] != GL11.GL_NONE) {
+            int count = 8;
+            while (count > 1 && saved[count - 1] == GL11.GL_NONE) count--;
+            try (MemoryStack st = MemoryStack.stackPush()) {
+                java.nio.IntBuffer ib = st.mallocInt(count);
+                for (int i = 0; i < count; i++) ib.put(i, saved[i]);
+                GL20.glDrawBuffers(ib);
+            }
+        }
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
     }

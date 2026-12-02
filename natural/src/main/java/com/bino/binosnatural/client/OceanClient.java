@@ -26,10 +26,14 @@ import java.lang.reflect.Method;
 public final class OceanClient {
     private OceanClient() {}
 
+    static {
+        com.bino.binosnatural.ocean.OceanPhysics.wantsUp = p -> p instanceof net.minecraft.client.player.LocalPlayer lp && lp.input.jumping;
+    }
+
     /** o mar novo esta sendo desenhado neste quadro */
     public static boolean drawing;
     public static float pt;
-    private static boolean lastHide;
+    private static boolean lastHide, lastIris, iris;
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
@@ -44,19 +48,21 @@ public final class OceanClient {
         if (level == null) return;
         if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) {
             pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-            boolean hide = NaturalConfig.oceanRender() && NaturalConfig.waves() && !irisShaders()
+            iris = irisShaders();
+            boolean hide = NaturalConfig.oceanRender() && NaturalConfig.waves() && (!iris || NaturalConfig.oceanWithShaders())
                     && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
             OceanState.seaLevel = level.getSeaLevel();
             OceanState.hideVanillaTop = hide;
-            if (hide != lastHide) {
+            if (hide != lastHide || (hide && iris != lastIris)) {
                 lastHide = hide;
+                lastIris = iris;
                 mc.levelRenderer.allChanged();   // refaz os chunks: a face da agua some/volta
             }
             drawing = hide;
             if (hide) OceanMask.frame(level, mc.gameRenderer.getMainCamera().getBlockPosition().getX() >> 4,
                     mc.gameRenderer.getMainCamera().getBlockPosition().getZ() >> 4);
         } else if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS && drawing) {
-            try { OceanRenderer.render(e, level, pt); }
+            try { OceanRenderer.render(e, level, pt, iris); }
             catch (Throwable t) { BinosNatural.LOGGER.error("Mar do Natural+ falhou ao desenhar; desligando ate reiniciar", t); OceanRenderer.shader = null; }
         }
     }

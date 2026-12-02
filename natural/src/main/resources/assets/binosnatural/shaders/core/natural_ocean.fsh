@@ -1,7 +1,8 @@
 #version 150
-// Natural+ (02/12): cor do mar estilo Sea of Thieves (codigo proprio).
+// Natural+ (02/12): cor do mar estilo Sea of Thieves (codigo proprio). (gerado por tools/natural/gen_ocean_shader.py)
 uniform sampler2D MaskTex;
-uniform sampler2D DetailTex;
+uniform sampler2D ColorTex;   // cor da agua do bioma por coluna
+uniform sampler2D DetailTex;  // detalhe por FFT: rg inclinacao, a espuma
 uniform vec4 WaveA0;
 uniform vec4 WaveB0;
 uniform vec4 WaveA1;
@@ -28,12 +29,13 @@ uniform vec4 WaveA11;
 uniform vec4 WaveB11;
 uniform vec3 SunDir;
 uniform vec3 SkyCol;
-uniform vec3 WaterCol;
 uniform float DayLight;
 uniform float Storm;
 uniform float Rain;
 uniform float Time;
 uniform float MaxDist;
+uniform float WaveH;      // tamanho do mar agora (blocos)
+uniform float LinearOut;  // 1 = com shaderpack (Iris): a cor sai linear, o shaderpack converte no fim
 uniform vec2 Wind;
 uniform vec4 FogColor;
 uniform float FogStart;
@@ -49,30 +51,45 @@ in float vH;
 
 out vec4 fragColor;
 
+vec3 waterAt(vec2 p) {
+    vec2 t = p - 0.5;
+    ivec2 i = ivec2(floor(t));
+    vec2 f = t - vec2(i);
+    vec3 a = texelFetch(ColorTex, i & 1023, 0).rgb;
+    vec3 b = texelFetch(ColorTex, (i + ivec2(1, 0)) & 1023, 0).rgb;
+    vec3 c = texelFetch(ColorTex, (i + ivec2(0, 1)) & 1023, 0).rgb;
+    vec3 d = texelFetch(ColorTex, (i + ivec2(1, 1)) & 1023, 0).rgb;
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
 void main() {
     if (length(vRel.xz) > MaxDist) discard;
     if (texelFetch(MaskTex, ivec2(floor(vP)) & 1023, 0).a < 0.5) discard;   // fora do mar aberto: agua do jogo
 
     vec4 WA[12] = vec4[](WaveA0, WaveA1, WaveA2, WaveA3, WaveA4, WaveA5, WaveA6, WaveA7, WaveA8, WaveA9, WaveA10, WaveA11);
     vec4 WB[12] = vec4[](WaveB0, WaveB1, WaveB2, WaveB3, WaveB4, WaveB5, WaveB6, WaveB7, WaveB8, WaveB9, WaveB10, WaveB11);
-    // normal e "aperto" (crista) das ondas de Gerstner
+    // normal e "aperto" da crista (jac), agora e um pouco antes (o rastro de espuma que fica atras da crista)
     vec3 n = vec3(0.0, 1.0, 0.0);
-    float jac = 0.0;
+    float jac = 0.0, jacPast = 0.0, jacMax = 1e-4;
     for (int i = 0; i < 12; i++) {
         float ph = WA[i].z * dot(WA[i].xy, vP0) + WB[i].x;
         float c = cos(ph), s = sin(ph);
         float ka = WA[i].z * WA[i].w * vAmp;
         n.xz -= WA[i].xy * (ka * c);
-        float kq = WA[i].z * WB[i].y * vAmp * s;
-        n.y -= kq;
-        jac += kq;
+        float kq = WA[i].z * WB[i].y * vAmp;
+        n.y -= kq * s;
+        jac += kq * s;
+        jacPast += kq * sin(ph + 0.75);
+        jacMax += kq;
     }
+    float jr = jac / jacMax, jrPast = jacPast / jacMax;   // -1..1: 1 = todas as cristas juntas aqui
+
     // detalhe fino (textura de FFT em duas escalas, andando com o vento)
     float dist = length(vRel);
     vec2 side = vec2(-Wind.y, Wind.x);
     vec4 d1 = texture(DetailTex, (vP0 + Wind * Time * 1.1) / 23.0);
     vec4 d2 = texture(DetailTex, (vP0 * 1.37 + side * Time * 0.7) / 9.0);
-    float detail = exp(-dist / 90.0) * (0.45 + 0.55 * clamp(Storm + Rain * 0.3, 0.0, 1.0));
+    float detail = exp(-dist / 90.0) * (0.5 + 0.5 * clamp(Storm + Rain * 0.3, 0.0, 1.0));
     n.xz += ((d1.xy * 2.0 - 1.0) * 0.55 + (d2.xy * 2.0 - 1.0) * 0.35) * detail;
     n = normalize(n);
 
@@ -85,22 +102,23 @@ void main() {
     vec3 sun = normalize(SunDir);
     float light = mix(0.05, 1.0, clamp((DayLight - 0.2) / 0.8, 0.0, 1.0));
 
+    vec3 wc = waterAt(vP);                     // cor da agua do bioma aqui
     float depthBlocks = vDepth * 255.0 / 12.0;
-    float shallow = 1.0 - smoothstep(3.0, 14.0, depthBlocks);
-    float edge = 1.0 - smoothstep(3.0, 7.0, depthBlocks);   // perto da agua do jogo: parecida com ela
+    float shallow = 1.0 - smoothstep(3.0, 20.0, depthBlocks);
+    float edge = 1.0 - smoothstep(3.0, 9.0, depthBlocks);   // perto da agua do jogo: parecida com ela
 
     // reflexo do ceu
     vec3 skyR = mix(FogColor.rgb, SkyCol, smoothstep(0.0, 0.35, clamp(R.y, 0.0, 1.0)));
-    // corpo da agua: fundo escuro + luz atravessando a crista (mais quando se olha contra o sol)
-    vec3 deep = mix(vec3(0.010, 0.055, 0.085), WaterCol * 0.12, 0.25);
-    vec3 sssCol = vec3(0.05, 0.40, 0.36);
-    float crest = clamp(vH / max(0.3, 0.5 + Storm * 3.5) * 0.5 + 0.5, 0.0, 1.0);
+    // corpo da agua: fundo escuro na cor do bioma + luz atravessando a crista (mais quando se olha contra o sol)
+    vec3 deep = wc * 0.11 + vec3(0.0, 0.018, 0.028);
+    vec3 sssCol = mix(vec3(0.05, 0.42, 0.38), wc * 0.8, 0.35);
+    float crest = clamp(vH / max(0.3, WaveH) * 0.5 + 0.5, 0.0, 1.0);
     vec2 vh = V.xz / max(length(V.xz), 1e-3);
     vec2 sh = SunDir.xz / max(length(SunDir.xz), 1e-3);
     float back = pow(clamp(dot(-vh, sh) * 0.5 + 0.5, 0.0, 1.0), 3.0);
-    float sss = crest * crest * (0.35 + 0.9 * back * smoothstep(-0.1, 0.3, SunDir.y));
-    vec3 body = deep + sssCol * sss * 0.75;
-    body = mix(body, vec3(0.07, 0.32, 0.34), shallow * 0.5);
+    float sss = crest * crest * (0.35 + 0.9 * back * smoothstep(-0.1, 0.3, SunDir.y)) + max(jr, 0.0) * 0.25;
+    vec3 body = deep + sssCol * sss * 0.8;
+    body = mix(body, wc * 0.5, shallow * 0.55);
     body *= light;
     vec3 col = mix(body, skyR, fres);
 
@@ -111,26 +129,31 @@ void main() {
     float moonVis = smoothstep(-0.05, 0.12, -SunDir.y) * (1.0 - Rain);
     col += vec3(0.6, 0.7, 0.9) * pow(max(dot(R, -sun), 0.0), 500.0) * 4.0 * moonVis;
 
-    // espuma: onde a crista aperta (tempestade) e no topo das cristas grandes
-    float fn = d1.a * 0.6 + d2.a * 0.4;
-    float foam = smoothstep(0.42, 0.75, jac + fn * 0.35) * smoothstep(0.15, 0.6, Storm + 0.1);
-    foam = max(foam, smoothstep(0.85, 1.0, crest) * fn * Storm);
-    col = mix(col, vec3(0.92, 0.95, 0.95) * light, foam * 0.9);
+    // espuma (02/12, mais forte - "a onda quebrando"): branca na crista que aperta, e um rastro em fiapos atras dela
+    vec2 wp = vec2(dot(vP0, Wind), dot(vP0, side));
+    float streak = texture(DetailTex, wp * vec2(1.0 / 16.0, 1.0 / 5.0) + vec2(Time * 0.015, 0.0)).a;
+    float fn = d1.a * 0.55 + d2.a * 0.45;
+    float thr = mix(0.62, 0.42, Storm);
+    float capFoam = smoothstep(thr, thr + 0.2, jr + (fn - 0.5) * 0.35);
+    float trail = smoothstep(thr - 0.15, thr + 0.15, jrPast) * smoothstep(0.35, 0.75, streak);
+    float foam = clamp(capFoam + trail * 0.75, 0.0, 1.0) * mix(0.55, 1.0, Storm) * smoothstep(0.05, 0.4, vAmp);
+    col = mix(col, vec3(0.93, 0.96, 0.97) * light, foam * 0.95);
 
-    float alpha = max(max(mix(0.62, 0.95, 1.0 - shallow), fres), foam);
-    // beira do mar aberto: perto da cor/transparencia da agua do jogo (sem costura)
-    col = mix(col, WaterCol * 0.85 * light + skyR * fres * 0.5, edge * 0.8);
-    alpha = mix(alpha, 0.72, edge);
+    float alpha = max(max(mix(0.55, 0.93, 1.0 - shallow), fres), foam);
+    // beira do mar aberto: cor/transparencia da agua do jogo (sem costura)
+    col = mix(col, wc * 0.62 * light + skyR * fres * 0.4, edge * 0.85);
+    alpha = mix(alpha, 0.68, edge);
 
     if (below) {
         // vista de baixo: a janela para o ceu (Snell) no meio; fora dela a agua reflete o fundo escuro
         float window = smoothstep(0.62, 0.72, ndv);
-        col = mix(vec3(0.02, 0.12, 0.14) * light, SkyCol * light * 1.2 + vec3(0.08), window);
+        col = mix(wc * 0.12 * light, SkyCol * light * 1.2 + vec3(0.08), window);
         alpha = 0.85;
     }
 
     float fd = FogShape == 0 ? length(vRel) : max(length(vRel.xz), abs(vRel.y));
     float fogV = fd <= FogStart ? 0.0 : (fd < FogEnd ? smoothstep(FogStart, FogEnd, fd) : 1.0);
     col = mix(col, FogColor.rgb, fogV * FogColor.a);
+    if (LinearOut > 0.5) col = pow(max(col, vec3(0.0)), vec3(2.2));
     fragColor = vec4(col, alpha);
 }

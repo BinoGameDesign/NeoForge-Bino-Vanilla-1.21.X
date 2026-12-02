@@ -23,7 +23,7 @@ public final class OceanColumn {
         BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos(x, seaLevel - 1, z);
         if (g.getBlockState(m).getBlock() != Blocks.WATER || g.getFluidState(m).getType() != Fluids.WATER) return -1;
         m.setY(seaLevel);
-        if (!g.getFluidState(m).isEmpty() || g.getBlockState(m).canOcclude()) return -1;
+        if (!g.getBlockState(m).isAir()) return -1;   // (02/12) so ar em cima: gelo, vitoria-regia etc. ficam com a agua do jogo
         int d = 1;
         for (; d < MAX_SCAN; d++) {
             m.setY(seaLevel - 1 - d);

@@ -26,6 +26,9 @@ import net.neoforged.neoforge.event.tick.EntityTickEvent;
 public final class OceanPhysics {
     private OceanPhysics() {}
 
+    /** o jogador esta segurando pular? (o cliente liga; no servidor nao importa) */
+    public static java.util.function.Predicate<Player> wantsUp = p -> false;
+
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post e) {
         Entity ent = e.getEntity();
@@ -61,9 +64,10 @@ public final class OceanPhysics {
         double vy;
         if (player) {
             Player p = (Player) ent;
-            if (p.isShiftKeyDown() || p.isSwimming() || p.isFallFlying()) return;   // querendo afundar/nadar
-            vy = v.y + off * 0.08 - v.y * 0.12;
-            if (v.y > 0.1 && off < 0.3) vy = v.y;   // subindo de proposito (pulo): deixa
+            // (02/12) segurando espaco, encostado num bloco (para subir nele), agachado ou nadando: o jogo manda.
+            // Antes a mola segurava o jogador na onda e nao dava para sair da agua pulando.
+            if (p.isShiftKeyDown() || p.isSwimming() || p.isFallFlying() || p.horizontalCollision || wantsUp.test(p)) return;
+            vy = v.y + off * 0.06 - v.y * 0.08;
         } else {
             vy = v.y * 0.35 + off * 0.3;
         }

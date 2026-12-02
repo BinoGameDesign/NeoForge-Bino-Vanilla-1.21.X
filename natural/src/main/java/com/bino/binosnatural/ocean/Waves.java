@@ -10,7 +10,7 @@ import net.minecraft.world.level.Level;
 // Como o Sea of Thieves, o mar e' a soma de varias ondas; aqui sao ondas de Gerstner (a crista fica pontuda e o vale
 // largo, como onda de verdade), baratas o bastante para a placa de video desenhar e para o processador saber a altura
 // em qualquer ponto. O detalhe fino (a agua "picada") e' uma textura de FFT feita antes (client/ocean_detail).
-//  - Tamanho com o clima: sol +-0,5 bloco; chuva +-1,5; tempestade ate ~4 (soma das ondas).
+//  - Tamanho com o clima (02/12, maior: o Bino achou "so marolinha"): sol ~1 bloco; chuva ~2,6; tempestade ~5.
 //  - Calmo: mais energia nas ondas curtas. Tempestade: nas longas (vagalhoes) e as cristas ficam mais pontudas.
 //  - Vento: cada dia do jogo tem uma direcao; na virada do dia as ondas de ontem somem devagar e as de hoje crescem.
 //  - As velocidades sao arredondadas para o mar repetir exatamente a cada LOOP segundos (sem salto no relogio).
@@ -62,9 +62,9 @@ public final class Waves {
     private static void compute(State s, Level level, long gt, float pt) {
         s.active = NaturalConfig.waves() && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
         double rain = level.getRainLevel(pt), thunder = level.getThunderLevel(pt);
-        double h = (0.5 + 1.0 * rain + 2.5 * thunder) * NaturalConfig.waveScale();
+        double h = (1.0 + 1.6 * rain + 2.4 * thunder) * NaturalConfig.waveScale();
         s.height = s.active ? h : 0;
-        s.storm = (float) Mth.clamp((h - 0.5) / 3.5, 0, 1);
+        s.storm = (float) Mth.clamp((h - 1.0) / 4.0, 0, 1);
         s.t = (Math.floorMod(gt, (long) (LOOP * 20)) + pt) / 20.0;
         long dayTime = level.getDayTime();
         long day = Math.floorDiv(dayTime, 24000L);
@@ -78,7 +78,7 @@ public final class Waves {
 
     private static void fill(State s, int o, long day, double weight) {
         double wind = hash(day * 7919L + 13) * Math.PI * 2;
-        double sharp = 0.35 + 0.45 * s.storm;
+        double sharp = 0.62 + 0.36 * s.storm;   // crista pontuda (perto de 1 = a crista quase dobra, onde nasce a espuma)
         for (int i = 0; i < PER_SET; i++) {
             int j = o + i;
             double a = wind + SPREAD[i] + (hash(day * 131L + i) - 0.5) * 0.3;
@@ -88,8 +88,10 @@ public final class Waves {
             double om = Math.sqrt(G * s.k[j]);
             double n = Math.max(1, Math.round(om * LOOP / (Math.PI * 2)));
             s.omega[j] = n * Math.PI * 2 / LOOP;
-            s.amp[j] = s.height * Mth.lerp(s.storm, CALM[i], STORM[i]) * weight;
-            s.qa[j] = Math.min(sharp / (s.k[j] * PER_SET), s.amp[j]);
+            double full = s.height * Mth.lerp(s.storm, CALM[i], STORM[i]);
+            s.amp[j] = full * weight;
+            // a soma das pontas nunca passa de 'sharp' (nem na troca do vento, quando as duas series existem)
+            s.qa[j] = Math.min(sharp / (s.k[j] * PER_SET), full) * weight;
             s.seed[j] = hash(day * 977L + i * 31L + 5) * Math.PI * 2;
         }
     }
@@ -151,6 +153,23 @@ public final class Waves {
             vz += s.dz[i] * s.qa[i] * s.omega[i] * sn;
         }
         return new double[]{vx * ca, vz * ca};
+    }
+
+    /** quanto a crista "aperta" neste ponto (0 = agua lisa; perto de 1 = crista quase quebrando: espuma e respingo) */
+    public static double crest(State s, double x, double z, double ca) {
+        double j = 0;
+        for (int i = 0; i < COUNT; i++) {
+            if (s.amp[i] <= 1e-5) continue;
+            j += s.k[i] * s.qa[i] * Math.sin(s.phase(i, x, z));
+        }
+        return j * ca;
+    }
+
+    /** o maior aperto possivel agora (todas as cristas juntas): para comparar com crest() */
+    public static double crestMax(State s) {
+        double m = 1e-4;
+        for (int i = 0; i < COUNT; i++) m += s.k[i] * s.qa[i];
+        return m;
     }
 
     // ---------------------------------------------------------------- utilidades

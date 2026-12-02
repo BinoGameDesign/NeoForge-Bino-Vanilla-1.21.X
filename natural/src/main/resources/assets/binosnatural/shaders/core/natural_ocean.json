@@ -9,6 +9,9 @@
       "name": "MaskTex"
     },
     {
+      "name": "ColorTex"
+    },
+    {
       "name": "DetailTex"
     }
   ],
@@ -378,16 +381,6 @@
       ]
     },
     {
-      "name": "WaterCol",
-      "type": "float",
-      "count": 3,
-      "values": [
-        0.25,
-        0.46,
-        0.89
-      ]
-    },
-    {
       "name": "DayLight",
       "type": "float",
       "count": 1,
@@ -413,6 +406,22 @@
     },
     {
       "name": "Time",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
+      ]
+    },
+    {
+      "name": "WaveH",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1
+      ]
+    },
+    {
+      "name": "LinearOut",
       "type": "float",
       "count": 1,
       "values": [
