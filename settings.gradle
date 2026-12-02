@@ -17,4 +17,6 @@ include 'mining'
 include 'movement'
 include 'combat'
 include 'cinema'
-include 'natural'
+// Natural+ DESLIGADO (02/12, pedido do Bino: melhorar antes de ficar jogavel). Para religar: tirar o // abaixo e
+// os // do Natural+ no build.gradle da raiz (evaluationDependsOn, mods e runtimeOnly).
+// include 'natural'

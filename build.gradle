@@ -10,7 +10,7 @@ evaluationDependsOn(':mining')
 evaluationDependsOn(':movement')
 evaluationDependsOn(':combat')
 evaluationDependsOn(':cinema')
-evaluationDependsOn(':natural')
+// evaluationDependsOn(':natural')   // Natural+ desligado (02/12)
 
 tasks.named('wrapper', Wrapper).configure {
     // Define wrapper values here so as to not have to always do so when updating gradlew.properties.
@@ -139,10 +139,10 @@ neoForge {
         "binoscinema" {
             sourceSet(project(':cinema').sourceSets.main)
         }
-        // Natural+ (mod separado, opcional) tambem roda junto
-        "binosnatural" {
-            sourceSet(project(':natural').sourceSets.main)
-        }
+        // Natural+ (mod separado, opcional) - DESLIGADO (02/12)
+        // "binosnatural" {
+        //     sourceSet(project(':natural').sourceSets.main)
+        // }
     }
 }
 
@@ -163,7 +163,7 @@ dependencies {
     // Bino's Vanilla+ Cinema+ (opcional: so roda junto no runClient)
     runtimeOnly project(':cinema')
     // Bino's Vanilla+ Natural+ (opcional: so roda junto no runClient)
-    runtimeOnly project(':natural')
+    // runtimeOnly project(':natural')   // DESLIGADO (02/12)
     // só para testar no jogo de desenvolvimento (runClient). Não vira dependência do mod
     runtimeOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
     runtimeOnly "maven.modrinth:iris:1.8.12+1.21.1-neoforge"
