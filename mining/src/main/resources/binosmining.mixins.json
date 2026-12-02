@@ -15,7 +15,9 @@
         "client.MinecraftGlowMixin",
         "client.GameRendererHideHandsMixin",
         "client.PunchyArmHideMixin",
-        "client.PunchyHeldItemHideMixin"
+        "client.PunchyHeldItemHideMixin",
+        "client.ItemInHandRendererForgeOutlineMixin",
+        "client.ItemInHandRendererForgeOutlineEndMixin"
     ],
     "injectors": {
         "defaultRequire": 1

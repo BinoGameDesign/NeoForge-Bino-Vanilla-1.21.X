@@ -16,7 +16,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.client.renderer.block.model.BakedQuad;
 import net.minecraft.client.renderer.texture.TextureAtlas;
@@ -33,7 +32,6 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
-import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import org.joml.Matrix4f;
@@ -52,8 +50,8 @@ import java.util.Map;
 //  1) MUNDO (item na 3a pessoa, no chao, na moldura; armadura vestida; corpo de quem segura/veste): durante o quadro
 //     so ANOTAMOS os vertices ja em coordenadas de tela, sem tocar no desenho do jogo (mexer nele deixava itens, pets e
 //     o personagem invisiveis). Rgb = cor do item, alfa = faixa; o corpo entra com alfa ~0 ("parede").
-//     MAO em 1a pessoa: vai num tipo de desenho proprio (HAND), junto com o item, porque o shaderpack desenha a mao com
-//     projecao propria e so assim a silhueta fica alinhada. A mao e' desenhada depois do mundo, entao nao atrapalha nada.
+//     MAO em 1a pessoa: guardada e desenhada na mascara no fim do desenho das maos (handsEnd), com a projecao que a
+//     mao usou (o shaderpack tem a dele), entao a silhueta fica alinhada. Vale mesmo com o Punchy (contexto de 3a pessoa).
 //  2) Antes do HUD: as anotacoes vao para a mascara (textura escondida) e o shader forge_edge pinta em volta da
 //     silhueta a borda de 8 px (degrade branco -> cor) e um brilho suave.
 @EventBusSubscriber(modid = BinosMining.MOD_ID, value = Dist.CLIENT)
@@ -112,31 +110,97 @@ public final class ForgeOutline {
     }
 
     // ---------------------------------------------------------------- 1) item
-    public static void render(ItemStack stack, ItemDisplayContext ctx, boolean leftHand, PoseStack ps,
-                              MultiBufferSource buf, BakedModel model) {
+    // (02/12) O ItemRenderer.render anota o item/contexto (begin/end); a silhueta sai em renderModelLists (quads), com a
+    // pose final que realmente foi usada. Assim funciona mesmo quando outro mod (Punchy) muda a pose dentro do render.
+    private static final class Ctx { ItemStack stack; ItemDisplayContext ctx; MultiBufferSource buf; }
+    private static final Ctx[] CTX = new Ctx[8];
+    private static int depth;
+    private static int handDepth;   // > 0: dentro do desenho das maos em 1a pessoa
+    static { for (int i = 0; i < CTX.length; i++) CTX[i] = new Ctx(); }
+
+    public static void begin(ItemStack stack, ItemDisplayContext ctx, MultiBufferSource buf) {
+        if (depth < CTX.length) { Ctx c = CTX[depth]; c.stack = stack; c.ctx = ctx; c.buf = buf; }
+        depth++;
+    }
+
+    public static void end(ItemStack stack) {
+        if (depth > 0) depth--;
+        if (depth < CTX.length) { CTX[depth].stack = null; CTX[depth].buf = null; }
+    }
+
+    public static void handsBegin() { handDepth++; }
+
+    // fim do desenho das maos (chamado DEPOIS do Punchy, que desenha no fim): a silhueta da mao vai para a mascara
+    // com a projecao que a mao usou (a do jogo ou a do shaderpack). Nao usa o buffer do jogo (nao interrompe o
+    // desenho de nenhum item).
+    public static void handsEnd() {
+        if (handDepth > 0) handDepth--;
+        if (HANDQ.n == 0 || maskShader == null || mask == null) return;
+        int prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+        int prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+        mask.bindWrite(false);
+        RenderSystem.setShader(() -> maskShader);
+        RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);   // mao grava a propria profundidade (perto): o mundo nao a cobre
+        RenderSystem.depthMask(true);
+        BufferBuilder bb = new BufferBuilder(BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (int v = 0; v < HANDQ.n; v++) {
+            int i = v * FLOATS;
+            bb.addVertex(HANDQ.v[i], HANDQ.v[i + 1], HANDQ.v[i + 2]).setUv(HANDQ.v[i + 3], HANDQ.v[i + 4])
+                    .setColor(HANDQ.v[i + 5], HANDQ.v[i + 6], HANDQ.v[i + 7], HANDQ.v[i + 8]);
+        }
+        HANDQ.n = 0;
+        MeshData mesh = bb.build();
+        if (mesh != null) BufferUploader.drawWithShader(mesh);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevRead);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enableCull();
+    }
+
+    // vertices da mao (ja com a pose do item), esperando o fim das maos
+    private static final Batch HANDQ = new Batch();
+    private static final VertexConsumer HAND_REC = new VertexConsumer() {
+        private final float[] cur = new float[FLOATS];
+        @Override public VertexConsumer addVertex(float x, float y, float z) { cur[0] = x; cur[1] = y; cur[2] = z; return this; }
+        @Override public VertexConsumer setUv(float u, float v) { cur[3] = u; cur[4] = v; return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) {   // ultimo campo: fecha o vertice
+            cur[5] = r / 255f; cur[6] = g / 255f; cur[7] = b / 255f; cur[8] = a / 255f;
+            HANDQ.ensure(1);
+            System.arraycopy(cur, 0, HANDQ.v, HANDQ.n * FLOATS, FLOATS);
+            HANDQ.n++;
+            return this;
+        }
+        @Override public VertexConsumer setUv1(int u, int v) { return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+    };
+
+    public static void quads(BakedModel model, ItemStack stack, PoseStack ps) {
+        if (depth <= 0 || depth > CTX.length || stack == null || stack.isEmpty()) return;
+        Ctx c = CTX[depth - 1];
+        if (c.stack != stack || c.buf == null) return;   // nao e' o item que o render anotou
+        ItemDisplayContext ctx = c.ctx;
         if (ctx == ItemDisplayContext.GUI || ctx == ItemDisplayContext.NONE) return;   // icone: ForgeIconOutline
         int tier = ForgeGlow.tier(stack);
-        if (tier == 0 || model == null || model.isCustomRenderer() || !ready()) return;
+        if (tier == 0 || model == null || !ready()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        ps.pushPose();
-        BakedModel shown = ClientHooks.handleCameraTransforms(ps, model, ctx, leftHand);
-        ps.translate(-0.5f, -0.5f, -0.5f);
-        PoseStack.Pose pose = ps.last();
-        boolean first = ctx.firstPerson();
+        PoseStack.Pose pose = ps.last();   // pose final (ja com a transformacao do contexto e o -0.5)
+        boolean first = ctx.firstPerson() || handDepth > 0;
         if (first || !hidden(mc, pose)) {
             Matrix4f mvp = cameraMvp().mul(pose.pose());
             int rgb = ForgeGlow.color(stack.getItem());
             float r = ((rgb >> 16) & 255) / 255f, g = ((rgb >> 8) & 255) / 255f, b = (rgb & 255) / 255f, a = tier / 4f;
-            VertexConsumer vc = first ? buf.getBuffer(HAND) : null;
+            VertexConsumer vc = first ? HAND_REC : null;   // mao: guardado e desenhado no fim das maos (handsEnd)
             if (first) hand = true;
-            for (BakedModel pass : shown.getRenderPasses(stack, true)) {
-                for (Direction d : Direction.values()) itemQuads(vc, pose, mvp, pass, d, r, g, b, a);
-                itemQuads(vc, pose, mvp, pass, null, r, g, b, a);
-            }
+            for (Direction d : Direction.values()) itemQuads(vc, pose, mvp, model, d, r, g, b, a);
+            itemQuads(vc, pose, mvp, model, null, r, g, b, a);
         }
-        ps.popPose();
     }
 
     private static void itemQuads(VertexConsumer vc, PoseStack.Pose pose, Matrix4f mvp, BakedModel model, Direction side,
@@ -152,7 +216,7 @@ public final class ForgeOutline {
                 float x = Float.intBitsToFloat(v[o]), y = Float.intBitsToFloat(v[o + 1]), z = Float.intBitsToFloat(v[o + 2]);
                 float u = Float.intBitsToFloat(v[o + 4]), w = Float.intBitsToFloat(v[o + 5]);
                 if (vc != null) {
-                    // mao: silhueta pelo HAND; aqui so a area aproximada na tela
+                    // mao: guardado em HANDQ; aqui tambem a area aproximada na tela
                     vc.addVertex(pose, x, y, z).setUv(u, w).setColor(r, g, b, a);
                     P.set(x, y, z, 1f);
                     mvp.transform(P);
@@ -248,30 +312,6 @@ public final class ForgeOutline {
         @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
     }
 
-    // ---------------------------------------------------------------- mao: tipo de desenho que grava na mascara
-    private static int prevDraw, prevRead;
-
-    private static final RenderType HAND = new RenderType("binosmining_forge_mask_hand", DefaultVertexFormat.POSITION_TEX_COLOR,
-            VertexFormat.Mode.QUADS, 4096, false, false,
-            () -> {
-                prevDraw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-                prevRead = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-                mask.bindWrite(false);
-                RenderSystem.setShader(() -> maskShader);
-                RenderSystem.setShaderTexture(0, TextureAtlas.LOCATION_BLOCKS);
-                RenderSystem.disableBlend();
-                RenderSystem.disableCull();
-                RenderSystem.enableDepthTest();
-                RenderSystem.depthFunc(GL11.GL_ALWAYS);   // mao grava a propria profundidade (perto): o mundo nao a cobre
-                RenderSystem.depthMask(true);
-            },
-            () -> {
-                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
-                GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevRead);
-                RenderSystem.depthFunc(GL11.GL_LEQUAL);
-                RenderSystem.enableCull();
-            }) {};
-
     // ---------------------------------------------------------------- inicio do quadro
     @SubscribeEvent
     public static void onFrame(RenderFrameEvent.Pre event) {
@@ -284,6 +324,7 @@ public final class ForgeOutline {
         main.bindWrite(true);
         for (Batch b : BATCHES.values()) b.n = 0;
         any = hand = false;
+        depth = 0; handDepth = 0; HANDQ.n = 0;
         minX = minY = Float.MAX_VALUE;
         maxX = maxY = -Float.MAX_VALUE;
     }
