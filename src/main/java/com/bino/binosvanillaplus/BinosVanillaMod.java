@@ -63,7 +63,7 @@ public class BinosVanillaMod {
         com.bino.binosmining.MiningHooks.dodged = com.bino.binoscombat.combat.CombatEvents::miss;
         // Combat (mod separado): niveis, atributos e faccoes do Vanilla+ entram no combate
         com.bino.binoscombat.CombatHooks.mobLevelFn = com.bino.binosvanillaplus.leveling.MobLevels::get;
-        com.bino.binoscombat.CombatHooks.extraFighterFn = e -> e instanceof com.bino.binosvanillaplus.faction.FactionMob;
+        // FACTION-OFF com.bino.binoscombat.CombatHooks.extraFighterFn = e -> e instanceof com.bino.binosvanillaplus.faction.FactionMob;
         com.bino.binoscombat.CombatHooks.agileMobFn = m -> m instanceof com.bino.binosvanillaplus.entity.rat.RatEntity;
         com.bino.binoscombat.CombatHooks.vitalityFn = com.bino.binosvanillaplus.leveling.PlayerStats::vitality;
         com.bino.binoscombat.CombatHooks.postureMultFn = com.bino.binosvanillaplus.leveling.PlayerStats::postureMult;

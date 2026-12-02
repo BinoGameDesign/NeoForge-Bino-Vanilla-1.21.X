@@ -6,8 +6,6 @@
     "client": [
         "client.LocalPlayerElytraMixin",
         "client.ElytraLayerMixin",
-        "client.VillagerRendererMixin",
-        "client.VillagerProfessionLayerMixin",
         "client.HumanoidModelEatMixin",
         "client.ItemInHandRendererAccessor",
         "client.CreativeSearchAccessor",
@@ -28,10 +26,6 @@
         "ContainerMenuMimicMixin",
         "ChestBlockEntityMimicMixin",
         "LivingEntityElytraMixin",
-        "PlayerElytraMixin",
-        "VillagerFactionPriceMixin",
-        "EntityFactionAllyMixin",
-        "VillagerBreedMixin",
-        "VillagerHostilesSensorMixin"
+        "PlayerElytraMixin"
     ]
 }

@@ -47,12 +47,12 @@ public class ModClientEvents {
         // Renderizador do Allay (modelo e animação vanilla), mas com a textura trocada conforme a cor do pet
         event.<Allay>registerEntityRenderer(ModEntities.COMPANION_ALLAY.get(), CompanionAllayRenderer::new);
         // faccoes: por enquanto o modelo do jogo com outra cor (a arte final vem depois)
-        event.registerEntityRenderer(ModEntities.PILLAGER_GOLEM.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.PillagerGolemRenderer::new);
-        event.registerEntityRenderer(ModEntities.VILLAGER_GUARD.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerGuardRenderer::new);
-        event.registerEntityRenderer(ModEntities.VILLAGER_MAGE.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerMageRenderer::new);
-        event.registerEntityRenderer(ModEntities.VILLAGER_VEX.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerVexRenderer::new);
-        event.registerEntityRenderer(ModEntities.VILLAGER_WITCH.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerWitchRenderer::new);
-        event.registerEntityRenderer(ModEntities.VILLAGER_RAVAGER.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerRavagerRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.PILLAGER_GOLEM.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.PillagerGolemRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.VILLAGER_GUARD.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerGuardRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.VILLAGER_MAGE.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerMageRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.VILLAGER_VEX.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerVexRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.VILLAGER_WITCH.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerWitchRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.VILLAGER_RAVAGER.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.VillagerRavagerRenderer::new);
         event.registerEntityRenderer(ModEntities.CAVE_GOBLIN.get(), com.bino.binosvanillaplus.client.goblin.CaveGoblinRenderer::new);
         event.registerEntityRenderer(ModEntities.RAT.get(), com.bino.binosvanillaplus.client.rat.RatRenderer::new);
         registerDireRat(event);
@@ -64,7 +64,7 @@ public class ModClientEvents {
         event.registerBlockEntityRenderer(net.minecraft.world.level.block.entity.BlockEntityType.ENDER_CHEST, com.bino.binosvanillaplus.client.chest.BinoChestRenderer::new);
         event.registerEntityRenderer(ModEntities.MIMIC.get(), com.bino.binosvanillaplus.client.chest.MimicRenderer::new);
         event.registerEntityRenderer(ModEntities.MIMIC_DOUBLE.get(), com.bino.binosvanillaplus.client.chest.MimicRenderer::new);
-        event.registerEntityRenderer(ModEntities.PILLAGER_SMUGGLER.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.PillagerSmugglerRenderer::new);
+        // FACTION-OFF event.registerEntityRenderer(ModEntities.PILLAGER_SMUGGLER.get(), com.bino.binosvanillaplus.client.faction.FactionRenderers.PillagerSmugglerRenderer::new);
     }
 
     // o Rato Gigante e' um RatEntity: usa o renderer de rato com outro modelo/textura
@@ -77,8 +77,8 @@ public class ModClientEvents {
     // cores do ovo do Pillager civil (os outros ovos pintam sozinhos)
     @SubscribeEvent
     public static void onItemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item event) {
-        event.register((stack, tint) -> tint == 0 ? com.bino.binosvanillaplus.item.CivilianSpawnEggItem.BASE : com.bino.binosvanillaplus.item.CivilianSpawnEggItem.SPOTS,
-                com.bino.binosvanillaplus.item.ModItems.PILLAGER_CIVILIAN_SPAWN_EGG.get());
+        // FACTION-OFF event.register((stack, tint) -> tint == 0 ? com.bino.binosvanillaplus.item.CivilianSpawnEggItem.BASE : com.bino.binosvanillaplus.item.CivilianSpawnEggItem.SPOTS,
+                // FACTION-OFF com.bino.binosvanillaplus.item.ModItems.PILLAGER_CIVILIAN_SPAWN_EGG.get());
         // Agua Fervida: o liquido da garrafa (camada 0) num azul claro e limpo
         event.register((stack, tint) -> tint == 0 ? 0xFF7FD4F5 : 0xFFFFFFFF, com.bino.binosvanillaplus.item.ModItems.BOILED_WATER.get());
         // bebidas de temperatura: cha marrom, refresco rosado

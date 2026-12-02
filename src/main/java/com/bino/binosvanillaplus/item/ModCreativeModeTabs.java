@@ -93,18 +93,18 @@ public class ModCreativeModeTabs {
                     }).build());
 
     // ---------------------------------------------------------------- Faction
-    public static final Supplier<CreativeModeTab> FACTION_TAB = CREATIVE_MODE_TAB.register("faction",
-            () -> CreativeModeTab.builder().icon(() -> new ItemStack(ModItems.VILLAGER_GUARD_SPAWN_EGG.get()))
-                    .withTabsBefore(id("adventure"))
-                    .title(Component.translatable("creativetab.binosvanillaplus.faction"))
-                    .displayItems((params, output) -> {
-                        output.accept(ModItems.VILLAGER_GUARD_SPAWN_EGG);
-                        output.accept(ModItems.VILLAGER_MAGE_SPAWN_EGG);
-                        output.accept(ModItems.VILLAGER_WITCH_SPAWN_EGG);
-                        output.accept(ModItems.VILLAGER_RAVAGER_SPAWN_EGG);
-                        output.accept(ModItems.PILLAGER_SMUGGLER_SPAWN_EGG);
-                        output.accept(ModItems.PILLAGER_CIVILIAN_SPAWN_EGG);
-                    }).build());
+    // FACTION-OFF public static final Supplier<CreativeModeTab> FACTION_TAB = CREATIVE_MODE_TAB.register("faction",
+            // FACTION-OFF () -> CreativeModeTab.builder().icon(() -> new ItemStack(ModItems.VILLAGER_GUARD_SPAWN_EGG.get()))
+                    // FACTION-OFF .withTabsBefore(id("adventure"))
+                    // FACTION-OFF .title(Component.translatable("creativetab.binosvanillaplus.faction"))
+                    // FACTION-OFF .displayItems((params, output) -> {
+                        // FACTION-OFF output.accept(ModItems.VILLAGER_GUARD_SPAWN_EGG);
+                        // FACTION-OFF output.accept(ModItems.VILLAGER_MAGE_SPAWN_EGG);
+                        // FACTION-OFF output.accept(ModItems.VILLAGER_WITCH_SPAWN_EGG);
+                        // FACTION-OFF output.accept(ModItems.VILLAGER_RAVAGER_SPAWN_EGG);
+                        // FACTION-OFF output.accept(ModItems.PILLAGER_SMUGGLER_SPAWN_EGG);
+                        // FACTION-OFF output.accept(ModItems.PILLAGER_CIVILIAN_SPAWN_EGG);
+                    // FACTION-OFF }).build());
 
     public static void register(IEventBus eventBus) {
         CREATIVE_MODE_TAB.register(eventBus);

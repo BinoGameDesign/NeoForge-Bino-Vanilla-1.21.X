@@ -100,15 +100,15 @@ public class ModNetwork {
                 (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.campfire.Campfires.choose((ServerPlayer) context.player(), payload.index())));
 
         // faccoes: escolha (tela <-> servidor) e faccao de cada jogador (nome vermelho dos rivais)
-        registrar.playBidirectional(FactionChoosePayload.TYPE, FactionChoosePayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() -> {
-                    if (context.flow().isServerbound()) com.bino.binosvanillaplus.faction.FactionEvents.choose((ServerPlayer) context.player(), payload.faction());
-                    else com.bino.binosvanillaplus.client.faction.FactionClient.open(payload);
-                }));
-        registrar.playToClient(com.bino.binosvanillaplus.network.CivilianSyncPayload.TYPE, com.bino.binosvanillaplus.network.CivilianSyncPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.client.faction.FactionClient.civilian(payload)));
-        registrar.playToClient(FactionSyncPayload.TYPE, FactionSyncPayload.STREAM_CODEC,
-                (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.client.faction.FactionClient.receive(payload)));
+        // FACTION-OFF registrar.playBidirectional(FactionChoosePayload.TYPE, FactionChoosePayload.STREAM_CODEC,
+                // FACTION-OFF (payload, context) -> context.enqueueWork(() -> {
+                    // FACTION-OFF if (context.flow().isServerbound()) com.bino.binosvanillaplus.faction.FactionEvents.choose((ServerPlayer) context.player(), payload.faction());
+                    // FACTION-OFF else com.bino.binosvanillaplus.client.faction.FactionClient.open(payload);
+                // FACTION-OFF }));
+        // FACTION-OFF registrar.playToClient(com.bino.binosvanillaplus.network.CivilianSyncPayload.TYPE, com.bino.binosvanillaplus.network.CivilianSyncPayload.STREAM_CODEC,
+                // FACTION-OFF (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.client.faction.FactionClient.civilian(payload)));
+        // FACTION-OFF registrar.playToClient(FactionSyncPayload.TYPE, FactionSyncPayload.STREAM_CODEC,
+                // FACTION-OFF (payload, context) -> context.enqueueWork(() -> com.bino.binosvanillaplus.client.faction.FactionClient.receive(payload)));
 
         // nivel dos mobs (painel de inspecao)
         registrar.playToClient(MobLevelPayload.TYPE, MobLevelPayload.STREAM_CODEC,

@@ -103,53 +103,53 @@ public class ModEntities {
                             .noSave()
                             .build("grave_allay"));
 
-    // Faccoes: golem de ferro enegrecido (lado pillager) e vingador villager (lado villager)
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.PillagerGolem>> PILLAGER_GOLEM =
-            ENTITY_TYPES.register("pillager_golem",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.PillagerGolem>of(com.bino.binosvanillaplus.entity.faction.PillagerGolem::new, MobCategory.MISC)
-                            .sized(1.4f, 2.7f)
-                            .clientTrackingRange(10)
-                            .build("pillager_golem"));
-
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerGuard>> VILLAGER_GUARD =
-            ENTITY_TYPES.register("villager_guard",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerGuard>of(com.bino.binosvanillaplus.entity.faction.VillagerGuard::new, MobCategory.MONSTER)
-                            .sized(0.6f, 1.95f)
-                            .passengerAttachments(2.0f)
-                            .ridingOffset(-0.6f)
-                            .clientTrackingRange(8)
-                            .build("villager_guard"));
-
-    // Faccoes, etapa 2 (mesmos tamanhos dos mobs do jogo em que se baseiam)
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerMage>> VILLAGER_MAGE =
-            ENTITY_TYPES.register("villager_mage",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerMage>of(com.bino.binosvanillaplus.entity.faction.VillagerMage::new, MobCategory.MONSTER)
-                            .sized(0.6f, 1.95f).passengerAttachments(2.0f).ridingOffset(-0.6f).clientTrackingRange(8)
-                            .build("villager_mage"));
-
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerVex>> VILLAGER_VEX =
-            ENTITY_TYPES.register("villager_vex",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerVex>of(com.bino.binosvanillaplus.entity.faction.VillagerVex::new, MobCategory.MONSTER)
-                            .fireImmune().sized(0.4f, 0.8f).eyeHeight(0.51875f).passengerAttachments(0.7375f).ridingOffset(0.04f).clientTrackingRange(8)
-                            .build("villager_vex"));
-
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerWitch>> VILLAGER_WITCH =
-            ENTITY_TYPES.register("villager_witch",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerWitch>of(com.bino.binosvanillaplus.entity.faction.VillagerWitch::new, MobCategory.MONSTER)
-                            .sized(0.6f, 1.95f).eyeHeight(1.62f).passengerAttachments(2.2625f).clientTrackingRange(8)
-                            .build("villager_witch"));
-
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerRavager>> VILLAGER_RAVAGER =
-            ENTITY_TYPES.register("villager_ravager",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerRavager>of(com.bino.binosvanillaplus.entity.faction.VillagerRavager::new, MobCategory.MONSTER)
-                            .sized(1.95f, 2.2f).passengerAttachments(new net.minecraft.world.phys.Vec3(0.0, 2.2625, -0.0625)).clientTrackingRange(10)
-                            .build("villager_ravager"));
-
-    public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.PillagerSmuggler>> PILLAGER_SMUGGLER =
-            ENTITY_TYPES.register("pillager_smuggler",
-                    () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.PillagerSmuggler>of(com.bino.binosvanillaplus.entity.faction.PillagerSmuggler::new, MobCategory.CREATURE)
-                            .sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10)
-                            .build("pillager_smuggler"));
+    // FACTION-OFF // Faccoes: golem de ferro enegrecido (lado pillager) e vingador villager (lado villager)
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.PillagerGolem>> PILLAGER_GOLEM =
+            // FACTION-OFF ENTITY_TYPES.register("pillager_golem",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.PillagerGolem>of(com.bino.binosvanillaplus.entity.faction.PillagerGolem::new, MobCategory.MISC)
+                            // FACTION-OFF .sized(1.4f, 2.7f)
+                            // FACTION-OFF .clientTrackingRange(10)
+                            // FACTION-OFF .build("pillager_golem"));
+// FACTION-OFF 
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerGuard>> VILLAGER_GUARD =
+            // FACTION-OFF ENTITY_TYPES.register("villager_guard",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerGuard>of(com.bino.binosvanillaplus.entity.faction.VillagerGuard::new, MobCategory.MONSTER)
+                            // FACTION-OFF .sized(0.6f, 1.95f)
+                            // FACTION-OFF .passengerAttachments(2.0f)
+                            // FACTION-OFF .ridingOffset(-0.6f)
+                            // FACTION-OFF .clientTrackingRange(8)
+                            // FACTION-OFF .build("villager_guard"));
+// FACTION-OFF 
+    // FACTION-OFF // Faccoes, etapa 2 (mesmos tamanhos dos mobs do jogo em que se baseiam)
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerMage>> VILLAGER_MAGE =
+            // FACTION-OFF ENTITY_TYPES.register("villager_mage",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerMage>of(com.bino.binosvanillaplus.entity.faction.VillagerMage::new, MobCategory.MONSTER)
+                            // FACTION-OFF .sized(0.6f, 1.95f).passengerAttachments(2.0f).ridingOffset(-0.6f).clientTrackingRange(8)
+                            // FACTION-OFF .build("villager_mage"));
+// FACTION-OFF 
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerVex>> VILLAGER_VEX =
+            // FACTION-OFF ENTITY_TYPES.register("villager_vex",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerVex>of(com.bino.binosvanillaplus.entity.faction.VillagerVex::new, MobCategory.MONSTER)
+                            // FACTION-OFF .fireImmune().sized(0.4f, 0.8f).eyeHeight(0.51875f).passengerAttachments(0.7375f).ridingOffset(0.04f).clientTrackingRange(8)
+                            // FACTION-OFF .build("villager_vex"));
+// FACTION-OFF 
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerWitch>> VILLAGER_WITCH =
+            // FACTION-OFF ENTITY_TYPES.register("villager_witch",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerWitch>of(com.bino.binosvanillaplus.entity.faction.VillagerWitch::new, MobCategory.MONSTER)
+                            // FACTION-OFF .sized(0.6f, 1.95f).eyeHeight(1.62f).passengerAttachments(2.2625f).clientTrackingRange(8)
+                            // FACTION-OFF .build("villager_witch"));
+// FACTION-OFF 
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.VillagerRavager>> VILLAGER_RAVAGER =
+            // FACTION-OFF ENTITY_TYPES.register("villager_ravager",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.VillagerRavager>of(com.bino.binosvanillaplus.entity.faction.VillagerRavager::new, MobCategory.MONSTER)
+                            // FACTION-OFF .sized(1.95f, 2.2f).passengerAttachments(new net.minecraft.world.phys.Vec3(0.0, 2.2625, -0.0625)).clientTrackingRange(10)
+                            // FACTION-OFF .build("villager_ravager"));
+// FACTION-OFF 
+    // FACTION-OFF public static final Supplier<EntityType<com.bino.binosvanillaplus.entity.faction.PillagerSmuggler>> PILLAGER_SMUGGLER =
+            // FACTION-OFF ENTITY_TYPES.register("pillager_smuggler",
+                    // FACTION-OFF () -> EntityType.Builder.<com.bino.binosvanillaplus.entity.faction.PillagerSmuggler>of(com.bino.binosvanillaplus.entity.faction.PillagerSmuggler::new, MobCategory.CREATURE)
+                            // FACTION-OFF .sized(0.6f, 1.95f).eyeHeight(1.62f).clientTrackingRange(10)
+                            // FACTION-OFF .build("pillager_smuggler"));
 
     public static void register(IEventBus eventBus) {
         ENTITY_TYPES.register(eventBus);

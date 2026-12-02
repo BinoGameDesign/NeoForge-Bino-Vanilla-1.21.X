@@ -35,19 +35,19 @@ public class CompanionModEvents {
                         && (net.minecraft.world.entity.MobSpawnType.isSpawner(reason) || reason == net.minecraft.world.entity.MobSpawnType.SPAWN_EGG
                             || (pos.getY() < 40 && !level.canSeeSky(pos) && level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, pos) == 0)),
                 net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        event.register(ModEntities.VILLAGER_GUARD.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random)
-                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || level.getEntitiesOfClass(
-                            com.bino.binosvanillaplus.entity.faction.VillagerGuard.class, new net.minecraft.world.phys.AABB(pos).inflate(32)).size() < 4),
-                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
-        // a Bruxa Villager nasce na Cabana da Bruxa Villager (igual a bruxa na cabana do pantano)
-        event.register(ModEntities.VILLAGER_WITCH.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
-                net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
-                        && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || level.getEntitiesOfClass(
-                            com.bino.binosvanillaplus.entity.faction.VillagerWitch.class, new net.minecraft.world.phys.AABB(pos).inflate(24)).isEmpty()),
-                net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // FACTION-OFF event.register(ModEntities.VILLAGER_GUARD.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                // FACTION-OFF net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                // FACTION-OFF (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkAnyLightMonsterSpawnRules(type, level, reason, pos, random)
+                        // FACTION-OFF && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || level.getEntitiesOfClass(
+                            // FACTION-OFF com.bino.binosvanillaplus.entity.faction.VillagerGuard.class, new net.minecraft.world.phys.AABB(pos).inflate(32)).size() < 4),
+                // FACTION-OFF net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
+        // FACTION-OFF // a Bruxa Villager nasce na Cabana da Bruxa Villager (igual a bruxa na cabana do pantano)
+        // FACTION-OFF event.register(ModEntities.VILLAGER_WITCH.get(), net.minecraft.world.entity.SpawnPlacementTypes.ON_GROUND,
+                // FACTION-OFF net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                // FACTION-OFF (type, level, reason, pos, random) -> net.minecraft.world.entity.monster.Monster.checkMonsterSpawnRules(type, level, reason, pos, random)
+                        // FACTION-OFF && (reason != net.minecraft.world.entity.MobSpawnType.NATURAL || level.getEntitiesOfClass(
+                            // FACTION-OFF com.bino.binosvanillaplus.entity.faction.VillagerWitch.class, new net.minecraft.world.phys.AABB(pos).inflate(24)).isEmpty()),
+                // FACTION-OFF net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 
     @SubscribeEvent
@@ -63,13 +63,13 @@ public class CompanionModEvents {
                         .add(Attributes.FLYING_SPEED, 0.15)   // 0,1 do Allay normal x 1,5 = 50% mais rápido
                         .add(Attributes.SCALE, 0.7)           // 30% menor
                         .build());
-        event.put(ModEntities.PILLAGER_GOLEM.get(), net.minecraft.world.entity.animal.IronGolem.createAttributes().build());
-        event.put(ModEntities.VILLAGER_MAGE.get(), net.minecraft.world.entity.monster.Evoker.createAttributes().build());
-        event.put(ModEntities.VILLAGER_VEX.get(), net.minecraft.world.entity.monster.Vex.createAttributes().build());
-        event.put(ModEntities.VILLAGER_WITCH.get(), net.minecraft.world.entity.monster.Witch.createAttributes().build());
-        event.put(ModEntities.VILLAGER_RAVAGER.get(), net.minecraft.world.entity.monster.Ravager.createAttributes().build());
-        event.put(ModEntities.PILLAGER_SMUGGLER.get(), net.minecraft.world.entity.Mob.createMobAttributes().build());
-        event.put(ModEntities.VILLAGER_GUARD.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());
+        // FACTION-OFF event.put(ModEntities.PILLAGER_GOLEM.get(), net.minecraft.world.entity.animal.IronGolem.createAttributes().build());
+        // FACTION-OFF event.put(ModEntities.VILLAGER_MAGE.get(), net.minecraft.world.entity.monster.Evoker.createAttributes().build());
+        // FACTION-OFF event.put(ModEntities.VILLAGER_VEX.get(), net.minecraft.world.entity.monster.Vex.createAttributes().build());
+        // FACTION-OFF event.put(ModEntities.VILLAGER_WITCH.get(), net.minecraft.world.entity.monster.Witch.createAttributes().build());
+        // FACTION-OFF event.put(ModEntities.VILLAGER_RAVAGER.get(), net.minecraft.world.entity.monster.Ravager.createAttributes().build());
+        // FACTION-OFF event.put(ModEntities.PILLAGER_SMUGGLER.get(), net.minecraft.world.entity.Mob.createMobAttributes().build());
+        // FACTION-OFF event.put(ModEntities.VILLAGER_GUARD.get(), net.minecraft.world.entity.monster.Vindicator.createAttributes().build());
         event.put(ModEntities.GRAVE_ALLAY.get(),
                 Allay.createAttributes().add(Attributes.SCALE, 0.7).build());
     }

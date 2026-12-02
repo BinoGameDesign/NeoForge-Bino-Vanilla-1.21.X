@@ -73,13 +73,15 @@ public class BasicProviders {
         @Override
         public void appendEntity(LookAtInfo info, Level level, Entity entity, LocalPlayer player) {
             if (!(entity instanceof LivingEntity) || entity == player) return;
-            var fp = com.bino.binosvanillaplus.faction.FactionData.get(player);
-            var fe = com.bino.binosvanillaplus.faction.FactionData.side(entity);
-            boolean sided = fp == com.bino.binosvanillaplus.faction.Faction.VILLAGER || fp == com.bino.binosvanillaplus.faction.Faction.PILLAGER;
-            boolean eSided = fe == com.bino.binosvanillaplus.faction.Faction.VILLAGER || fe == com.bino.binosvanillaplus.faction.Faction.PILLAGER;
-            if (sided && eSided && fp == fe) info.line(Component.translatable("lookat.binosvanillaplus.ally").withStyle(ChatFormatting.GREEN));
-            else if (sided && eSided) info.line(Component.translatable("lookat.binosvanillaplus.enemy").withStyle(ChatFormatting.RED));
-            else if (entity instanceof net.minecraft.world.entity.monster.Enemy) info.line(Component.translatable("lookat.binosvanillaplus.hostile").withStyle(ChatFormatting.RED));
+            // FACTION-OFF (02/12, faccoes desligadas): aliado/inimigo voltam junto com as faccoes. Ver disabled/faction/LEIA-ME.md
+            // FACTION-OFF var fp = com.bino.binosvanillaplus.faction.FactionData.get(player);
+            // FACTION-OFF var fe = com.bino.binosvanillaplus.faction.FactionData.side(entity);
+            // FACTION-OFF boolean sided = fp == com.bino.binosvanillaplus.faction.Faction.VILLAGER || fp == com.bino.binosvanillaplus.faction.Faction.PILLAGER;
+            // FACTION-OFF boolean eSided = fe == com.bino.binosvanillaplus.faction.Faction.VILLAGER || fe == com.bino.binosvanillaplus.faction.Faction.PILLAGER;
+            // FACTION-OFF if (sided && eSided && fp == fe) info.line(Component.translatable("lookat.binosvanillaplus.ally").withStyle(ChatFormatting.GREEN));
+            // FACTION-OFF else if (sided && eSided) info.line(Component.translatable("lookat.binosvanillaplus.enemy").withStyle(ChatFormatting.RED));
+            // FACTION-OFF else
+            if (entity instanceof net.minecraft.world.entity.monster.Enemy) info.line(Component.translatable("lookat.binosvanillaplus.hostile").withStyle(ChatFormatting.RED));
         }
     }
 
