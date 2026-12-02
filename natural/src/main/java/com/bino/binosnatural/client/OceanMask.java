@@ -13,7 +13,8 @@ import net.minecraft.world.level.ChunkPos;
 
 // Mapa do mar em volta do jogador para a placa de video (02/12): uma textura 1024x1024 que da a volta no mundo (o
 // pixel de cada coluna e' x mod 1024, z mod 1024, entao nao precisa de "origem"). Por coluna:
-//   R = quanto da onda existe (0..255), G = profundidade (blocos x 12), A = 255 se e' mar aberto (o mar novo desenha).
+//   R = quanto da onda existe (0..255), G = profundidade (blocos x 12), B = distancia ate a terra (blocos x 16, v5),
+//   A = 255 se e' mar aberto (o mar novo desenha).
 // E' a MESMA regra da OceanColumn (que tambem esconde a face da agua do jogo e calcula a fisica).
 // Cada chunk e' lido uma vez quando carrega (poucos por quadro) e de novo aos poucos (um chunk por quadro, em volta do
 // jogador), para pegar blocos colocados/quebrados. Registrada como binosnatural:dynamic/ocean_mask - o shaderpack
@@ -57,8 +58,12 @@ public final class OceanMask {
     }
 
     public static void chunkLoaded(int cx, int cz) {
-        long k = ChunkPos.asLong(cx, cz);
-        if (queued.add(k)) queue.enqueue(k);
+        // o chunk e os vizinhos (a distancia ate a terra atravessa a borda)
+        for (int dz = -1; dz <= 1; dz++)
+            for (int dx = -1; dx <= 1; dx++) {
+                long k = ChunkPos.asLong(cx + dx, cz + dz);
+                if (queued.add(k)) queue.enqueue(k);
+            }
     }
 
     public static void chunkUnloaded(int cx, int cz) {
@@ -96,9 +101,51 @@ public final class OceanMask {
         if (level.hasChunk(cx, cz)) scan(level, cx, cz, sea);
     }
 
+    // (v5) distancia ate a terra em cada coluna de agua (0..15,9 blocos, no B da mascara): a espuma da praia e as
+    // ondas que chegam na costa usam esse campo; misturado entre colunas ele faz curvas redondas em volta das pedras.
+    private static final int M = 16, G = 16 + 2 * M;
+    private static final float[] dist = new float[G * G];
+
+    private static boolean land(ClientLevel level, int x, int z, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return false;
+        bp.set(x, sea - 1, z);
+        if (level.getFluidState(bp).is(net.minecraft.tags.FluidTags.WATER)) return false;
+        return !level.getBlockState(bp).isAir() || !level.getBlockState(bp.set(x, sea, z)).isAir();
+    }
+
+    private static void shoreField(ClientLevel level, int cx, int cz, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
+        int x0 = cx * 16 - M, z0 = cz * 16 - M;
+        for (int z = 0; z < G; z++)
+            for (int x = 0; x < G; x++) dist[z * G + x] = land(level, x0 + x, z0 + z, sea, bp) ? 0f : 99f;
+        final float d1 = 1f, d2 = 1.4142f;   // chanfro: duas passadas
+        for (int z = 0; z < G; z++)
+            for (int x = 0; x < G; x++) {
+                float v = dist[z * G + x];
+                if (x > 0) v = Math.min(v, dist[z * G + x - 1] + d1);
+                if (z > 0) {
+                    v = Math.min(v, dist[(z - 1) * G + x] + d1);
+                    if (x > 0) v = Math.min(v, dist[(z - 1) * G + x - 1] + d2);
+                    if (x < G - 1) v = Math.min(v, dist[(z - 1) * G + x + 1] + d2);
+                }
+                dist[z * G + x] = v;
+            }
+        for (int z = G - 1; z >= 0; z--)
+            for (int x = G - 1; x >= 0; x--) {
+                float v = dist[z * G + x];
+                if (x < G - 1) v = Math.min(v, dist[z * G + x + 1] + d1);
+                if (z < G - 1) {
+                    v = Math.min(v, dist[(z + 1) * G + x] + d1);
+                    if (x < G - 1) v = Math.min(v, dist[(z + 1) * G + x + 1] + d2);
+                    if (x > 0) v = Math.min(v, dist[(z + 1) * G + x - 1] + d2);
+                }
+                dist[z * G + x] = v;
+            }
+    }
+
     private static void scan(ClientLevel level, int cx, int cz, int sea) {
         int tx = Math.floorMod(cx * 16, SIZE), tz = Math.floorMod(cz * 16, SIZE);
         boolean changed = false, colChanged = false;
+        shoreField(level, cx, cz, sea, new net.minecraft.core.BlockPos.MutableBlockPos());
         net.minecraft.core.BlockPos.MutableBlockPos bp = new net.minecraft.core.BlockPos.MutableBlockPos();
         for (int z = 0; z < 16; z++)
             for (int x = 0; x < 16; x++) {
@@ -113,7 +160,8 @@ public final class OceanMask {
                 else {
                     int r = (int) Math.round(OceanColumn.ampOf(d) * 255);
                     int g = Math.min(255, d * 12);
-                    px = 0xFF000000 | (g << 8) | r;   // NativeImage guarda ABGR
+                    int b = (int) Math.min(255, dist[(z + M) * G + x + M] * 16f);
+                    px = 0xFF000000 | (b << 16) | (g << 8) | r;   // NativeImage guarda ABGR
                 }
                 if (img.getPixelRGBA(tx + x, tz + z) != px) { img.setPixelRGBA(tx + x, tz + z, px); changed = true; }
             }

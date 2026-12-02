@@ -43,7 +43,7 @@ def waves(rain,thunder,daytime=6000,gametime=1234,scale=1.0, cfg=None):
     wind=hsh(day*7919+13)*math.pi*2
     return dict(W=WS,G=GR,t=t,storm=storm,h=h,wind=(math.cos(wind),math.sin(wind)))
 
-def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, pitch=-6, yaw=0, cfg=None, sky=(0.47,0.65,1.0), fog=(0.75,0.85,1.0), daylight=1.0, linear=0):
+def render(out, patch=None, cz=100.0, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, pitch=-6, yaw=0, cfg=None, sky=(0.47,0.65,1.0), fog=(0.75,0.85,1.0), daylight=1.0, linear=0):
     s=waves(rain,thunder,cfg=cfg)
     vsh=open(SH+'natural_ocean.vsh').read(); fsh=open(SH+'natural_ocean.fsh').read()
     if patch: fsh=patch(fsh)
@@ -62,7 +62,7 @@ def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, 
     # textures: mask (deep ocean, island at +x far), color
     N=1024
     yy,xx=np.mgrid[0:N,0:N]
-    camx,camz=100.0,100.0   # camera world pos (anchor 0)
+    camx,camz=100.0,cz   # camera world pos (anchor 0)
     # depth field: 25 everywhere, shore toward z=-? : island centered at (100,-120)->wrap
     dx=((xx-100+512)%1024)-512; dz=((yy-(100-90)+512)%1024)-512
     dist=np.sqrt(dx**2+(dz*1.0)**2)  # ilha em (100,10)
@@ -73,6 +73,7 @@ def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, 
         k=np.clip((d-md)/(fd-md),0,1); return k*k*(3-2*k)
     m=np.zeros((N,N,4),np.uint8)
     m[...,0]=np.where(drawn,np.round(ampOf(depth)*255),0); m[...,1]=np.minimum(255,depth*12); m[...,3]=np.where(drawn,255,0)
+    m[...,2]=np.clip((dist-25)*16,0,255).astype(np.uint8)   # distancia ate a terra (ilha de raio 25)
     mask=ctx.texture((N,N),4,m.tobytes()); mask.filter=(moderngl.NEAREST,moderngl.NEAREST)
     col=np.zeros((N,N,4),np.uint8); col[...]=(0x3F,0x76,0xE4,255)
     colt=ctx.texture((N,N),4,col.tobytes()); colt.filter=(moderngl.NEAREST,moderngl.NEAREST)
@@ -95,7 +96,7 @@ def render(out, patch=None, rain=0, thunder=0, sun_deg=35, sun_az=0, cam_h=2.2, 
         U(f'WaveA{i}',(dx_,dz_,k,amp)); U(f'WaveB{i}',(off,qa,om,gw))
     for j,(gx,gz,gk,gom,gs) in enumerate(s['G']):
         U(f'Group{j//2}{j%2}',(gx,gz,gk,(-gom*s['t']+gs)%(2*math.pi)))
-    U('Near',n_); U('Far',fa)
+    U('Near',n_); U('Far',fa); U('ShoreH',min(1.3,0.3+0.2*s['h'])); U('ShoreW',round(0.9*1200/(2*math.pi))*2*math.pi/1200)
     sa=math.radians(sun_deg); az=math.radians(sun_az)
     U('SunDir',(math.cos(sa)*-math.sin(az), math.sin(sa), math.cos(sa)*math.cos(az)))
     U('SkyCol',sky); U('DayLight',daylight); U('Storm',s['storm']); U('Rain',float(rain)); U('Time',s['t']); U('Wind',s['wind'])
@@ -156,4 +157,6 @@ if __name__=='__main__':
     render(f'/tmp/claude-0/prev/{tag}_sunset.png',cfg=NEW,sun_deg=6,sun_az=0,sky=(0.35,0.42,0.6),fog=(0.95,0.6,0.35),daylight=0.7,cam_h=1.6)
     render(f'/tmp/claude-0/prev/{tag}_shore.png',cfg=NEW,cam_h=14,pitch=-30,yaw=180)
     render(f'/tmp/claude-0/prev/{tag}_top.png',cfg=NEW,cam_h=60,pitch=-60)
+    render(f'/tmp/claude-0/prev/{tag}_night.png',cfg=NEW,sun_deg=-30,sky=(0.02,0.03,0.07),fog=(0.04,0.05,0.09),daylight=0.2,cam_h=2.0)
+    render(f'/tmp/claude-0/prev/{tag}_shore2.png',cfg=NEW,cz=52.0,cam_h=5,pitch=-22,yaw=180)
     print('ok')

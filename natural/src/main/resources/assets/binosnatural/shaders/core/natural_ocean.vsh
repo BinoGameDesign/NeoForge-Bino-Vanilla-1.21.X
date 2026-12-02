@@ -53,6 +53,12 @@ out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
 out float vCell;  // tamanho da celula da malha aqui (blocos)
+out vec2 vShore;  // fase e zona da onda da costa
+uniform float ShoreH;
+uniform float ShoreW;
+uniform float Time;
+#define K_SHORE 0.6981317
+#define L_SHORE 9.0
 
 
 // (v4) "conjuntos" de ondas: duas ondulacoes longas por serie aumentam/diminuem as ondas por regioes (igual a Waves.java)
@@ -60,14 +66,14 @@ float grp(vec4 a, vec4 b, vec2 p) {
     return clamp(0.6 + 0.3 * sin(a.z * dot(a.xy, p) + a.w) + 0.25 * sin(b.z * dot(b.xy, p) + b.w), 0.15, 1.1);
 }
 
-vec2 maskAt(vec2 p) {
+vec3 maskAt(vec2 p) {
     vec2 t = p - 0.5;
     ivec2 i = ivec2(floor(t));
     vec2 f = t - vec2(i);
-    vec2 a = texelFetch(MaskTex, i & 1023, 0).rg;
-    vec2 b = texelFetch(MaskTex, (i + ivec2(1, 0)) & 1023, 0).rg;
-    vec2 c = texelFetch(MaskTex, (i + ivec2(0, 1)) & 1023, 0).rg;
-    vec2 d = texelFetch(MaskTex, (i + ivec2(1, 1)) & 1023, 0).rg;
+    vec3 a = texelFetch(MaskTex, i & 1023, 0).rgb;
+    vec3 b = texelFetch(MaskTex, (i + ivec2(1, 0)) & 1023, 0).rgb;
+    vec3 c = texelFetch(MaskTex, (i + ivec2(0, 1)) & 1023, 0).rgb;
+    vec3 d = texelFetch(MaskTex, (i + ivec2(1, 1)) & 1023, 0).rgb;
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
@@ -76,7 +82,7 @@ void main() {
     vec4 WB[16] = vec4[](WaveB0, WaveB1, WaveB2, WaveB3, WaveB4, WaveB5, WaveB6, WaveB7, WaveB8, WaveB9, WaveB10, WaveB11, WaveB12, WaveB13, WaveB14, WaveB15);
     vec2 rel = Position.xz + SnapRel;
     vec2 p = CamMod + rel;
-    vec2 m = maskAt(p);
+    vec3 m = maskAt(p);
     float amp = m.x;
     // tamanho da celula da malha (cresce com a distancia): ondas mais curtas que ~4 celulas somem (sem serrilhado)
     float cell = 0.25 + 0.0327 * length(Position.xz);
@@ -90,6 +96,20 @@ void main() {
         d.y += WA[i].w * sin(ph) * fade;
     }
     d *= amp;
+    // (v5) ondas da costa: perto da terra (campo de distancia no B da mascara) um trem de ondas anda EM DIRECAO a terra,
+    // cresce quando a agua fica rasa (como na vida real) e fica pontudo ate quebrar em espuma na beira.
+    float sd = m.b * 255.0 / 16.0;
+    vec2 gs = vec2(maskAt(p + vec2(1.0, 0.0)).b - maskAt(p - vec2(1.0, 0.0)).b,
+                   maskAt(p + vec2(0.0, 1.0)).b - maskAt(p - vec2(0.0, 1.0)).b) * (255.0 / 32.0);
+    float gl = length(gs);
+    vec2 toLand = gl > 1e-3 ? -gs / gl : vec2(0.0);
+    float zone = (1.0 - smoothstep(7.0, 15.0, sd)) * smoothstep(0.02, 0.2, gl);
+    float sAmp = ShoreH * zone * smoothstep(0.4, 3.5, sd) * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
+    float sph = -(K_SHORE * sd + ShoreW * Time);
+    float sq = min(0.9 / K_SHORE, sAmp);
+    d.xz += toLand * (sq * cos(sph));
+    d.y += sAmp * sin(sph);
+    vShore = vec2(sph, zone);
     vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
     vRel = pos;
     vP0 = p;

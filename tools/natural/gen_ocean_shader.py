@@ -32,16 +32,22 @@ out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
 out float vCell;  // tamanho da celula da malha aqui (blocos)
+out vec2 vShore;  // fase e zona da onda da costa
+uniform float ShoreH;
+uniform float ShoreW;
+uniform float Time;
+#define K_SHORE 0.6981317
+#define L_SHORE 9.0
 
 {GROUP}
-vec2 maskAt(vec2 p) {{
+vec3 maskAt(vec2 p) {{
     vec2 t = p - 0.5;
     ivec2 i = ivec2(floor(t));
     vec2 f = t - vec2(i);
-    vec2 a = texelFetch(MaskTex, i & 1023, 0).rg;
-    vec2 b = texelFetch(MaskTex, (i + ivec2(1, 0)) & 1023, 0).rg;
-    vec2 c = texelFetch(MaskTex, (i + ivec2(0, 1)) & 1023, 0).rg;
-    vec2 d = texelFetch(MaskTex, (i + ivec2(1, 1)) & 1023, 0).rg;
+    vec3 a = texelFetch(MaskTex, i & 1023, 0).rgb;
+    vec3 b = texelFetch(MaskTex, (i + ivec2(1, 0)) & 1023, 0).rgb;
+    vec3 c = texelFetch(MaskTex, (i + ivec2(0, 1)) & 1023, 0).rgb;
+    vec3 d = texelFetch(MaskTex, (i + ivec2(1, 1)) & 1023, 0).rgb;
     return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }}
 
@@ -50,7 +56,7 @@ void main() {{
     vec4 WB[{N}] = vec4[]({WB});
     vec2 rel = Position.xz + SnapRel;
     vec2 p = CamMod + rel;
-    vec2 m = maskAt(p);
+    vec3 m = maskAt(p);
     float amp = m.x;
     // tamanho da celula da malha (cresce com a distancia): ondas mais curtas que ~4 celulas somem (sem serrilhado)
     float cell = 0.25 + 0.0327 * length(Position.xz);
@@ -64,6 +70,20 @@ void main() {{
         d.y += WA[i].w * sin(ph) * fade;
     }}
     d *= amp;
+    // (v5) ondas da costa: perto da terra (campo de distancia no B da mascara) um trem de ondas anda EM DIRECAO a terra,
+    // cresce quando a agua fica rasa (como na vida real) e fica pontudo ate quebrar em espuma na beira.
+    float sd = m.b * 255.0 / 16.0;
+    vec2 gs = vec2(maskAt(p + vec2(1.0, 0.0)).b - maskAt(p - vec2(1.0, 0.0)).b,
+                   maskAt(p + vec2(0.0, 1.0)).b - maskAt(p - vec2(0.0, 1.0)).b) * (255.0 / 32.0);
+    float gl = length(gs);
+    vec2 toLand = gl > 1e-3 ? -gs / gl : vec2(0.0);
+    float zone = (1.0 - smoothstep(7.0, 15.0, sd)) * smoothstep(0.02, 0.2, gl);
+    float sAmp = ShoreH * zone * smoothstep(0.4, 3.5, sd) * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
+    float sph = -(K_SHORE * sd + ShoreW * Time);
+    float sq = min(0.9 / K_SHORE, sAmp);
+    d.xz += toLand * (sq * cos(sph));
+    d.y += sAmp * sin(sph);
+    vShore = vec2(sph, zone);
     vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
     vRel = pos;
     vP0 = p;
@@ -94,6 +114,7 @@ uniform float MaxDist;
 uniform float WaveH;          // tamanho do mar agora (blocos)
 uniform float UseSceneDepth;  // 1 = comparar com SceneDepth (com shaderpack)
 uniform float Near;
+uniform float ShoreH;
 uniform float Far;
 uniform vec2 ScreenSize;
 uniform vec2 Wind;
@@ -109,10 +130,22 @@ in float vAmp;
 in float vDepth;
 in float vH;
 in float vCell;
+in vec2 vShore;
 
 out vec4 fragColor;
 
 {GROUP}
+vec3 maskAtF(vec2 p) {{
+    vec2 t = p - 0.5;
+    ivec2 i = ivec2(floor(t));
+    vec2 f = t - vec2(i);
+    vec3 a = texelFetch(MaskTex, i & 1023, 0).rgb;
+    vec3 b = texelFetch(MaskTex, (i + ivec2(1, 0)) & 1023, 0).rgb;
+    vec3 c = texelFetch(MaskTex, (i + ivec2(0, 1)) & 1023, 0).rgb;
+    vec3 d = texelFetch(MaskTex, (i + ivec2(1, 1)) & 1023, 0).rgb;
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}}
+
 float linz(float d) {{
     float z = d * 2.0 - 1.0;
     return 2.0 * Near * Far / (Far + Near - z * (Far - Near));
@@ -175,8 +208,10 @@ void main() {{
     n.xz += ((d1.xy * 2.0 - 1.0) * 0.6 * k1 + (d2.xy * 2.0 - 1.0) * 0.5 * k2 + (d3.xy * 2.0 - 1.0) * 0.3) * chop * max(vAmp, 0.35);
     n = normalize(n);
 
-    bool below = vRel.y > 0.0;
     vec3 V = normalize(-vRel);
+    // (v5) "de baixo" = a face da onda virada para longe da camera (antes: a onda mais alta que a camera, o que fazia uma
+    // faixa escura no horizonte quando se boiava no vale das ondas)
+    bool below = dot(ng, V) < 0.0 && vRel.y > -0.2;
     if (below) {{ n = -n; ng = -ng; }}
     // o reflexo do ceu usa pouco do detalhe (com ele todo, o ceu virava riscos brancos compridos nas encostas)
     vec3 nf = normalize(mix(ng, n, 0.3));
@@ -186,7 +221,7 @@ void main() {{
     vec3 Rd = reflect(-V, n);   // brilho do sol com o detalhe todo (a "purpurina")
     vec3 sun = normalize(SunDir);
     float day = clamp((DayLight - 0.2) / 0.8, 0.0, 1.0);
-    float light = mix(0.05, 1.0, day);
+    float light = mix(0.34, 1.0, day);   // (v5) a noite ainda da para ver o mar (luz da lua)
     float sunUp = smoothstep(-0.05, 0.25, SunDir.y);
 
     vec3 wc = waterAt(vP);
@@ -206,34 +241,50 @@ void main() {{
     vec2 sh = SunDir.xz / max(length(SunDir.xz), 1e-3);
     float against = pow(clamp(dot(-vh, sh) * 0.5 + 0.5, 0.0, 1.0), 2.0);
     float thin = pow(1.0 - ndv, 2.0) * smoothstep(0.35, 0.9, crest);
-    float sss = crest * crest * crest * 0.55 + thin * (0.45 + 0.9 * against * sunUp) + max(jr, 0.0) * 0.35;
-    vec3 body = deep * (0.55 + 0.45 * max(n.y, 0.0)) + scat * sss;
+    float sss = crest * crest * crest * 0.18 + thin * (0.45 + 0.9 * against * sunUp) + max(jr, 0.0) * 0.35;
+    // (v5) luz e sombra nas faces das ondas (sol de dia, lua de noite): tira o aspecto de "gelatina"
+    vec3 Ld = SunDir.y > -0.05 ? sun : -sun;
+    float lam = 0.45 + 0.75 * max(dot(ng, Ld), 0.0) * (0.55 + 0.45 * max(dot(n, Ld), 0.0));
+    sss *= 1.0 - 0.6 * clamp(V.y, 0.0, 1.0);   // de cima a luz da crista quase nao aparece (eram manchas claras)
+    vec3 body = deep * lam * (0.55 + 0.45 * max(n.y, 0.0)) + scat * sss;
+    body += vec3(0.03, 0.09, 0.16) * (1.0 - day);   // azul da noite (luar)
     body = mix(body, mix(scat * 0.55, wc * 0.6, 0.3), shallow * 0.6);
     body *= light * (1.0 - Rain * 0.35);
-    vec3 col = mix(body, skyR * (0.6 + 0.25 * day), fres * 0.85);
+    vec3 col = mix(body, max(skyR, vec3(0.05, 0.07, 0.12)) * (0.6 + 0.25 * day), fres * 0.85);   // de noite reflete um ceu minimo
 
     // sol: brilho grande e "purpurina" nas ondinhas; lua
     float rs = max(dot(Rd, sun), 0.0);
     float sunVis = sunUp * (1.0 - Rain * 0.97);
     col += vec3(1.0, 0.93, 0.8) * (pow(rs, 900.0) * 30.0 + pow(rs, 120.0) * 0.8 + pow(rs, 12.0) * 0.06) * sunVis;
     float moonVis = smoothstep(-0.05, 0.12, -SunDir.y) * (1.0 - Rain);
-    col += vec3(0.6, 0.7, 0.9) * (pow(max(dot(Rd, -sun), 0.0), 600.0) * 6.0) * moonVis;
+    float rm = max(dot(Rd, -sun), 0.0);
+    col += vec3(0.6, 0.7, 0.9) * (pow(rm, 600.0) * 6.0 + pow(rm, 60.0) * 0.35 + pow(rm, 8.0) * 0.05) * moonVis;   // trilha do luar
 
     // espuma em renda: na crista que aperta (mais na tempestade), o rastro atras dela e a ponta das cristas altas
     float lace = max(texture(DetailTex, (vP0 + Wind * Time * 0.35) / 9.0).a,
                      texture(DetailTex, (vP0 * 1.13 - side * Time * 0.2) / 4.0).a * 0.85);
-    float capThr = mix(0.50, 0.22, Storm);
+    // (v5) perto da costa as ondas empinam e formam crista branca; longe so na tempestade
+    vec3 mF = maskAtF(vP);
+    float sdF = mF.b * 255.0 / 16.0;
+    float nearS = (1.0 - smoothstep(4.0, 24.0, sdF)) * step(0.01, mF.g + mF.r);
+    float rough = max(Storm, nearS * 0.7);
+    float capThr = mix(0.50, 0.22, Storm) - 0.18 * nearS;
     float cap = smoothstep(capThr, capThr + 0.25, jr);
     float trail = smoothstep(capThr - 0.05, capThr + 0.35, jrPast) * (0.35 + 0.65 * Storm);
-    float tip = smoothstep(0.82, 0.98, crest) * Storm;   // (v4) so na tempestade (no calmo virava manchas ovais)
+    float tip = smoothstep(0.82, 0.98, crest) * rough;   // (v4) so na tempestade (no calmo virava manchas ovais)
     float cover = max(max(cap, trail * 0.8), tip);
     // (v4) a espuma da crista quebra em pedacos (ruido grande) e, no calmo, fica so nas linhas da renda (antes: ovais brancas)
-    cover *= smoothstep(0.25, 0.75, d3.a * 0.6 + d1.a * 0.4 + Storm * 0.35) * mix(0.5, 1.0, Storm);
+    cover *= smoothstep(0.25, 0.75, d3.a * 0.6 + d1.a * 0.4 + Storm * 0.35) * mix(0.5, 1.0, rough);
     float lt = 1.0 - cover * 0.9;   // pouca cobertura: so as linhas da renda; muita: a crista inteira branca
     float foam = smoothstep(lt - 0.14, lt + 0.14, lace) * smoothstep(0.02, 0.3, cover) * smoothstep(0.05, 0.35, vAmp);
-    vec3 foamCol = vec3(0.9, 0.95, 0.96) * light * (0.65 + 0.35 * max(n.y, 0.0));
+    vec3 foamCol = vec3(0.9, 0.95, 0.96) * max(light, 0.42) * (0.65 + 0.35 * max(n.y, 0.0));   // espuma aparece de noite
     col = mix(col, foamCol * 0.55 + scat * light * 0.35, smoothstep(0.1, 0.8, cover) * 0.35 * Storm);   // espuma "afundada" (tempestade)
     col = mix(col, foamCol, foam * 0.92);
+    // (v5) veios de espuma velha espalhados (como no SoT): finos no calmo, mais na tempestade
+    float veins = smoothstep(0.80, 0.97, texture(DetailTex, (r1 * 0.7 + warp * 1.5 + Wind * Time * 0.25) / 14.0).a)
+                * (0.12 + 0.55 * Storm + 0.35 * max(jr, 0.0)) * smoothstep(0.05, 0.4, vAmp) * clamp(1.0 - dist / 120.0, 0.0, 1.0);
+    col = mix(col, foamCol, veins * 0.8);
+    foam = max(foam, veins * 0.6);
 
     // (v4) agua encostando em qualquer coisa (praia, pedra, barco, mob...): pela profundidade do mundo atras da agua
     vec2 suv = gl_FragCoord.xy / ScreenSize;
@@ -244,13 +295,20 @@ void main() {{
         thick = max(linz(sceneRaw) - fragLin, 0.0) * dist / max(fragLin, 1e-3);   // agua atravessada pelo olhar
     }}
     float thickV = thick * max(abs(V.y), 0.3);   // mais ou menos a profundidade ali
-    float surge = 0.5 + 0.5 * sin(Time * 1.6 + dot(vP0, Wind) * 0.3 + lace * 2.5);   // a espuma vai e volta
-    float edgeW = (0.35 + 0.65 * surge) * (0.8 + vAmp * 0.8 + Storm * 0.8);
-    float contact = 1.0 - smoothstep(0.0, edgeW, thickV);
-    float ring = smoothstep(0.25, 0.0, abs(thickV - edgeW * 1.7)) * 0.6;   // segunda linha mais fraca, mais longe
-    float shoreFoam = smoothstep(0.35, 0.7, max(contact, ring) * 1.15 + (lace - 0.5) * 0.9) * smoothstep(0.0, 0.08, thickV + 0.02);
-    foam = max(foam, shoreFoam * (0.8 + 0.2 * Storm));
-    col = mix(col, foamCol, shoreFoam * 0.9);
+    // ruido macio (sem as linhas da renda: no raso viravam teia de aranha)
+    float soft = texture(DetailTex, (vP0 + Wind * Time * 0.3) / 6.0).b * 0.6 + texture(DetailTex, (r2 - Wind * Time * 0.2) / 2.7).b * 0.4;
+    // (v5) espuma da praia pelo campo de distancia ate a terra: curvas redondas em volta da costa e das pedras.
+    // A faixa da beira vai e volta com cada onda que chega; a onda da costa quebra em espuma pouco antes da beira.
+    float arrive = 0.5 + 0.5 * sin(vShore.x + 1.2);
+    float beachW = (0.7 + 1.1 * arrive) * (0.8 + 0.4 * Storm + 0.3 * ShoreH);
+    float beach = 1.0 - smoothstep(beachW * 0.45, beachW, sdF + (soft - 0.5) * 0.8);
+    float breaking = smoothstep(0.55, 0.95, sin(vShore.x)) * vShore.y * (1.0 - smoothstep(1.5, 7.5, sdF)) * smoothstep(0.4, 1.4, sdF);
+    float shoreFoam = clamp(max(beach, breaking * smoothstep(0.25, 0.65, soft + 0.15)), 0.0, 1.0);
+    // barcos, pedras soltas, mobs (nao estao no campo): a agua encostando, pela profundidade do mundo
+    float contact = (1.0 - smoothstep(0.0, 0.3 + 0.25 * arrive, thickV)) * smoothstep(0.3, 0.7, soft + 0.2);
+    shoreFoam = max(shoreFoam, contact);
+    foam = max(foam, shoreFoam);
+    col = mix(col, foamCol, shoreFoam * 0.92);
     float shallowT = 1.0 - smoothstep(0.0, 4.0, thickV);
     col = mix(col, mix(col, scat * light * 0.9 + vec3(0.03), 0.35), shallowT);
 
@@ -259,13 +317,18 @@ void main() {{
 
     if (below) {{
         // vista de baixo: janela para o ceu (Snell) no meio; fora dela a agua reflete o fundo azul
-        float window = smoothstep(0.62, 0.72, ndv);
-        col = mix(deep * 1.4 * light, SkyCol * light * 1.15 + vec3(0.06), window);
-        alpha = 0.88;
+        // (v5) a janela segue o "para cima" (levemente entortado pela onda), nao a normal toda: um circulo claro em
+        // cima, e fora dele o azul da agua (antes: manchas grandes e nao dava para ver nada)
+        vec3 upw = normalize(mix(vec3(0.0, -1.0, 0.0), n, 0.25));
+        float window = smoothstep(0.64, 0.74, max(dot(V, upw), 0.0));
+        col = mix(mix(deep * 2.2, scat * 0.35, 0.3) * light, SkyCol * light * 1.1 + vec3(0.05), window);
+        alpha = mix(0.7, 0.85, window);
     }}
 
     float fd = OFogShape == 0 ? dist : max(length(vRel.xz), abs(vRel.y));
-    float fogV = fd <= OFogStart ? 0.0 : (fd < OFogEnd ? smoothstep(OFogStart, OFogEnd, fd) : 1.0);
+    // (v5) o mar some na nevoa antes de a malha acabar (de cima, a borda parecia um planeta)
+    float fEnd = min(OFogEnd, MaxDist * 0.95), fStart = min(OFogStart, fEnd * 0.6);
+    float fogV = fd <= fStart ? 0.0 : (fd < fEnd ? smoothstep(fStart, fEnd, fd) : 1.0);
     col = mix(col, OFogColor.rgb, fogV * OFogColor.a);
     fragColor = vec4(col, alpha);
 }}
@@ -280,7 +343,7 @@ U = [{"name": "ModelViewMat", "type": "matrix4x4", "count": 16, "values": I},
 for i in range(N):
     U += [f(f"WaveA{i}", 4, [1, 0, 0, 0]), f(f"WaveB{i}", 4, [0, 0, 0, 0])]
 U += [f("Group00", 4, [1, 0, 0, 0]), f("Group01", 4, [1, 0, 0, 0]), f("Group10", 4, [1, 0, 0, 0]), f("Group11", 4, [1, 0, 0, 0]),
-      f("Near", 1, [0.05]), f("Far", 1, [1000]),
+      f("Near", 1, [0.05]), f("Far", 1, [1000]), f("ShoreH", 1, [0.5]), f("ShoreW", 1, [0.9]),
       f("SunDir", 3, [0, 1, 0]), f("SkyCol", 3, [0.5, 0.7, 1]), f("DayLight", 1, [1]), f("Storm", 1, [0]),
       f("Rain", 1, [0]), f("Time", 1, [0]), f("WaveH", 1, [1]), f("UseSceneDepth", 1, [0]), f("ScreenSize", 2, [1, 1]),
       f("Wind", 2, [1, 0]), f("OFogColor", 4, [0, 0, 0, 0]), f("OFogStart", 1, [0]), f("OFogEnd", 1, [1]),

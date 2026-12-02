@@ -515,6 +515,22 @@
       ]
     },
     {
+      "name": "ShoreH",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.5
+      ]
+    },
+    {
+      "name": "ShoreW",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.9
+      ]
+    },
+    {
       "name": "SunDir",
       "type": "float",
       "count": 3,

@@ -130,6 +130,9 @@ public final class OceanRenderer {
         shader.safeGetUniform("Time").set((float) s.t);
         shader.safeGetUniform("Wind").set((float) s.windX, (float) s.windZ);
         shader.safeGetUniform("WaveH").set((float) Math.max(0.3, s.height));
+        // (v5) ondas da costa: altura pelo clima; velocidade arredondada para repetir junto com o mar (LOOP)
+        shader.safeGetUniform("ShoreH").set(s.active ? (float) Math.min(1.3, 0.3 + 0.2 * s.height) : 0f);
+        shader.safeGetUniform("ShoreW").set((float) (Math.round(0.9 * Waves.LOOP / (Math.PI * 2)) * Math.PI * 2 / Waves.LOOP));
         shader.safeGetUniform("OFogStart").set(fogStart);
         shader.safeGetUniform("OFogEnd").set(fogEnd);
         shader.safeGetUniform("OFogColor").set(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
