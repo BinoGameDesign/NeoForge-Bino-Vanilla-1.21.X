@@ -5,7 +5,7 @@ import com.bino.binosmining.client.MiningClientHooks;
 import com.bino.binosmining.client.lapidary.LapidaryCut;
 import com.bino.binosmining.client.lapidary.LapidaryPick;
 import com.bino.binosmining.client.ui.BinoUi;
-import com.bino.binosmining.client.ui.Glass;
+import com.bino.binosmining.client.ui.VanillaUi;
 import com.bino.binosmining.client.ui.Tween;
 import com.bino.binosmining.client.ui.UiSound;
 import net.minecraft.client.Minecraft;
@@ -124,7 +124,7 @@ public class BenchSceneScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Glass.capture();
+        // (01/12) visual do jogo (VanillaUi) no lugar do vidro
         BenchScene.updateHover();
         boolean ui = overUi(mouseX, mouseY);
         if (ui) BenchScene.hover = -1;
@@ -171,7 +171,8 @@ public class BenchSceneScreen extends Screen {
                 name.setValue(left.isEmpty() ? "" : left.getHoverName().getString());
             }
             if (nameVisible()) {
-                Glass.panel(g, width / 2f - 90, 34, 180, 22, 7, Glass.POPUP.withRim(name.isFocused() ? 1.4f : 0.9f), BinoUi.MENU_BG);
+                VanillaUi.panel(g, width / 2f - 90, 34, 180, 24);
+                VanillaUi.textField(g, width / 2 - 85, 38, 170, 16, name.isFocused());
                 name.setX(width / 2 - 82);
                 name.setY(41);
                 name.render(g, mouseX, mouseY, partialTick);
@@ -184,32 +185,26 @@ public class BenchSceneScreen extends Screen {
         int minX = pl[0], minY = pl[1], maxX = pl[0] + SLOT, maxY = pl[1] + SLOT;
         for (Cell c : cells) { minX = Math.min(minX, c.x); minY = Math.min(minY, c.y); maxX = Math.max(maxX, c.x + SLOT); maxY = Math.max(maxY, c.y + SLOT); }
         float bw = maxX - minX + 8, bh = maxY - minY + 8;
-        Glass.shadow(g, minX - 4, minY - 4, bw, bh, 7, 3f, 6f, 0.4f);
-        Glass.panel(g, minX - 4, minY - 4, bw, bh, 7, Glass.PANEL, BinoUi.MENU_BG);
+        VanillaUi.panel(g, minX - 4, minY - 4, bw, bh);
         for (Cell c : cells) {
             ItemStack s = BenchScene.slot(c.slot);
             boolean over = in(mouseX, mouseY, c.x, c.y);
-            float h = hoverAnim.computeIfAbsent(c.slot, k -> new Tween(0f, 70f)).get(over ? 1f : 0f);
-            Glass.panel(g, c.x, c.y, SLOT, SLOT, 4, Glass.SLOT.withMilk(0.08f * h).withRim(0.55f + 0.7f * h), 0xFF2A2E2B);
-            int lift = Math.round(h);
-            g.renderItem(s, c.x + 2, c.y + 2 - lift);
-            g.renderItemDecorations(font, s, c.x + 2, c.y + 2 - lift);
-            if (over) tip = s;
+            VanillaUi.slot(g, c.x, c.y, SLOT);
+            g.renderItem(s, c.x + 2, c.y + 2);
+            g.renderItemDecorations(font, s, c.x + 2, c.y + 2);
+            if (over) { VanillaUi.slotHover(g, c.x, c.y, SLOT); tip = s; }
         }
         boolean overPlus = in(mouseX, mouseY, pl[0], pl[1]);
-        float hp = hoverAnim.computeIfAbsent(-1, k -> new Tween(0f, 70f)).get(overPlus ? 1f : 0f);
-        Glass.panel(g, pl[0], pl[1], SLOT, SLOT, 4, Glass.SLOT.withMilk(0.08f * hp).withRim(0.55f + 0.7f * hp), 0xFF2A2E2B);
+        VanillaUi.slot(g, pl[0], pl[1], SLOT);
         String t = expanded ? "-" : "+";
-        BinoUi.text(g, font, t, pl[0] + SLOT / 2f - font.width(t), pl[1] + 3, 2f, BinoUi.TEXT, false);
+        BinoUi.text(g, font, t, pl[0] + SLOT / 2f - font.width(t), pl[1] + 3, 2f, VanillaUi.TEXT, false);
+        if (overPlus) VanillaUi.slotHover(g, pl[0], pl[1], SLOT);
 
         // botao Receitas+
         if (hasRecipes()) {
             boolean ov = overRecipes(mouseX, mouseY);
-            float hr = hoverAnim.computeIfAbsent(-2, k -> new Tween(0f, 70f)).get(ov ? 1f : 0f);
-            Glass.shadow(g, rx(), ry(), RW, RH, 6, 3f, 6f, 0.35f);
-            Glass.panel(g, rx(), ry() - Math.round(hr), RW, RH, 6, Glass.PANEL.withMilk(0.08f * hr).withRim(0.7f + 0.7f * hr), BinoUi.MENU_BG);
             String rt = Component.translatableWithFallback("recipes.binosmining.button", "Receitas+").getString();
-            g.drawString(font, rt, width / 2 - font.width(rt) / 2, ry() + 5 - Math.round(hr), ov ? 0xFFFFFFFF : 0xFFD8D8D8, false);
+            VanillaUi.button(g, font, rt, rx(), ry(), RW, RH, ov);
         }
 
         // dicas no alto

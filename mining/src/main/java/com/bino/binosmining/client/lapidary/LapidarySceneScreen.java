@@ -1,7 +1,7 @@
 package com.bino.binosmining.client.lapidary;
 
 import com.bino.binosmining.client.ui.BinoUi;
-import com.bino.binosmining.client.ui.Glass;
+import com.bino.binosmining.client.ui.VanillaUi;
 import com.bino.binosmining.client.ui.Tween;
 import com.bino.binosmining.client.ui.UiSound;
 import net.minecraft.client.Minecraft;
@@ -81,7 +81,7 @@ public class LapidarySceneScreen extends Screen {
     // ---------------------------------------------------------------- desenho
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Glass.capture();   // vidro dos menus: copia e desfoca a cena atras da barra
+        // (01/12) visual do jogo (VanillaUi) no lugar do vidro
         LapidaryScene.updateHover();
         boolean overUi = overUi(mouseX, mouseY);
         if (overUi) LapidaryScene.hover = LapidaryScene.Target.NONE;
@@ -100,12 +100,10 @@ public class LapidarySceneScreen extends Screen {
             if (list.isEmpty()) {
                 String t = Component.translatable("lapidary.binosmining.nothing").getString();
                 int w = font.width(t) + 16, y0 = TOP + (int) ((1 - slide()) * -34);
-                Glass.shadow(g, width / 2f - w / 2f, y0, w, SLOT, 7, 3f, 6f, 0.4f);
-                Glass.panel(g, width / 2f - w / 2f, y0, w, SLOT, 7, Glass.PANEL, BinoUi.MENU_BG);
-                g.drawString(font, t, width / 2 - font.width(t) / 2, y0 + 6, BinoUi.TEXT_DIM, false);
+                VanillaUi.panel(g, width / 2f - w / 2f, y0, w, SLOT);
+                g.drawString(font, t, width / 2 - font.width(t) / 2, y0 + 6, VanillaUi.TEXT, false);
             } else {
-                Glass.shadow(g, minX - 4, minY - 4, maxX - minX + 8, maxY - minY + 8, 7, 3f, 6f, 0.4f);
-                Glass.panel(g, minX - 4, minY - 4, maxX - minX + 8, maxY - minY + 8, 7, Glass.PANEL, BinoUi.MENU_BG);
+                VanillaUi.panel(g, minX - 4, minY - 4, maxX - minX + 8, maxY - minY + 8);
             }
         }
 
@@ -115,20 +113,17 @@ public class LapidarySceneScreen extends Screen {
         for (Cell c : cells) {
             ItemStack s = menu.item(c.slot);
             boolean over = !busy && in(mouseX, mouseY, c.x, c.y);
-            float h = hoverAnim.computeIfAbsent(c.slot, k -> new Tween(0f, 70f)).get(over ? 1f : 0f);
-            int bg = mix(0xFF2A2E2B, 0xFF484A49, h);
-            Glass.panel(g, c.x, c.y, SLOT, SLOT, 4, Glass.SLOT.withMilk(0.08f * h).withRim(0.55f + 0.7f * h), bg);
-            int lift = Math.round(h);
-            g.renderItem(s, c.x + 2, c.y + 2 - lift);
-            g.renderItemDecorations(font, s, c.x + 2, c.y + 2 - lift);
-            if (over) tip = s;
+            VanillaUi.slot(g, c.x, c.y, SLOT);
+            g.renderItem(s, c.x + 2, c.y + 2);
+            g.renderItemDecorations(font, s, c.x + 2, c.y + 2);
+            if (over) { VanillaUi.slotHover(g, c.x, c.y, SLOT); tip = s; }
         }
         if (plus != null) {
             boolean over = in(mouseX, mouseY, plus[0], plus[1]);
-            float h = hoverAnim.computeIfAbsent(-1, k -> new Tween(0f, 70f)).get(over ? 1f : 0f);
-            Glass.panel(g, plus[0], plus[1], SLOT, SLOT, 4, Glass.SLOT.withMilk(0.08f * h).withRim(0.55f + 0.7f * h), mix(0xFF2A2E2B, 0xFF484A49, h));
+            VanillaUi.slot(g, plus[0], plus[1], SLOT);
             String t = expanded ? "-" : "+";
-            BinoUi.text(g, font, t, plus[0] + SLOT / 2f - font.width(t), plus[1] + 3, 2f, BinoUi.TEXT, false);
+            BinoUi.text(g, font, t, plus[0] + SLOT / 2f - font.width(t), plus[1] + 3, 2f, VanillaUi.TEXT, false);
+            if (over) VanillaUi.slotHover(g, plus[0], plus[1], SLOT);
             if (over) g.renderTooltip(font, Component.translatable("lapidary.binosmining.more"), mouseX, mouseY);
         }
 

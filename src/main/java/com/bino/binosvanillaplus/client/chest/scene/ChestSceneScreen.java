@@ -3,7 +3,7 @@ package com.bino.binosvanillaplus.client.chest.scene;
 import com.bino.binosmining.client.lapidary.LapidaryCut;
 import com.bino.binosmining.client.lapidary.LapidaryPick;
 import com.bino.binosvanillaplus.client.ui.BinoUi;
-import com.bino.binosvanillaplus.client.ui.Glass;
+import com.bino.binosvanillaplus.client.ui.VanillaUi;
 import com.bino.binosvanillaplus.client.ui.Tween;
 import com.bino.binosvanillaplus.client.ui.UiSound;
 import net.minecraft.client.Minecraft;
@@ -70,7 +70,7 @@ public class ChestSceneScreen extends Screen {
 
     @Override
     public void render(GuiGraphics g, int mouseX, int mouseY, float partialTick) {
-        Glass.capture();   // vidro dos menus: copia e desfoca a cena atras da barra
+        // (01/12) visual do jogo (VanillaUi) no lugar do vidro
         ChestScene.updateHover();
         boolean ui = overUi(mouseX, mouseY);
         if (ui) ChestScene.hoverSlot = -1;
@@ -98,24 +98,21 @@ public class ChestSceneScreen extends Screen {
         for (Cell c : cells) minY = Math.min(minY, c.y);
         int[] pl = plus();
         float bw = 10 * (SLOT + GAP) - GAP + 8, bh = y0() + SLOT - minY + 8;
-        Glass.shadow(g, x0() - 4, minY - 4, bw, bh, 7, 3f, 6f, 0.4f);
-        Glass.panel(g, x0() - 4, minY - 4, bw, bh, 7, Glass.PANEL, BinoUi.MENU_BG);
+        VanillaUi.panel(g, x0() - 4, minY - 4, bw, bh);
         ChestMenu menu = ChestScene.menu();
         for (Cell c : cells) {
             ItemStack s = menu == null ? ItemStack.EMPTY : menu.getSlot(c.slot).getItem();
             boolean over = in(mouseX, mouseY, c.x, c.y);
-            float h = hoverAnim.computeIfAbsent(c.slot, k -> new Tween(0f, 70f)).get(over ? 1f : 0f);
-            Glass.panel(g, c.x, c.y, SLOT, SLOT, 4, Glass.SLOT.withMilk(0.08f * h).withRim(0.55f + 0.7f * h), mix(0xFF2A2E2B, 0xFF484A49, h));
-            int lift = Math.round(h);
-            g.renderItem(s, c.x + 2, c.y + 2 - lift);
-            g.renderItemDecorations(font, s, c.x + 2, c.y + 2 - lift);
-            if (over) tip = s;
+            VanillaUi.slot(g, c.x, c.y, SLOT);
+            g.renderItem(s, c.x + 2, c.y + 2);
+            g.renderItemDecorations(font, s, c.x + 2, c.y + 2);
+            if (over) { VanillaUi.slotHover(g, c.x, c.y, SLOT); tip = s; }
         }
         boolean overPlus = in(mouseX, mouseY, pl[0], pl[1]);
-        float hp = hoverAnim.computeIfAbsent(-1, k -> new Tween(0f, 70f)).get(overPlus ? 1f : 0f);
-        Glass.panel(g, pl[0], pl[1], SLOT, SLOT, 4, Glass.SLOT.withMilk(0.08f * hp).withRim(0.55f + 0.7f * hp), mix(0xFF2A2E2B, 0xFF484A49, hp));
+        VanillaUi.slot(g, pl[0], pl[1], SLOT);
         String t = expanded ? "-" : "+";
-        BinoUi.text(g, font, t, pl[0] + SLOT / 2f - font.width(t), pl[1] + 3, 2f, BinoUi.TEXT, false);
+        BinoUi.text(g, font, t, pl[0] + SLOT / 2f - font.width(t), pl[1] + 3, 2f, VanillaUi.TEXT, false);
+        if (overPlus) VanillaUi.slotHover(g, pl[0], pl[1], SLOT);
 
         // espacos do bau "usados/total", em cima dos itens (no fundo do bau, perto da tampa)
         double[] cp = menu == null || ChestScene.phase != ChestScene.Phase.ACTIVE ? null
