@@ -337,5 +337,14 @@
   "lookat.binosvanillaplus.villager.job": "%s · %s",
   "lookat.binosvanillaplus.villager.nojob": "Sem profissão",
   "lookat.binosvanillaplus.villager.sleeping": "Dormindo",
-  "lookat.binosvanillaplus.villager.baby": "Filhote"
+  "lookat.binosvanillaplus.villager.baby": "Filhote",
+  "item.binosvanillaplus.backpack": "Mochila",
+  "item.binosvanillaplus.backpack.used": "%s/%s espaços usados",
+  "item.binosvanillaplus.backpack.help": "Vista nas costas (B abre). Agachado + botão direito: coloca no chão / estende o saco de dormir",
+  "item.binosvanillaplus.backpack.none": "Você não está com uma mochila nas costas",
+  "block.binosvanillaplus.backpack": "Mochila",
+  "block.binosvanillaplus.sleeping_bag": "Saco de Dormir",
+  "block.binosvanillaplus.sleeping_bag.cant": "Não dá para dormir aqui",
+  "block.binosvanillaplus.sleeping_bag.no_room": "Sem espaço plano para o saco de dormir",
+  "key.binosvanillaplus.backpack": "Abrir mochila"
 }

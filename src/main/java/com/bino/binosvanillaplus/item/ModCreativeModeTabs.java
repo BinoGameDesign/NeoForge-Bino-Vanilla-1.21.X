@@ -37,6 +37,7 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.RESPEC_ESSENCE);
                         output.accept(ModItems.FLASHLIGHT);
                         output.accept(ModItems.ROPE);
+                        output.accept(ModItems.BACKPACK);
                         output.accept(ModItems.CLIMBING_HOOK);
                         output.accept(ModItems.DETONATOR);
                         output.accept(ModItems.EXPLORER_WHISTLE);

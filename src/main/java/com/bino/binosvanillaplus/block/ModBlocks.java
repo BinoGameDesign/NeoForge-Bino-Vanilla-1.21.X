@@ -85,6 +85,14 @@ public class ModBlocks {
                 .sound(SoundType.BONE_BLOCK).instrument(net.minecraft.world.level.block.state.properties.NoteBlockInstrument.XYLOPHONE);
     }
 
+    // Mochila no chao e saco de dormir (01/12): SEM BlockItem (a mochila e' o item BackpackItem; o saco vem nela)
+    public static final DeferredBlock<com.bino.binosvanillaplus.backpack.BackpackBlock> BACKPACK = BLOCKS.register("backpack",
+            () -> new com.bino.binosvanillaplus.backpack.BackpackBlock(BlockBehaviour.Properties.of()
+                    .strength(0.5f).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.DESTROY).noLootTable()));
+    public static final DeferredBlock<com.bino.binosvanillaplus.backpack.SleepingBagBlock> SLEEPING_BAG = BLOCKS.register("sleeping_bag",
+            () -> new com.bino.binosvanillaplus.backpack.SleepingBagBlock(BlockBehaviour.Properties.of()
+                    .strength(0.2f).sound(SoundType.WOOL).noOcclusion().pushReaction(PushReaction.DESTROY).noLootTable()));
+
     // Corda e gancho: SEM BlockItem automatico (os itens sao registrados a mao em ModItems)
     public static final DeferredBlock<RopeBlock> ROPE = BLOCKS.register("rope",
             () -> new RopeBlock(BlockBehaviour.Properties.of()

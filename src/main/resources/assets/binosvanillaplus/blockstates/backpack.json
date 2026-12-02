@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "binosvanillaplus:block/backpack"
+    },
+    "facing=east": {
+      "model": "binosvanillaplus:block/backpack",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "binosvanillaplus:block/backpack",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "binosvanillaplus:block/backpack",
+      "y": 270
+    }
+  }
+}

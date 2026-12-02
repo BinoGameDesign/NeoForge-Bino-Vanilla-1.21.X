@@ -35,6 +35,11 @@ public class ModItems {
     public static final DeferredItem<CyalumeStickItem> CYALUME_STICK = ITEMS.register("cyalume_stick",
             () -> new CyalumeStickItem(new Item.Properties().fireResistant()));
 
+    // Mochila (com saco de dormir): 27 espacos, vai nas costas, tingivel
+    public static final DeferredItem<com.bino.binosvanillaplus.backpack.BackpackItem> BACKPACK = ITEMS.register("backpack",
+            () -> new com.bino.binosvanillaplus.backpack.BackpackItem(new Item.Properties().stacksTo(1)
+                    .component(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY)));
+
     // Corda (a cada item = 1 bloco de corda) e Gancho de Escalada
     public static final DeferredItem<RopeItem> ROPE = ITEMS.register("rope",
             () -> new RopeItem(new Item.Properties()));

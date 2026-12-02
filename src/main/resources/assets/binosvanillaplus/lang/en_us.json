@@ -146,5 +146,14 @@
   "lookat.binosvanillaplus.villager.job": "%s · %s",
   "lookat.binosvanillaplus.villager.nojob": "No profession",
   "lookat.binosvanillaplus.villager.sleeping": "Sleeping",
-  "lookat.binosvanillaplus.villager.baby": "Baby"
+  "lookat.binosvanillaplus.villager.baby": "Baby",
+  "item.binosvanillaplus.backpack": "Backpack",
+  "item.binosvanillaplus.backpack.used": "%s/%s slots used",
+  "item.binosvanillaplus.backpack.help": "Wear it on your back (B opens). Sneak + right-click: place it / unroll the sleeping bag",
+  "item.binosvanillaplus.backpack.none": "You are not wearing a backpack",
+  "block.binosvanillaplus.backpack": "Backpack",
+  "block.binosvanillaplus.sleeping_bag": "Sleeping Bag",
+  "block.binosvanillaplus.sleeping_bag.cant": "You can't sleep here",
+  "block.binosvanillaplus.sleeping_bag.no_room": "Not enough flat space for the sleeping bag",
+  "key.binosvanillaplus.backpack": "Open backpack"
 }

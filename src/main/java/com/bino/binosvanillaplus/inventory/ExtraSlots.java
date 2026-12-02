@@ -38,7 +38,7 @@ public class ExtraSlots extends ItemStackHandler {
             case NECKLACE -> s.is(NECKLACES);
             case RING -> s.is(RINGS);
             case RANGED -> s.getItem() instanceof BowItem || s.getItem() instanceof CrossbowItem || s.getItem() instanceof TridentItem;
-            case BACK -> s.getItem() instanceof ElytraItem;
+            case BACK -> s.getItem() instanceof ElytraItem || s.getItem() instanceof com.bino.binosvanillaplus.backpack.BackpackItem;   // uma ou outra
             default -> false;
         };
     }

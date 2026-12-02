@@ -23,6 +23,7 @@ public final class InventoryActions {
                     Component.translatable("container.binosvanillaplus.inventory")));
             return;
         }
+        if (action == InventoryActionPayload.BACKPACK) { com.bino.binosvanillaplus.backpack.BackpackEvents.open(p); return; }
         sort(p, action);
     }
 
