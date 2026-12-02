@@ -12,7 +12,9 @@
         "client.LevelRendererMiningMixin",
         "client.LivingEntityRendererForgeOutlineMixin",
         "client.PlayerRendererHandArmorMixin",
-        "client.MinecraftGlowMixin"
+        "client.MinecraftGlowMixin",
+        "client.GameRendererHideHandsMixin",
+        "client.PunchyArmHideMixin"
     ],
     "injectors": {
         "defaultRequire": 1

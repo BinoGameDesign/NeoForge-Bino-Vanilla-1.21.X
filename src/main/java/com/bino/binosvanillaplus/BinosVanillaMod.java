@@ -95,6 +95,8 @@ public class BinosVanillaMod {
             com.bino.binosmining.client.MiningClientHooks.recipeBrowser = s -> new com.bino.binosvanillaplus.client.recipes.RecipeLookupScreen(s,
                     com.bino.binosvanillaplus.client.recipes.RecipeLookupScreen.Mode.BROWSE, null);
             com.bino.binosmining.client.MiningClientHooks.isRecipeBrowser = s -> s instanceof com.bino.binosvanillaplus.client.recipes.RecipeLookupScreen;
+            // a cena do bau tambem esconde a mao de mods como o Punchy
+            com.bino.binosmining.client.MiningClientHooks.extraHideHands = com.bino.binosvanillaplus.client.chest.scene.ChestScene::active;
             // a textura da Chave Dimensional muda com o nivel (ver models/item/dimensional_key.json)
             event.enqueueWork(() -> net.minecraft.client.renderer.item.ItemProperties.register(
                     com.bino.binosvanillaplus.item.ModItems.DIMENSIONAL_KEY.get(),
