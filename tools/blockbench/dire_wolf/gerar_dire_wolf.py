@@ -7,55 +7,74 @@ import numpy as np
 from PIL import Image
 
 random.seed(3)
-TW = TH = 128
+TW, TH = 128, 256
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 FUR = (112, 103, 93); DARK = (66, 60, 55); LIGHT = (156, 146, 130); PAW = (70, 64, 58); CLAW = (38, 35, 33)
 
 # (nome, osso, from, to, cor)   -- o lobo olha para o norte (-z), pes no y=0
+# (03/12, 2a versao) postura de caca: ombros altos com uma corcova de pelo espetado, cabeca baixa e para a frente,
+# patas da frente compridas e abertas, traseiro agachado, rabo baixo. Cores neutras (o Bino pinta por cima).
 CUBES = [
-    ("body",        "body",    (-6, 13, -10), (6, 25, 12), FUR),
-    ("ruff",        "body",    (-7, 12, -13), (7, 26, -4), LIGHT),
-    ("back_fur",    "body",    (-4, 25, -12), (4, 28, 4),  DARK),
-    ("back_fur2",   "body",    (-2, 28, -10), (2, 30, -1), DARK),
-    ("hip_fur",     "body",    (-6, 24, 4),   (6, 26, 12), DARK),
-    ("neck",        "neck",    (-4, 19, -18), (4, 27, -11), FUR),
-    ("head",        "head",    (-5, 19, -25), (5, 28, -17), FUR),
-    ("snout",       "head",    (-3, 19, -31), (3, 24, -25), LIGHT),
-    ("nose",        "head",    (-1, 23, -32), (1, 25, -30), CLAW),
-    ("brow",        "head",    (-5, 26, -26), (5, 28, -24), DARK),
-    ("ear_left",    "ear_left",  (1, 28, -21), (4, 33, -19), DARK),
-    ("ear_right",   "ear_right", (-4, 28, -21), (-1, 33, -19), DARK),
-    ("jaw",         "jaw",     (-2, 17, -30), (2, 19, -24), LIGHT),
-    ("leg_fl",      "leg_front_left",  (1, 2, -9), (5, 15, -5), FUR),
-    ("paw_fl",      "leg_front_left",  (1, 0, -10), (5, 2, -5), PAW),
-    ("leg_fr",      "leg_front_right", (-5, 2, -9), (-1, 15, -5), FUR),
-    ("paw_fr",      "leg_front_right", (-5, 0, -10), (-1, 2, -5), PAW),
-    ("thigh_bl",    "leg_back_left",   (1, 10, 5), (6, 20, 12), FUR),
-    ("shin_bl",     "shin_back_left",  (1, 2, 7), (5, 11, 11), FUR),
-    ("paw_bl",      "shin_back_left",  (1, 0, 5), (5, 2, 11), PAW),
-    ("thigh_br",    "leg_back_right",  (-6, 10, 5), (-1, 20, 12), FUR),
-    ("shin_br",     "shin_back_right", (-5, 2, 7), (-1, 11, 11), FUR),
-    ("paw_br",      "shin_back_right", (-5, 0, 5), (-1, 2, 11), PAW),
-    ("tail",        "tail",    (-2, 18, 12), (2, 23, 22), FUR),
-    ("tail_tip",    "tail",    (-2, 17, 22), (2, 22, 28), DARK),
+    ("body",        "body",    (-6, 12, -8),  (6, 23, 14), FUR),
+    ("chest",       "body",    (-7, 10, -13), (7, 25, -3), LIGHT),
+    ("hump",        "body",    (-7, 24, -15), (7, 31, 3),  DARK),
+    ("hump_top",    "body",    (-5, 31, -13), (5, 34, -2), DARK),
+    ("rump_fur",    "body",    (-6, 23, 3),   (6, 25, 14), DARK),
+    ("spike_1",     "spike_1", (-2, 33, -13), (2, 41, -10), DARK),
+    ("spike_2",     "spike_2", (-5, 32, -9),  (-1, 39, -6), DARK),
+    ("spike_3",     "spike_3", (1, 32, -9),   (5, 39, -6),  DARK),
+    ("spike_4",     "spike_4", (-2, 32, -6),  (2, 40, -3),  DARK),
+    ("spike_5",     "spike_5", (-5, 29, -2),  (-1, 35, 1),  DARK),
+    ("spike_6",     "spike_6", (1, 29, -2),   (5, 35, 1),   DARK),
+    ("spike_7",     "spike_7", (-2, 28, 1),   (2, 33, 4),   DARK),
+    ("neck",        "neck",    (-4, 18, -21), (4, 27, -11), FUR),
+    ("neck_fur",    "neck",    (-5, 24, -21), (5, 29, -12), DARK),
+    ("head",        "head",    (-5, 17, -29), (5, 26, -20), FUR),
+    ("cheek_l",     "head",    (5, 17, -27),  (7, 22, -21), LIGHT),
+    ("cheek_r",     "head",    (-7, 17, -27), (-5, 22, -21), LIGHT),
+    ("snout",       "head",    (-3, 18, -36), (3, 23, -29), LIGHT),
+    ("nose",        "head",    (-1, 21, -37), (1, 23, -35), CLAW),
+    ("brow",        "head",    (-5, 24, -30), (5, 26, -28), DARK),
+    ("ear_left",    "ear_left",  (1, 26, -24), (5, 32, -22), DARK),
+    ("ear_right",   "ear_right", (-5, 26, -24), (-1, 32, -22), DARK),
+    ("jaw",         "jaw",     (-2, 16, -35), (2, 18, -28), LIGHT),
+    ("leg_fl",      "leg_front_left",  (2, 3, -12), (6, 17, -7), FUR),
+    ("paw_fl",      "leg_front_left",  (1, 0, -14), (7, 3, -7), PAW),
+    ("leg_fr",      "leg_front_right", (-6, 3, -12), (-2, 17, -7), FUR),
+    ("paw_fr",      "leg_front_right", (-7, 0, -14), (-1, 3, -7), PAW),
+    ("thigh_bl",    "leg_back_left",   (1, 9, 5), (7, 21, 13), FUR),
+    ("shin_bl",     "shin_back_left",  (2, 2, 9), (6, 11, 13), FUR),
+    ("paw_bl",      "shin_back_left",  (1, 0, 6), (7, 2, 13), PAW),
+    ("thigh_br",    "leg_back_right",  (-7, 9, 5), (-1, 21, 13), FUR),
+    ("shin_br",     "shin_back_right", (-6, 2, 9), (-2, 11, 13), FUR),
+    ("paw_br",      "shin_back_right", (-7, 0, 6), (-1, 2, 13), PAW),
+    ("tail",        "tail",    (-2, 16, 13), (2, 21, 23), FUR),
+    ("tail_tip",    "tail",    (-2, 15, 23), (2, 20, 29), DARK),
 ]
 # ossos: (nome, pai, pivo, rotacao)
 BONES = [
     ("root", None, (0, 0, 0), (0, 0, 0)),
-    ("body", "root", (0, 18, 0), (0, 0, 0)),
-    ("neck", "body", (0, 23, -11), (0, 0, 0)),
-    ("head", "neck", (0, 23, -18), (0, 0, 0)),
-    ("jaw", "head", (0, 19, -24), (0, 0, 0)),
-    ("ear_left", "head", (2.5, 28, -20), (0, 0, 0)),
-    ("ear_right", "head", (-2.5, 28, -20), (0, 0, 0)),
-    ("leg_front_left", "body", (3, 15, -7), (0, 0, 0)),
-    ("leg_front_right", "body", (-3, 15, -7), (0, 0, 0)),
-    ("leg_back_left", "body", (3.5, 19, 8), (0, 0, 0)),
-    ("shin_back_left", "leg_back_left", (3, 11, 9), (0, 0, 0)),
-    ("leg_back_right", "body", (-3.5, 19, 8), (0, 0, 0)),
-    ("shin_back_right", "leg_back_right", (-3, 11, 9), (0, 0, 0)),
-    ("tail", "body", (0, 22, 12), (35, 0, 0)),
+    ("body", "root", (0, 18, 0), (8, 0, 0)),          # traseiro mais baixo que os ombros
+    ("spike_1", "body", (0, 33, -11), (30, 0, 0)),   # pelo espetado da corcova, deitado para tras
+    ("spike_2", "body", (-3, 32, -7), (38, 0, 12)),
+    ("spike_3", "body", (3, 32, -7), (38, 0, -12)),
+    ("spike_4", "body", (0, 32, -4), (45, 0, 0)),
+    ("spike_5", "body", (-3, 29, -1), (55, 0, 15)),
+    ("spike_6", "body", (3, 29, -1), (55, 0, -15)),
+    ("spike_7", "body", (0, 28, 2), (62, 0, 0)),
+    ("neck", "body", (0, 24, -12), (-38, 0, 0)),      # cabeca baixa
+    ("head", "neck", (0, 22, -20), (18, 0, 0)),
+    ("jaw", "head", (0, 18, -28), (-12, 0, 0)),       # boca entreaberta
+    ("ear_left", "head", (3, 26, -23), (30, 0, -10)),
+    ("ear_right", "head", (-3, 26, -23), (30, 0, 10)),
+    ("leg_front_left", "body", (4, 17, -9), (-12, 0, -6)),   # patas da frente compridas, abertas e para a frente
+    ("leg_front_right", "body", (-4, 17, -9), (-12, 0, 6)),
+    ("leg_back_left", "body", (4, 19, 9), (18, 0, 0)),      # traseiro agachado
+    ("shin_back_left", "leg_back_left", (4, 10, 11), (-34, 0, 0)),
+    ("leg_back_right", "body", (-4, 19, 9), (18, 0, 0)),
+    ("shin_back_right", "leg_back_right", (-4, 10, 11), (-34, 0, 0)),
+    ("tail", "body", (0, 20, 13), (50, 0, 0)),               # rabo baixo
 ]
 
 def u4():
