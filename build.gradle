@@ -252,13 +252,53 @@ idea {
 }
 
 // ---------------------------------------------------------------------------------------------- release
-// Grupo "release" no painel do Gradle (IntelliJ): gera os .jar do Mining e do Movement juntos.
-// Os dois arquivos ficam em build/release/ (a pasta e' limpa a cada vez, so ficam os jars novos).
-// Para mudar a versao: mining_mod_version e movement_mod_version no gradle.properties.
-tasks.register('release', Sync) {
+// Grupo "release" no painel do Gradle (IntelliJ > Tasks > release > release): gera UM .jar com o Mining e o Movement
+// juntos (os dois mods continuam separados por dentro: cada um com seu modId, mas num arquivo so).
+// Sai em build/release/ (a pasta e' limpa a cada vez). Versoes: mining/gradle.properties e movement/gradle.properties.
+def releaseMods = [':mining', ':movement']
+
+// junta os dois neoforge.mods.toml num so: o cabecalho do primeiro + os blocos [[mods]]/[[mixins]]/[[dependencies]] de cada um
+def releaseToml = tasks.register('releaseModsToml') {
     group = 'release'
-    description = 'Gera os jars do Mining e do Movement em build/release/'
-    from(project(':mining').tasks.named('jar'))
-    from(project(':movement').tasks.named('jar'))
-    into(layout.buildDirectory.dir('release'))
+    def inFiles = releaseMods.collect { project(it).layout.projectDirectory.file('build/generated/sources/modMetadata/META-INF/neoforge.mods.toml').asFile }
+    def outFile = layout.buildDirectory.file('release-meta/META-INF/neoforge.mods.toml')
+    dependsOn(releaseMods.collect { "${it}:generateModMetadata" })
+    inputs.files(inFiles)
+    outputs.file(outFile)
+    doLast {
+        def out = new StringBuilder()
+        inFiles.eachWithIndex { File f, int n ->
+            def text = f.getText('UTF-8')
+            if (n > 0) text = text.substring(text.indexOf('[[mods]]'))   // tira modLoader/loaderVersion/license repetidos
+            out.append(text).append('\n')
+        }
+        def o = outFile.get().asFile
+        o.parentFile.mkdirs()
+        o.setText(out.toString(), 'UTF-8')
+    }
+}
+
+def releaseJar = tasks.register('releaseJar', Jar) {
+    group = 'release'
+    description = 'Um jar com o Mining e o Movement'
+    archiveFileName = "binos-mining-movement-${project(':mining').version}+${project(':movement').version}-neoforge-${minecraft_version}.jar"
+    destinationDirectory = layout.buildDirectory.dir('release')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    releaseMods.each { m ->
+        def j = project(m).tasks.named('jar')
+        dependsOn(j)
+        from(zipTree(j.flatMap { it.archiveFile })) {
+            exclude 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF'
+        }
+    }
+    from(layout.buildDirectory.dir('release-meta')) { builtBy releaseToml }
+    dependsOn(releaseToml)
+}
+
+tasks.register('release', Delete) {
+    group = 'release'
+    description = 'Gera build/release/ com um jar so (Mining + Movement)'
+    // limpa jars antigos da pasta e gera o novo
+    delete(fileTree(layout.buildDirectory.dir('release')) { include '*.jar' })
+    finalizedBy(releaseJar)
 }
