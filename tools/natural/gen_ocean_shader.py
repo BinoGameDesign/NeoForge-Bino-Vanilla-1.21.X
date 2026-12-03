@@ -320,11 +320,13 @@ void main() {{
     float sceneRaw = texture(SceneDepth2, suv).r;
     float thick = 1e4;
     vec2 bottomP = vP0;   // ponto do fundo visto atraves da agua (para a luz do fundo)
+    vec3 bottomRel = vRel;
     if (sceneRaw < 0.99999) {{
         float fragLin = linz(gl_FragCoord.z);
         float ratio = linz(sceneRaw) / max(fragLin, 1e-3);
         thick = max(linz(sceneRaw) - fragLin, 0.0) * dist / max(fragLin, 1e-3);   // agua atravessada pelo olhar
         bottomP = vP + vRel.xz * (ratio - 1.0);
+        bottomRel = vRel * ratio;
     }}
     float thickV = thick * max(abs(V.y), 0.3);   // mais ou menos a profundidade ali
     // ruido macio (sem as linhas da renda: no raso viravam teia de aranha)
@@ -364,7 +366,10 @@ void main() {{
         float cA = texture(DetailTex, bottomP / 4.2 + vec2(Time * 0.045, Time * 0.03)).b;
         float cB = texture(DetailTex, bq / 3.3 - vec2(Time * 0.03, -Time * 0.04)).b;
         float caust = pow(clamp(1.0 - abs(cA - cB) * 3.6, 0.0, 1.0), 10.0);
-        float cs = caust * exp(-thickV * 0.3) * sunUp * day * (1.0 - Rain * 0.8) * (1.0 - foam);
+        // (03/12) so em cima dos blocos (face virada para cima), nao nas laterais
+        vec3 nb = cross(dFdx(bottomRel), dFdy(bottomRel));
+        float topFace = smoothstep(0.8, 0.95, abs(nb.y) / max(length(nb), 1e-6));
+        float cs = caust * topFace * exp(-thickV * 0.3) * sunUp * day * (1.0 - Rain * 0.8) * (1.0 - foam);
         col = mix(col, vec3(1.0, 1.0, 0.9) * light * 1.5, clamp(cs * 0.6 / max(alpha + cs * 0.4, 0.2), 0.0, 1.0));
         alpha = max(alpha, cs * 0.5);
     }}
@@ -406,4 +411,53 @@ U += [f("Group00", 4, [1, 0, 0, 0]), f("Group01", 4, [1, 0, 0, 0]), f("Group10",
 json.dump({"vertex": "binosnatural:natural_ocean", "fragment": "binosnatural:natural_ocean", "attributes": ["Position"],
            "samplers": [{"name": "MaskTex"}, {"name": "ColorTex"}, {"name": "DetailTex"}, {"name": "SceneDepth"}, {"name": "SceneDepth2"}], "uniforms": U},
           open(OUT + 'natural_ocean.json', 'w'), indent=2)
+# (03/12) luz do sol no fundo vista de dentro da agua
+CAUSTICS_VSH = r'''#version 150
+// Natural+ (03/12): luz do sol no fundo do mar vista de dentro da agua. Desenha a tela inteira; o fundo vem da
+// profundidade do mundo. (gerado por tools/natural/gen_ocean_shader.py)
+in vec3 Position;
+out vec2 uv;
+void main() {
+    uv = Position.xy * 0.5 + 0.5;
+    gl_Position = vec4(Position.xy, 0.0, 1.0);
+}
+'''
+CAUSTICS_FSH = r'''#version 150
+// Natural+ (03/12): luz do sol no fundo do mar vista de dentro da agua (com e sem shaderpack). So em cima dos blocos,
+// so no mar aberto (mascara), mais fraca quanto mais fundo e quanto mais longe.  (gerado por gen_ocean_shader.py)
+uniform sampler2D SceneDepth;
+uniform sampler2D MaskTex;
+uniform sampler2D DetailTex;
+uniform mat4 InvProj;
+uniform mat4 InvView;
+uniform vec2 CamMod;
+uniform float SurfaceRel;
+uniform float Time;
+uniform float Strength;
+in vec2 uv;
+out vec4 fragColor;
+
+void main() {
+    float d = texture(SceneDepth, uv).r;
+    if (d >= 0.99999) discard;
+    vec4 v = InvProj * vec4(uv * 2.0 - 1.0, d * 2.0 - 1.0, 1.0);
+    v /= v.w;
+    vec3 rel = (InvView * vec4(v.xyz, 0.0)).xyz;   // em relacao a camera, no mundo
+    float under = SurfaceRel - rel.y;               // quanto abaixo da superficie
+    if (under < 0.2) discard;
+    vec2 p = CamMod + rel.xz;
+    if (texelFetch(MaskTex, ivec2(floor(p)) & 1023, 0).a < 0.5) discard;   // so no mar aberto
+    vec3 nb = cross(dFdx(rel), dFdy(rel));
+    float topFace = smoothstep(0.8, 0.95, abs(nb.y) / max(length(nb), 1e-6));
+    vec2 bq = mat2(0.8, -0.6, 0.6, 0.8) * p;
+    float cA = texture(DetailTex, p / 4.2 + vec2(Time * 0.045, Time * 0.03)).b;
+    float cB = texture(DetailTex, bq / 3.3 - vec2(Time * 0.03, -Time * 0.04)).b;
+    float caust = pow(clamp(1.0 - abs(cA - cB) * 3.6, 0.0, 1.0), 10.0);
+    float k = caust * topFace * exp(-under * 0.14) * exp(-length(rel) / 26.0) * Strength;
+    fragColor = vec4(vec3(0.75, 0.95, 1.0) * k, 1.0);
+}
+'''
+open(OUT + 'natural_caustics.vsh', 'w').write(CAUSTICS_VSH)
+open(OUT + 'natural_caustics.fsh', 'w').write(CAUSTICS_FSH)
+json.dump({'vertex': 'binosnatural:natural_caustics', 'fragment': 'binosnatural:natural_caustics', 'attributes': ['Position'], 'samplers': [{'name': 'SceneDepth'}, {'name': 'MaskTex'}, {'name': 'DetailTex'}], 'uniforms': [{'name': 'InvProj', 'type': 'matrix4x4', 'count': 16, 'values': [1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0]}, {'name': 'InvView', 'type': 'matrix4x4', 'count': 16, 'values': [1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0, 0, 0, 0, 0, 1.0]}, {'name': 'CamMod', 'type': 'float', 'count': 2, 'values': [0, 0]}, {'name': 'SurfaceRel', 'type': 'float', 'count': 1, 'values': [0]}, {'name': 'Time', 'type': 'float', 'count': 1, 'values': [0]}, {'name': 'Strength', 'type': 'float', 'count': 1, 'values': [0]}]}, open(OUT + 'natural_caustics.json', 'w'), indent=2)
 print('ok')

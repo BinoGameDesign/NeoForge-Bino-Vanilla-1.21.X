@@ -4,6 +4,7 @@ import com.bino.binosnatural.BinosNatural;
 import com.bino.binosnatural.ocean.Waves;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -32,6 +33,7 @@ public final class OceanRenderer {
     private OceanRenderer() {}
 
     static ShaderInstance shader;
+    static ShaderInstance caustics;   // (03/12) luz do sol no fundo vista de dentro da agua
     private static VertexBuffer mesh;
     private static final ResourceLocation DETAIL = ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "textures/environment/ocean_detail.png");
     private static final int SEGMENTS = 192, RINGS = 152;
@@ -187,5 +189,61 @@ public final class OceanRenderer {
         RenderSystem.enableCull();
         RenderSystem.disableBlend();
         if (iris) RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+    }
+
+    /**
+     * (03/12) Luz do sol desenhando no fundo, vista de DENTRO da agua (com e sem shaderpack). Um desenho da tela inteira
+     * que acha o fundo pela profundidade do mundo e soma a luz so em cima dos blocos do mar aberto.
+     * Sem shaderpack: logo depois do mar (usa a copia da profundidade feita em draw). Com shaderpack: no fim do quadro.
+     */
+    static void drawCaustics(ClientLevel level, boolean iris) {
+        if (caustics == null || !captured) return;
+        Minecraft mc = Minecraft.getInstance();
+        float pt = capPt;
+        float sunY = (float) Math.cos(level.getSunAngle(pt));
+        float sunUp = Math.max(0f, Math.min(1f, (sunY + 0.05f) / 0.3f));
+        float day = Math.max(0f, Math.min(1f, (level.getSkyDarken(pt) - 0.2f) / 0.8f));
+        float strength = sunUp * day * (1f - level.getRainLevel(pt) * 0.8f) * 0.55f;
+        if (strength < 0.01f) return;
+        int depth;
+        if (iris) {
+            depth = IrisDepth.noTranslucents();
+            if (depth < 0) depth = IrisDepth.main();
+            if (depth < 0) return;
+        } else {
+            if (depthCopy == null) return;
+            depth = depthCopy.getDepthTextureId();
+        }
+        Vec3 cp = capCam;
+        double ax = Math.floor(cp.x / 4096) * 4096, az = Math.floor(cp.z / 4096) * 4096;
+        double base = level.getSeaLevel() - 1 + com.bino.binosnatural.ocean.OceanColumn.SURFACE;
+        Waves.State s = Waves.state(level, pt);
+        caustics.safeGetUniform("InvProj").set(new Matrix4f(capProj).invert());
+        caustics.safeGetUniform("InvView").set(new Matrix4f(capMv).invert());
+        caustics.safeGetUniform("CamMod").set((float) (cp.x - ax), (float) (cp.z - az));
+        caustics.safeGetUniform("SurfaceRel").set((float) (base - cp.y));
+        caustics.safeGetUniform("Time").set((float) s.t);
+        caustics.safeGetUniform("Strength").set(strength);
+        caustics.setSampler("SceneDepth", depth);
+        caustics.setSampler("MaskTex", OceanMask.textureId());
+        caustics.setSampler("DetailTex", mc.getTextureManager().getTexture(DETAIL).getId());
+
+        if (iris) mc.getMainRenderTarget().bindWrite(true);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(com.mojang.blaze3d.platform.GlStateManager.SourceFactor.ONE, com.mojang.blaze3d.platform.GlStateManager.DestFactor.ONE);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.setShader(() -> caustics);
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        bb.addVertex(-1f, -1f, 0f);
+        bb.addVertex(1f, -1f, 0f);
+        bb.addVertex(1f, 1f, 0f);
+        bb.addVertex(-1f, 1f, 0f);
+        MeshData md = bb.build();
+        if (md != null) BufferUploader.drawWithShader(md);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
     }
 }

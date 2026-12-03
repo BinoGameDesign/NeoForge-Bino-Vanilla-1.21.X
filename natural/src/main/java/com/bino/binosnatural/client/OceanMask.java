@@ -74,6 +74,52 @@ public final class OceanMask {
         return out;
     }
 
+    // (03/12, pedido do Bino) cor da agua mais tropical, menos nos lugares frios (que ficam como no jogo), e cada
+    // regiao com a sua (mangue, pantano...). A mistura entre colunas e' feita pelo jogo (media do bioma em volta).
+    private static int waterColor(ClientLevel level, net.minecraft.core.BlockPos pos) {
+        var biome = level.getBiome(pos);
+        int vanilla = biome.value().getWaterColor();   // a media entre regioes e' feita em waterColorSmooth
+        String id = biome.unwrapKey().map(k -> k.location().getPath()).orElse("");
+        int target;
+        switch (id) {
+            case "warm_ocean" -> target = 0x1ED2D2;                                  // turquesa de praia tropical
+            case "lukewarm_ocean", "deep_lukewarm_ocean" -> target = 0x22B9D6;
+            case "ocean", "deep_ocean" -> target = 0x2B9CD8;                         // azul tropical
+            case "mangrove_swamp" -> target = 0x3F8C6C;                             // verde-agua do mangue
+            case "swamp" -> target = 0x5B7F58;                                      // verde barrento
+            case "beach", "stony_shore" -> target = 0x26B4D6;
+            case "mushroom_fields" -> target = 0x3C8FB8;
+            case "cold_ocean", "deep_cold_ocean", "frozen_ocean", "deep_frozen_ocean", "snowy_beach",
+                 "frozen_river", "snowy_plains", "snowy_taiga", "ice_spikes", "grove", "snowy_slopes", "jagged_peaks", "frozen_peaks" -> { return vanilla; }
+            default -> {
+                float temp = biome.value().getBaseTemperature();
+                if (temp < 0.35f || biome.value().coldEnoughToSnow(pos)) return vanilla;   // frio: como no jogo
+                target = 0x2AA8D6;
+                // so um pouco mais tropical nos biomas de terra (rios, florestas...)
+                return mix(vanilla, target, Math.min(1f, (temp - 0.35f) / 0.6f) * 0.55f);
+            }
+        }
+        return target;
+    }
+
+    /** media de 3x3 pontos (a cada 4 blocos): a troca de cor entre regioes fica suave, sem linha */
+    private static int waterColorSmooth(ClientLevel level, int x, int y, int z, net.minecraft.core.BlockPos.MutableBlockPos bp) {
+        int r = 0, g = 0, b = 0;
+        for (int dz = -4; dz <= 4; dz += 4)
+            for (int dx = -4; dx <= 4; dx += 4) {
+                int c = waterColor(level, bp.set(x + dx, y, z + dz));
+                r += c >> 16 & 255; g += c >> 8 & 255; b += c & 255;
+            }
+        return (r / 9) << 16 | (g / 9) << 8 | (b / 9);
+    }
+
+    private static int mix(int a, int b, float t) {
+        int r = (int) ((a >> 16 & 255) + ((b >> 16 & 255) - (a >> 16 & 255)) * t);
+        int g = (int) ((a >> 8 & 255) + ((b >> 8 & 255) - (a >> 8 & 255)) * t);
+        int bl = (int) ((a & 255) + ((b & 255) - (a & 255)) * t);
+        return r << 16 | g << 8 | bl;
+    }
+
     public static void chunkLoaded(int cx, int cz) {
         // o chunk e os vizinhos (a distancia ate a terra atravessa a borda)
         // (03/12) raio 2: a distancia ate a terra vai a ~110 blocos (o resto e' corrigido pela releitura em volta)
@@ -208,7 +254,7 @@ public final class OceanMask {
             for (int x = 0; x < 16; x++) {
                 int d = OceanColumn.depth(level, cx * 16 + x, cz * 16 + z, sea);
                 if (d >= 0) {
-                    int wc = net.minecraft.client.renderer.BiomeColors.getAverageWaterColor(level, bp.set(cx * 16 + x, sea - 1, cz * 16 + z));
+                    int wc = waterColorSmooth(level, cx * 16 + x, sea - 1, cz * 16 + z, bp);
                     int c = 0xFF000000 | (wc & 255) << 16 | (wc >> 8 & 255) << 8 | (wc >> 16 & 255);   // RGB -> ABGR
                     if (colImg.getPixelRGBA(tx + x, tz + z) != c) { colImg.setPixelRGBA(tx + x, tz + z, c); colChanged = true; }
                 }

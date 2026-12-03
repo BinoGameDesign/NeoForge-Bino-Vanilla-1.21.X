@@ -244,11 +244,13 @@ void main() {
     float sceneRaw = texture(SceneDepth2, suv).r;
     float thick = 1e4;
     vec2 bottomP = vP0;   // ponto do fundo visto atraves da agua (para a luz do fundo)
+    vec3 bottomRel = vRel;
     if (sceneRaw < 0.99999) {
         float fragLin = linz(gl_FragCoord.z);
         float ratio = linz(sceneRaw) / max(fragLin, 1e-3);
         thick = max(linz(sceneRaw) - fragLin, 0.0) * dist / max(fragLin, 1e-3);   // agua atravessada pelo olhar
         bottomP = vP + vRel.xz * (ratio - 1.0);
+        bottomRel = vRel * ratio;
     }
     float thickV = thick * max(abs(V.y), 0.3);   // mais ou menos a profundidade ali
     // ruido macio (sem as linhas da renda: no raso viravam teia de aranha)
@@ -288,7 +290,10 @@ void main() {
         float cA = texture(DetailTex, bottomP / 4.2 + vec2(Time * 0.045, Time * 0.03)).b;
         float cB = texture(DetailTex, bq / 3.3 - vec2(Time * 0.03, -Time * 0.04)).b;
         float caust = pow(clamp(1.0 - abs(cA - cB) * 3.6, 0.0, 1.0), 10.0);
-        float cs = caust * exp(-thickV * 0.3) * sunUp * day * (1.0 - Rain * 0.8) * (1.0 - foam);
+        // (03/12) so em cima dos blocos (face virada para cima), nao nas laterais
+        vec3 nb = cross(dFdx(bottomRel), dFdy(bottomRel));
+        float topFace = smoothstep(0.8, 0.95, abs(nb.y) / max(length(nb), 1e-6));
+        float cs = caust * topFace * exp(-thickV * 0.3) * sunUp * day * (1.0 - Rain * 0.8) * (1.0 - foam);
         col = mix(col, vec3(1.0, 1.0, 0.9) * light * 1.5, clamp(cs * 0.6 / max(alpha + cs * 0.4, 0.2), 0.0, 1.0));
         alpha = max(alpha, cs * 0.5);
     }
