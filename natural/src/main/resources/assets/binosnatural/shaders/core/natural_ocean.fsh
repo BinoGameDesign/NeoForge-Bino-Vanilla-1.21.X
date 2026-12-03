@@ -265,6 +265,12 @@ void main() {
         float window = smoothstep(0.64, 0.74, max(dot(V, upw), 0.0));
         col = mix(mix(deep * 2.2, scat * 0.35, 0.3) * light, SkyCol * light * 1.1 + vec3(0.05), window);
         alpha = mix(0.7, 0.85, window);
+        if (UseSceneDepth > 0.5) {
+            // (02/12) com shaderpack: embaixo d'agua quem manda e' o shaderpack (nevoa, raios de luz, cor do fundo).
+            // A superficie vista de baixo fica so um veu leve: janela clara no meio, um pouco de reflexo fora dela.
+            col = mix(mix(OFogColor.rgb, deep * light * 2.0, 0.4), SkyCol * light * 1.1 + vec3(0.05), window);
+            alpha = mix(0.32, 0.1, window) + foam * 0.25;
+        }
     }
 
     float fd = OFogShape == 0 ? dist : max(length(vRel.xz), abs(vRel.y));
@@ -272,5 +278,6 @@ void main() {
     float fEnd = min(OFogEnd, MaxDist * 0.95), fStart = min(OFogStart, fEnd * 0.6);
     float fogV = fd <= fStart ? 0.0 : (fd < fEnd ? smoothstep(fStart, fEnd, fd) : 1.0);
     col = mix(col, OFogColor.rgb, fogV * OFogColor.a);
+    if (below && UseSceneDepth > 0.5) alpha *= 1.0 - fogV;   // longe, a superficie some na nevoa do proprio shaderpack
     fragColor = vec4(col, alpha);
 }
