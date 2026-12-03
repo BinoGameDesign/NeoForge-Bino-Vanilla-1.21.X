@@ -40,7 +40,8 @@ public class BackpackLayer extends RenderLayer<AbstractClientPlayer, PlayerModel
         getParentModel().body.translateAndRotate(ps);
         // ---- a mochila: centro do modelo ~ meio das costas
         ps.pushPose();
-        ps.translate(0, 7.5f / 16f, (2f + 3.2f) / 16f + out);
+        // (03/12) modelo novo do Bino: subiu 4 px no bloco (para nao afundar no chao); aqui desce de volta
+        ps.translate(0, (7.5f + 4f * 0.85f) / 16f, (2f + 3.2f) / 16f + out);
         ps.scale(0.85f, 0.85f, 0.85f);
         ps.mulPose(Axis.XP.rotationDegrees(180f));   // modelo de bloco (Y para cima, bolso para o norte) -> costas
         ir.renderStatic(pack, ItemDisplayContext.NONE, light, OverlayTexture.NO_OVERLAY, ps, buf, player.level(), player.getId());

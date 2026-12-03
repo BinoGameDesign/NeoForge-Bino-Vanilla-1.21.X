@@ -33,8 +33,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 // estiverem livres); quebrar solta a mochila inteira (com os itens dentro).
 public class BackpackBlock extends BaseEntityBlock {
     public static final MapCodec<BackpackBlock> CODEC = simpleCodec(BackpackBlock::new);
-    private static final VoxelShape SHAPE = Block.box(3, 0, 4, 13, 12, 12);
-    private static final VoxelShape SHAPE_X = Block.box(4, 0, 3, 12, 12, 13);
+    private static final VoxelShape SHAPE = Block.box(2, 0, 3, 14, 16, 13);   // (03/12) modelo novo do Bino
+    private static final VoxelShape SHAPE_X = Block.box(3, 0, 2, 13, 16, 14);
 
     public BackpackBlock(Properties p) {
         super(p);
