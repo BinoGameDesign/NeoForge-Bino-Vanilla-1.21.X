@@ -6,7 +6,7 @@ São só 3 artes. Tudo o mais (cor, ondas grandes, brilho do sol) é calculado n
 |---|---|---|---|
 | `espuma_renda.png` | 256×256, cinza | **Toda espuma do mar:** a renda nas cristas que quebram, os veios de espuma velha espalhados no mar, a espuma da tempestade. É a que mais muda o visual (se a espuma parece "teia de aranha", é aqui). | Branco = linha de espuma, preto = água. Linhas mais grossas = espuma mais cheia. **Tem que repetir nas bordas.** |
 | `ondinhas_relevo.png` | 256×256, cinza | **As ondinhas pequenas por cima das ondas grandes** (a água "picada", o reflexo do céu quebrado, a purpurina do sol). Também é o ruído que corta a espuma da praia em pedaços. Liso demais = mar "gelatinoso". | Claro = alto, escuro = baixo. Contraste forte e formas pequenas = água mais picada. **Tem que repetir nas bordas.** |
-| `respingo_0..3.png` | 8×8, com transparência | **Os respingos** (partícula) nas cristas quase quebrando e na proa do barco. | 4 quadros: 0 = começo, 3 = sumindo. |
+| `respingo_0..5.png` | 16×16, com transparência | **Os respingos** (partícula): na quebra das ondas da costa (grandes), nas cristas quase quebrando e na proa do barco (pequenos). | 6 quadros: 0 = começo (água junta), 5 = virando névoa. |
 
 O `ocean_detail.png` (na pasta do jogo) **não se edita**: é montado das duas artes cinza.
 
