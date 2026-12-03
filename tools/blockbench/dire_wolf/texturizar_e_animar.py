@@ -1,3 +1,4 @@
+# ATENCAO (03/12 14h): o dire_wolf.bbmodel agora e a versao editada pelo Bino. NAO rode este script de novo (apagaria as mudancas dele).
 # Dire wolf do Bino (03/12): textura + animacoes, sem mexer na forma dos cubos nem nos ossos.
 #   entrada: dire_wolf_bino.bbmodel (o modelo que o Bino refez)   saida: dire_wolf.bbmodel + dire_wolf.png
 #  - nomes repetidos de cubos viram unicos (o conversor para Java usa o nome: repetido, um apagaria o outro)
