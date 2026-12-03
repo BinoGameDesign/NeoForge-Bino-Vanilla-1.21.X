@@ -59,8 +59,9 @@ public final class OceanMask {
 
     public static void chunkLoaded(int cx, int cz) {
         // o chunk e os vizinhos (a distancia ate a terra atravessa a borda)
-        for (int dz = -1; dz <= 1; dz++)
-            for (int dx = -1; dx <= 1; dx++) {
+        // (03/12) raio 2: a distancia ate a terra agora vai a ~40 blocos (o resto e' corrigido pela releitura em volta)
+        for (int dz = -2; dz <= 2; dz++)
+            for (int dx = -2; dx <= 2; dx++) {
                 long k = ChunkPos.asLong(cx + dx, cz + dz);
                 if (queued.add(k)) queue.enqueue(k);
             }
@@ -101,9 +102,9 @@ public final class OceanMask {
         if (level.hasChunk(cx, cz)) scan(level, cx, cz, sea);
     }
 
-    // (v5) distancia ate a terra em cada coluna de agua (0..15,9 blocos, no B da mascara): a espuma da praia e as
+    // (v5) distancia ate a terra em cada coluna de agua (03/12: 0..63,75 blocos, x4 no B da mascara): a espuma da praia e as
     // ondas que chegam na costa usam esse campo; misturado entre colunas ele faz curvas redondas em volta das pedras.
-    private static final int M = 16, G = 16 + 2 * M;
+    private static final int M = 40, G = 16 + 2 * M;   // (03/12) ondas da costa comecam a ~40 blocos
     private static final float[] dist = new float[G * G];
 
     private static boolean land(ClientLevel level, int x, int z, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
@@ -118,7 +119,7 @@ public final class OceanMask {
     private static void shoreField(ClientLevel level, int cx, int cz, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
         int x0 = cx * 16 - M, z0 = cz * 16 - M;
         for (int z = 0; z < G; z++)
-            for (int x = 0; x < G; x++) dist[z * G + x] = land(level, x0 + x, z0 + z, sea, bp) ? 0f : 99f;
+            for (int x = 0; x < G; x++) dist[z * G + x] = land(level, x0 + x, z0 + z, sea, bp) ? 0f : 999f;
         final float d1 = 1f, d2 = 1.4142f;   // chanfro: duas passadas
         for (int z = 0; z < G; z++)
             for (int x = 0; x < G; x++) {
@@ -162,7 +163,7 @@ public final class OceanMask {
                 else {
                     int r = (int) Math.round(OceanColumn.ampOf(d) * 255);
                     int g = Math.min(255, d * 12);
-                    int b = (int) Math.min(255, dist[(z + M) * G + x + M] * 16f);
+                    int b = (int) Math.min(255, dist[(z + M) * G + x + M] * 4f);   // (03/12) x4: ate ~64 blocos
                     px = 0xFF000000 | (b << 16) | (g << 8) | r;   // NativeImage guarda ABGR
                 }
                 if (img.getPixelRGBA(tx + x, tz + z) != px) { img.setPixelRGBA(tx + x, tz + z, px); changed = true; }

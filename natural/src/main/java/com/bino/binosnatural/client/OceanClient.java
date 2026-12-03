@@ -33,7 +33,8 @@ public final class OceanClient {
     /** o mar novo esta sendo desenhado neste quadro */
     public static boolean drawing;
     public static float pt;
-    private static boolean lastHide, iris;
+    private static boolean lastHide;
+    public static boolean iris;   // shaderpack ligado neste quadro
 
     @SubscribeEvent
     public static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
@@ -82,7 +83,10 @@ public final class OceanClient {
     /** fim do desenho do mundo (GameRendererOceanMixin): com shaderpack, o mar entra por cima da imagem pronta */
     public static void afterLevel() {
         ClientLevel level = Minecraft.getInstance().level;
-        if (level != null && drawing && iris) draw(level, true);
+        // (03/12) com shaderpack, embaixo d'agua (pelo bloco de agua do jogo) quem desenha e' so o shaderpack
+        if (level != null && drawing && iris
+                && Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() != net.minecraft.world.level.material.FogType.WATER)
+            draw(level, true);
     }
 
     @SubscribeEvent

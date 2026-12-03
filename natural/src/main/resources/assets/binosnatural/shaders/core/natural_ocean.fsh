@@ -207,8 +207,8 @@ void main() {
                      texture(DetailTex, (vP0 * 1.13 - side * Time * 0.2) / 4.0).a * 0.85);
     // (v5) perto da costa as ondas empinam e formam crista branca; longe so na tempestade
     vec3 mF = maskAtF(vP);
-    float sdF = mF.b * 255.0 / 16.0;
-    float nearS = (1.0 - smoothstep(4.0, 24.0, sdF)) * step(0.01, mF.g + mF.r);
+    float sdF = mF.b * 255.0 / 4.0;
+    float nearS = (1.0 - smoothstep(8.0, 40.0, sdF)) * step(0.01, mF.g + mF.r);
     float rough = max(Storm, nearS * 0.7);
     float capThr = mix(0.58, 0.34, Storm) - 0.14 * nearS;   // (02/12 noite) alto mar: marola, poucas cristas quebrando
     float cap = smoothstep(capThr, capThr + 0.25, jr);
@@ -245,12 +245,13 @@ void main() {
     float beachW = (0.7 + 1.1 * arrive) * (0.8 + 0.4 * Storm + 0.3 * ShoreH);
     float beach = 1.0 - smoothstep(beachW * 0.45, beachW, sdF + (soft - 0.5) * 0.8);
     // (02/12 noite) espuma da onda que quebra: o labio branco no momento da quebra e a espuma rolando ate a praia
-    float breakDF = 8.0 + 2.5 * Storm;
+    float breakDF = 18.0 + 4.0 * Storm;
     float atBreak = (1.0 - smoothstep(breakDF, breakDF + 3.0, sdF)) * smoothstep(breakDF - 3.0, breakDF - 1.5, sdF);
-    float rolling = vShore.z * smoothstep(0.4, 1.4, sdF);
-    float breaking = vShore.y * (smoothstep(0.75, 0.98, sin(vShore.x)) * atBreak
-                                 + smoothstep(0.1, 0.9, sin(vShore.x + 0.6)) * rolling * 0.9);
-    float shoreFoam = clamp(max(beach, breaking * smoothstep(0.25, 0.65, soft + 0.15)), 0.0, 1.0);
+    float rolling = vShore.z * smoothstep(6.0, breakDF - 1.0, sdF);   // (03/12) a espuma some antes da praia calma
+    // so na frente de cada onda (faixas que andam para a praia), nao um anel inteiro
+    float breaking = vShore.y * (smoothstep(0.8, 0.98, sin(vShore.x)) * atBreak
+                                 + smoothstep(0.6, 0.97, sin(vShore.x + 0.5)) * rolling * 0.75);
+    float shoreFoam = clamp(max(beach, breaking * smoothstep(0.35, 0.7, soft + 0.1)), 0.0, 1.0);
     // barcos, pedras soltas, mobs (nao estao no campo): a agua encostando, pela profundidade do mundo
     float contact = (1.0 - smoothstep(0.0, 0.3 + 0.25 * arrive, thickV)) * smoothstep(0.3, 0.7, soft + 0.2);
     shoreFoam = max(shoreFoam, contact);

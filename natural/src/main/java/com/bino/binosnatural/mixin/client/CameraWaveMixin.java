@@ -21,7 +21,9 @@ public abstract class CameraWaveMixin {
 
     @Inject(method = "getFluidInCamera", at = @At("RETURN"), cancellable = true)
     private void binosnatural$waveFluid(CallbackInfoReturnable<FogType> cir) {
-        if (!OceanClient.drawing) return;
+        // (03/12) com shaderpack a agua do jogo continua la: o "embaixo d'agua" e' o do jogo (senao o shaderpack
+        // pintava tudo de azul forte com a camera na crista, acima da agua de verdade)
+        if (!OceanClient.drawing || OceanClient.iris) return;
         FogType f = cir.getReturnValue();
         if (f != FogType.NONE && f != FogType.WATER) return;
         Level level = Minecraft.getInstance().level;
