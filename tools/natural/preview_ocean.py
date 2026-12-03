@@ -96,7 +96,7 @@ def render(out, patch=None, cz=100.0, rain=0, thunder=0, sun_deg=35, sun_az=0, c
         U(f'WaveA{i}',(dx_,dz_,k,amp)); U(f'WaveB{i}',(off,qa,om,gw))
     for j,(gx,gz,gk,gom,gs) in enumerate(s['G']):
         U(f'Group{j//2}{j%2}',(gx,gz,gk,(-gom*s['t']+gs)%(2*math.pi)))
-    U('Near',n_); U('Far',fa); U('ShoreH',min(1.3,0.3+0.2*s['h'])); U('ShoreW',round(0.9*1200/(2*math.pi))*2*math.pi/1200)
+    U('Near',n_); U('Far',fa); U('ShoreH',min(2.2,0.6+0.3*s['h'])); U('ShoreW',round(0.9*1200/(2*math.pi))*2*math.pi/1200)
     sa=math.radians(sun_deg); az=math.radians(sun_az)
     U('SunDir',(math.cos(sa)*-math.sin(az), math.sin(sa), math.cos(sa)*math.cos(az)))
     U('SkyCol',sky); U('DayLight',daylight); U('Storm',s['storm']); U('Rain',float(rain)); U('Time',s['t']); U('Wind',s['wind'])

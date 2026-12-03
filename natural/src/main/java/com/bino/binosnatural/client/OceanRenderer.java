@@ -131,7 +131,7 @@ public final class OceanRenderer {
         shader.safeGetUniform("Wind").set((float) s.windX, (float) s.windZ);
         shader.safeGetUniform("WaveH").set((float) Math.max(0.3, s.height));
         // (v5) ondas da costa: altura pelo clima; velocidade arredondada para repetir junto com o mar (LOOP)
-        shader.safeGetUniform("ShoreH").set(s.active ? (float) Math.min(1.3, 0.3 + 0.2 * s.height) : 0f);
+        shader.safeGetUniform("ShoreH").set(s.active ? (float) Math.min(2.2, 0.6 + 0.3 * s.height) : 0f);   // (02/12 noite) maiores: quebram na linha de quebra
         shader.safeGetUniform("ShoreW").set((float) (Math.round(0.9 * Waves.LOOP / (Math.PI * 2)) * Math.PI * 2 / Waves.LOOP));
         shader.safeGetUniform("OFogStart").set(fogStart);
         shader.safeGetUniform("OFogEnd").set(fogEnd);
@@ -152,7 +152,8 @@ public final class OceanRenderer {
         shader.safeGetUniform("ScreenSize").set((float) w, (float) h);
         int depthA, depthB;
         if (iris) {
-            depthA = IrisDepth.main();
+            depthA = IrisDepth.noTranslucents();   // (02/12 noite) a agua do jogo fica embaixo: nao pode esconder o mar
+            if (depthA < 0) depthA = IrisDepth.main();
             depthB = IrisDepth.noHand();
             if (depthA < 0 && depthB < 0) return;   // sem a profundidade do Iris nao da para desenhar por cima
             if (depthA < 0) depthA = depthB;

@@ -33,7 +33,7 @@ public final class OceanClient {
     /** o mar novo esta sendo desenhado neste quadro */
     public static boolean drawing;
     public static float pt;
-    private static boolean lastHide, lastIris, iris;
+    private static boolean lastHide, iris;
 
     @SubscribeEvent
     public static void registerParticles(net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent e) {
@@ -57,10 +57,12 @@ public final class OceanClient {
             boolean hide = NaturalConfig.oceanRender() && NaturalConfig.waves() && (!iris || (NaturalConfig.oceanWithShaders() && IrisDepth.available()))
                     && level.dimensionType().hasSkyLight() && !level.dimensionType().hasCeiling();
             OceanState.seaLevel = level.getSeaLevel();
-            OceanState.hideVanillaTop = hide;
-            if (hide != lastHide || (hide && iris != lastIris)) {
-                lastHide = hide;
-                lastIris = iris;
+            // (02/12 noite) com shaderpack a agua do jogo FICA: o shaderpack usa ela para a vista de baixo d'agua (raios
+            // de sol, a superficie vista de baixo, cor). O mar novo e' desenhado por cima dela, so acima d'agua.
+            boolean hideTop = hide && !iris;
+            OceanState.hideVanillaTop = hideTop;
+            if (hideTop != lastHide) {
+                lastHide = hideTop;
                 mc.levelRenderer.allChanged();   // refaz os chunks: a face da agua some/volta
             }
             drawing = hide;

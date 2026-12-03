@@ -18,6 +18,8 @@ final class IrisDepth {
 
     static int main() { return id("getDepthTexture"); }
     static int noHand() { return id("getDepthTextureNoHand"); }
+    /** depthtex1: sem os translucidos (sem a agua do jogo, que fica embaixo do mar novo com shaderpack) */
+    static int noTranslucents() { return id("getDepthTextureNoTranslucents"); }
     static boolean available() { return main() >= 0 || noHand() >= 0; }
 
     private static int id(String method) {

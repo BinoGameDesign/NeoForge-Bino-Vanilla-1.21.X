@@ -67,7 +67,7 @@ in float vAmp;
 in float vDepth;
 in float vH;
 in float vCell;
-in vec2 vShore;
+in vec3 vShore;
 
 out vec4 fragColor;
 
@@ -210,9 +210,9 @@ void main() {
     float sdF = mF.b * 255.0 / 16.0;
     float nearS = (1.0 - smoothstep(4.0, 24.0, sdF)) * step(0.01, mF.g + mF.r);
     float rough = max(Storm, nearS * 0.7);
-    float capThr = mix(0.50, 0.22, Storm) - 0.18 * nearS;
+    float capThr = mix(0.58, 0.34, Storm) - 0.14 * nearS;   // (02/12 noite) alto mar: marola, poucas cristas quebrando
     float cap = smoothstep(capThr, capThr + 0.25, jr);
-    float trail = smoothstep(capThr - 0.05, capThr + 0.35, jrPast) * (0.35 + 0.65 * Storm);
+    float trail = smoothstep(capThr - 0.05, capThr + 0.35, jrPast) * (0.25 + 0.35 * Storm);
     float tip = smoothstep(0.82, 0.98, crest) * rough;   // (v4) so na tempestade (no calmo virava manchas ovais)
     float cover = max(max(cap, trail * 0.8), tip);
     // (v4) a espuma da crista quebra em pedacos (ruido grande) e, no calmo, fica so nas linhas da renda (antes: ovais brancas)
@@ -224,7 +224,7 @@ void main() {
     col = mix(col, foamCol, foam * 0.92);
     // (v5) veios de espuma velha espalhados (como no SoT): finos no calmo, mais na tempestade
     float veins = smoothstep(0.80, 0.97, texture(DetailTex, (r1 * 0.7 + warp * 1.5 + Wind * Time * 0.25) / 14.0).a)
-                * (0.12 + 0.55 * Storm + 0.35 * max(jr, 0.0)) * smoothstep(0.05, 0.4, vAmp) * clamp(1.0 - dist / 120.0, 0.0, 1.0);
+                * (0.08 + 0.22 * Storm + 0.25 * max(jr, 0.0)) * smoothstep(0.05, 0.4, vAmp) * clamp(1.0 - dist / 120.0, 0.0, 1.0);
     col = mix(col, foamCol, veins * 0.8);
     foam = max(foam, veins * 0.6);
 
@@ -244,7 +244,12 @@ void main() {
     float arrive = 0.5 + 0.5 * sin(vShore.x + 1.2);
     float beachW = (0.7 + 1.1 * arrive) * (0.8 + 0.4 * Storm + 0.3 * ShoreH);
     float beach = 1.0 - smoothstep(beachW * 0.45, beachW, sdF + (soft - 0.5) * 0.8);
-    float breaking = smoothstep(0.55, 0.95, sin(vShore.x)) * vShore.y * (1.0 - smoothstep(1.5, 7.5, sdF)) * smoothstep(0.4, 1.4, sdF);
+    // (02/12 noite) espuma da onda que quebra: o labio branco no momento da quebra e a espuma rolando ate a praia
+    float breakDF = 8.0 + 2.5 * Storm;
+    float atBreak = (1.0 - smoothstep(breakDF, breakDF + 3.0, sdF)) * smoothstep(breakDF - 3.0, breakDF - 1.5, sdF);
+    float rolling = vShore.z * smoothstep(0.4, 1.4, sdF);
+    float breaking = vShore.y * (smoothstep(0.75, 0.98, sin(vShore.x)) * atBreak
+                                 + smoothstep(0.1, 0.9, sin(vShore.x + 0.6)) * rolling * 0.9);
     float shoreFoam = clamp(max(beach, breaking * smoothstep(0.25, 0.65, soft + 0.15)), 0.0, 1.0);
     // barcos, pedras soltas, mobs (nao estao no campo): a agua encostando, pela profundidade do mundo
     float contact = (1.0 - smoothstep(0.0, 0.3 + 0.25 * arrive, thickV)) * smoothstep(0.3, 0.7, soft + 0.2);
@@ -265,12 +270,7 @@ void main() {
         float window = smoothstep(0.64, 0.74, max(dot(V, upw), 0.0));
         col = mix(mix(deep * 2.2, scat * 0.35, 0.3) * light, SkyCol * light * 1.1 + vec3(0.05), window);
         alpha = mix(0.7, 0.85, window);
-        if (UseSceneDepth > 0.5) {
-            // (02/12) com shaderpack: embaixo d'agua quem manda e' o shaderpack (nevoa, raios de luz, cor do fundo).
-            // A superficie vista de baixo fica so um veu leve: janela clara no meio, um pouco de reflexo fora dela.
-            col = mix(mix(OFogColor.rgb, deep * light * 2.0, 0.4), SkyCol * light * 1.1 + vec3(0.05), window);
-            alpha = mix(0.32, 0.1, window) + foam * 0.25;
-        }
+        if (UseSceneDepth > 0.5) discard;   // (02/12 noite) com shaderpack a agua do jogo continua: de baixo, so o shaderpack
     }
 
     float fd = OFogShape == 0 ? dist : max(length(vRel.xz), abs(vRel.y));
@@ -278,6 +278,5 @@ void main() {
     float fEnd = min(OFogEnd, MaxDist * 0.95), fStart = min(OFogStart, fEnd * 0.6);
     float fogV = fd <= fStart ? 0.0 : (fd < fEnd ? smoothstep(fStart, fEnd, fd) : 1.0);
     col = mix(col, OFogColor.rgb, fogV * OFogColor.a);
-    if (below && UseSceneDepth > 0.5) alpha *= 1.0 - fogV;   // longe, a superficie some na nevoa do proprio shaderpack
     fragColor = vec4(col, alpha);
 }

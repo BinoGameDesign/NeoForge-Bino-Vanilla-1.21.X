@@ -53,7 +53,8 @@ out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
 out float vCell;  // tamanho da celula da malha aqui (blocos)
-out vec2 vShore;  // fase e zona da onda da costa
+out vec3 vShore;  // fase, zona e "depois da quebra" da onda da costa
+uniform float Storm;
 uniform float ShoreH;
 uniform float ShoreW;
 uniform float Time;
@@ -103,13 +104,22 @@ void main() {
                    maskAt(p + vec2(0.0, 1.0)).b - maskAt(p - vec2(0.0, 1.0)).b) * (255.0 / 32.0);
     float gl = length(gs);
     vec2 toLand = gl > 1e-3 ? -gs / gl : vec2(0.0);
-    float zone = (1.0 - smoothstep(7.0, 15.0, sd)) * smoothstep(0.02, 0.2, gl);
-    float sAmp = ShoreH * zone * smoothstep(0.4, 3.5, sd) * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
+    // (02/12 noite, desenho do Bino) ciclo da onda chegando na praia:
+    //  1 marola larga la fora -> 2 cresce e a frente empina -> 3/4 a crista passa da base e enrola (na "linha de quebra")
+    //  -> 5 desmancha em espuma e chega na praia ja pequenininha -> a proxima vem atras.
+    float breakD = 8.0 + 2.5 * Storm;                                     // distancia da terra onde a onda quebra
+    float zone = (1.0 - smoothstep(16.0, 24.0, sd)) * smoothstep(0.02, 0.2, gl);
+    float grow = 1.0 - smoothstep(breakD, 22.0, sd);                             // cresce chegando (1 -> 2)
+    float after = 1.0 - smoothstep(breakD - 1.0, breakD + 0.5, sd);        // ja quebrou (5)
+    float sizeF = mix(grow, mix(0.12, 0.7, smoothstep(0.6, breakD - 1.0, sd)), after);   // pequenininha na beira
+    float sAmp = ShoreH * zone * sizeF * smoothstep(0.3, 1.2, sd) * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
     float sph = -(K_SHORE * sd + ShoreW * Time);
-    float sq = min(0.9 / K_SHORE, sAmp);
-    d.xz += toLand * (sq * cos(sph));
+    float curl = (1.0 - smoothstep(breakD + 0.5, breakD + 7.0, sd)) * (1.0 - after);   // 2 -> 4: a frente empina e enrola
+    float sq = min((0.7 + 0.9 * curl) / K_SHORE, sAmp * (0.8 + 1.4 * curl));   // Q*k*A > 1 perto da quebra: a crista passa da base
+    float lip = max(sin(sph), 0.0);
+    d.xz += toLand * (sq * cos(sph) + sAmp * 0.9 * curl * lip * lip * lip);   // o labio da crista e' jogado para a frente
     d.y += sAmp * sin(sph);
-    vShore = vec2(sph, zone);
+    vShore = vec3(sph, zone, after);
     vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
     vRel = pos;
     vP0 = p;

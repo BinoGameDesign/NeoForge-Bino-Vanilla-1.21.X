@@ -110,6 +110,8 @@ public final class OceanMask {
         if (!level.hasChunk(x >> 4, z >> 4)) return false;
         bp.set(x, sea - 1, z);
         if (level.getFluidState(bp).is(net.minecraft.tags.FluidTags.WATER)) return false;
+        // (02/12 noite) gelo boiando nao e' costa: sem anel de espuma e sem ondas da praia em volta de cada placa
+        if (level.getBlockState(bp).is(net.minecraft.tags.BlockTags.ICE)) return false;
         return !level.getBlockState(bp).isAir() || !level.getBlockState(bp.set(x, sea, z)).isAir();
     }
 
