@@ -250,3 +250,15 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// ---------------------------------------------------------------------------------------------- release
+// Grupo "release" no painel do Gradle (IntelliJ): gera os .jar do Mining e do Movement juntos.
+// Os dois arquivos ficam em build/release/ (a pasta e' limpa a cada vez, so ficam os jars novos).
+// Para mudar a versao: mining_mod_version e movement_mod_version no gradle.properties.
+tasks.register('release', Sync) {
+    group = 'release'
+    description = 'Gera os jars do Mining e do Movement em build/release/'
+    from(project(':mining').tasks.named('jar'))
+    from(project(':movement').tasks.named('jar'))
+    into(layout.buildDirectory.dir('release'))
+}
