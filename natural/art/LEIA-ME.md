@@ -1,9 +1,20 @@
 # Artes editáveis do mar (Natural+)
 
-| Arquivo | O que é | Como editar |
-|---|---|---|
-| `ondinhas_relevo.png` | O relevo das ondinhas pequenas (a água "picada") | Cinza, 256×256. Claro = alto, escuro = baixo. **Tem que repetir nas bordas:** o lado esquerdo continua no direito e o de cima no de baixo |
-| `espuma_renda.png` | A renda da espuma nas cristas e na beira | Cinza, 256×256, também repete nas bordas. Branco = linha de espuma. Quanto mais grossa a linha, mais cheia a espuma |
-| `respingo_0..3.png` | Os 4 quadros do respingo (partícula) | Com transparência. 0 = começo, 3 = sumindo |
+São só 3 artes. Tudo o mais (cor, ondas grandes, brilho do sol) é calculado no shader.
 
-Depois de editar, rode `python3 tools/natural/montar_detalhe.py` na raiz do repositório (ou me peça). Ele monta a textura do jogo e copia os respingos.
+| Arquivo | Tamanho | Onde aparece no jogo | Como editar |
+|---|---|---|---|
+| `espuma_renda.png` | 256×256, cinza | **Toda espuma do mar:** a renda nas cristas que quebram, os veios de espuma velha espalhados no mar, a espuma da tempestade. É a que mais muda o visual (se a espuma parece "teia de aranha", é aqui). | Branco = linha de espuma, preto = água. Linhas mais grossas = espuma mais cheia. **Tem que repetir nas bordas.** |
+| `ondinhas_relevo.png` | 256×256, cinza | **As ondinhas pequenas por cima das ondas grandes** (a água "picada", o reflexo do céu quebrado, a purpurina do sol). Também é o ruído que corta a espuma da praia em pedaços. Liso demais = mar "gelatinoso". | Claro = alto, escuro = baixo. Contraste forte e formas pequenas = água mais picada. **Tem que repetir nas bordas.** |
+| `respingo_0..3.png` | 8×8, com transparência | **Os respingos** (partícula) nas cristas quase quebrando e na proa do barco. | 4 quadros: 0 = começo, 3 = sumindo. |
+
+O `ocean_detail.png` (na pasta do jogo) **não se edita**: é montado das duas artes cinza.
+
+## Depois de editar
+Coloque os arquivos de volta em `natural/art/` e rode `python3 tools/natural/montar_detalhe.py` na raiz do repositório (ou me mande os arquivos que eu monto). Ele monta o `ocean_detail.png` e copia os respingos.
+
+## Dica: "repetir nas bordas"
+A textura é colada lado a lado no mar inteiro. Se a borda esquerda não continuar na direita, aparece uma grade de linhas retas no mar.
+- **Krita:** aperte **W** (modo "Wrap Around"): você pinta e vê a textura repetida em volta.
+- **Aseprite:** View > Tiled Mode > Tiled in Both Axes.
+- **Photoshop:** Filtro > Outros > Deslocamento (metade da largura e da altura, "Dar a volta"), conserte a cruz do meio e desloque de volta.
