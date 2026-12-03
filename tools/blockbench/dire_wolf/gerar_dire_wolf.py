@@ -1,4 +1,4 @@
-# Gera o dire_wolf.bbmodel (03/12): BASE ORIGINAL de um lobo gigante de montaria, no estilo blocado do Minecraft,
+# (SUBSTITUIDO pelo modelo do Bino) Gerava a base dire_wolf_base_v2.bbmodel (03/12): BASE ORIGINAL de um lobo gigante de montaria, no estilo blocado do Minecraft,
 # para o Bino trabalhar por cima no Blockbench. Box UV 128x128, textura simples pintada por codigo (pelagem com ruido).
 # Ossos prontos para animar: root > body > (neck > head > jaw, ears), legs x4 (com joelho nas de tras), tail.
 # Rodar: python3 tools/blockbench/dire_wolf/gerar_dire_wolf.py
@@ -128,7 +128,7 @@ for i, (name, bone, f, t, col) in enumerate(CUBES):
             if k % 2 == 0: img[v + d, u + d + k] = (236, 232, 220, 255)
 
 buf = io.BytesIO(); Image.fromarray(img, "RGBA").save(buf, "PNG")
-Image.fromarray(img, "RGBA").save(os.path.join(HERE, "dire_wolf.png"))
+Image.fromarray(img, "RGBA").save(os.path.join(HERE, "dire_wolf_base_v2.png"))
 tex64 = base64.b64encode(buf.getvalue()).decode()
 
 # ---- elementos
@@ -171,7 +171,7 @@ model = {
     "variable_placeholder_buttons": [], "timeline_setups": [], "unhandled_root_fields": {},
     "resolution": {"width": TW, "height": TH},
     "elements": elements, "groups": groups, "outliner": [gnode["root"]],
-    "textures": [{"name": "dire_wolf.png", "path": "", "folder": "", "namespace": "", "id": "0", "group": "", "scope": 0,
+    "textures": [{"name": "dire_wolf_base_v2.png", "path": "", "folder": "", "namespace": "", "id": "0", "group": "", "scope": 0,
                   "width": TW, "height": TH, "uv_width": TW, "uv_height": TH, "particle": False, "use_as_default": False,
                   "layers_enabled": False, "sync_to_project": "", "file_format": "png", "render_mode": "default",
                   "render_sides": "auto", "wrap_mode": "limited", "pbr_channel": "color", "fps": 7, "force_translucent": False,
@@ -179,5 +179,5 @@ model = {
                   "internal": True, "saved": True, "uuid": u4(), "source": "data:image/png;base64," + tex64}],
     "animations": [],
 }
-json.dump(model, open(os.path.join(HERE, "dire_wolf.bbmodel"), "w"), indent=1)
+json.dump(model, open(os.path.join(HERE, "dire_wolf_base_v2.bbmodel"), "w"), indent=1)
 print("ok:", len(elements), "cubos,", len(groups), "ossos")
