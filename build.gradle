@@ -291,7 +291,7 @@ def releaseJar = tasks.register('releaseJar', Jar) {
             exclude 'META-INF/neoforge.mods.toml', 'META-INF/MANIFEST.MF'
         }
     }
-    from(layout.buildDirectory.dir('release-meta')) { builtBy releaseToml }
+    from(layout.buildDirectory.dir('release-meta'))
     dependsOn(releaseToml)
 }
 
