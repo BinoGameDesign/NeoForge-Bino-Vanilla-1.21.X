@@ -13,17 +13,21 @@ public class SprayParticle extends TextureSheetParticle {
     private final SpriteSet sprites;
     private final float size0;
 
+    // (03/12) respingo novo: 6 quadros 16x16 (gotas que abrem e viram nevoa). Quanto mais forte o jato (velocidade
+    // inicial), maior o respingo: o da quebra das ondas da costa sai grande, o da proa do barco pequeno.
     protected SprayParticle(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites) {
         super(level, x, y, z, 0, 0, 0);
         this.sprites = sprites;
         this.xd = vx; this.yd = vy; this.zd = vz;
-        this.friction = 0.9f;
-        this.gravity = 0.35f;
-        this.lifetime = 16 + random.nextInt(16);
-        this.size0 = 0.12f + random.nextFloat() * 0.12f;
+        this.friction = 0.93f;
+        this.gravity = 0.55f;
+        double force = Math.sqrt(vx * vx + vy * vy + vz * vz);
+        float big = (float) Math.min(1.0, Math.max(0.0, (force - 0.15) / 0.35));
+        this.lifetime = 18 + random.nextInt(14) + (int) (big * 14);
+        this.size0 = (0.14f + random.nextFloat() * 0.14f) * (1f + big * 2.6f);
         this.quadSize = size0;
-        setColor(1f, 1f, 1f);   // (v4) branco puro: a cor vem so da textura
-        setAlpha(0.9f);
+        setColor(1f, 1f, 1f);
+        setAlpha(0.95f);
         setSpriteFromAge(sprites);
     }
 
@@ -32,8 +36,8 @@ public class SprayParticle extends TextureSheetParticle {
         super.tick();
         if (removed) return;
         float k = (float) age / lifetime;
-        quadSize = size0 * (1f + k * 2.2f);
-        setAlpha(0.9f * (1f - k * k));
+        quadSize = size0 * (1f + k * 1.6f);
+        setAlpha(0.95f * (1f - (float) Math.pow(k, 1.5)));
         setSpriteFromAge(sprites);
     }
 

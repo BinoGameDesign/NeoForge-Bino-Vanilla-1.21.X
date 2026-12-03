@@ -57,6 +57,23 @@ public final class OceanMask {
         colTex.upload();
     }
 
+    /** (03/12) a mascara num ponto do mundo, igual ao shader (bilinear): {onda, profundidade, distancia ate a costa} 0..1 */
+    public static float[] sample(double x, double z, float[] out) {
+        out[0] = out[1] = out[2] = 0f;
+        if (img == null) return out;
+        double tx = x - 0.5, tz = z - 0.5;
+        int ix = (int) Math.floor(tx), iz = (int) Math.floor(tz);
+        float fx = (float) (tx - ix), fz = (float) (tz - iz);
+        for (int k = 0; k < 4; k++) {
+            int px = img.getPixelRGBA(Math.floorMod(ix + (k & 1), SIZE), Math.floorMod(iz + (k >> 1), SIZE));
+            float w = ((k & 1) == 0 ? 1 - fx : fx) * ((k >> 1) == 0 ? 1 - fz : fz);
+            out[0] += w * (px & 255) / 255f;
+            out[1] += w * (px >> 8 & 255) / 255f;
+            out[2] += w * (px >> 16 & 255) / 255f;
+        }
+        return out;
+    }
+
     public static void chunkLoaded(int cx, int cz) {
         // o chunk e os vizinhos (a distancia ate a terra atravessa a borda)
         // (03/12) raio 2: a distancia ate a terra vai a ~110 blocos (o resto e' corrigido pela releitura em volta)

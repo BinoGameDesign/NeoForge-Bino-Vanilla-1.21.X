@@ -67,7 +67,11 @@ float grp(vec4 a, vec4 b, vec2 p) {
     return clamp(0.6 + 0.3 * sin(a.z * dot(a.xy, p) + a.w) + 0.25 * sin(b.z * dot(b.xy, p) + b.w), 0.15, 1.1);
 }
 // (03/12) ruido macio (0..1) para as ondas da costa nao serem uma linha inteira: trechos sem crista, como no GTA
-float h21(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float h21(vec2 q) {   // (03/12) hash sem seno: o Java (OceanSpray) calcula igual
+    vec3 p3 = fract(vec3(q.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
 float vnoise(vec2 q) {
     vec2 i = floor(q), f = q - i;
     f = f * f * (3.0 - 2.0 * f);

@@ -87,4 +87,17 @@ public abstract class BoatMixin extends Entity {
             }
         }
     }
+
+    // (03/12) sair do bote no mar aberto: o jogo poe o jogador EM CIMA do barco, e com o barco subindo e descendo na
+    // onda o jogador ficava travado nele. Aqui ele sai pelo lado, na agua, longe do casco.
+    @Inject(method = "getDismountLocationForPassenger", at = @At("RETURN"), cancellable = true, require = 0)
+    private void binosnatural$dismountBeside(net.minecraft.world.entity.LivingEntity passenger, CallbackInfoReturnable<Vec3> cir) {
+        double s = binosnatural$surface();
+        if (Double.isNaN(s)) return;
+        Vec3 out = cir.getReturnValue();
+        // o jogo achou chao do lado (praia, pedra): deixa
+        if (out != null && (Math.abs(out.x - getX()) > 0.6 || Math.abs(out.z - getZ()) > 0.6)) return;
+        Vec3 side = getCollisionHorizontalEscapeVector(getBbWidth() * Mth.SQRT_OF_TWO, passenger.getBbWidth(), passenger.getYRot());
+        cir.setReturnValue(new Vec3(getX() + side.x, Math.max(s - 0.6, getY() - 0.4), getZ() + side.z));
+    }
 }

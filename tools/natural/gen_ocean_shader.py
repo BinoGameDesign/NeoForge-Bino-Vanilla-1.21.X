@@ -11,7 +11,11 @@ float grp(vec4 a, vec4 b, vec2 p) {
     return clamp(0.6 + 0.3 * sin(a.z * dot(a.xy, p) + a.w) + 0.25 * sin(b.z * dot(b.xy, p) + b.w), 0.15, 1.1);
 }
 // (03/12) ruido macio (0..1) para as ondas da costa nao serem uma linha inteira: trechos sem crista, como no GTA
-float h21(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float h21(vec2 q) {   // (03/12) hash sem seno: o Java (OceanSpray) calcula igual
+    vec3 p3 = fract(vec3(q.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+}
 float vnoise(vec2 q) {
     vec2 i = floor(q), f = q - i;
     f = f * f * (3.0 - 2.0 * f);
@@ -315,9 +319,12 @@ void main() {{
     vec2 suv = gl_FragCoord.xy / ScreenSize;
     float sceneRaw = texture(SceneDepth2, suv).r;
     float thick = 1e4;
+    vec2 bottomP = vP0;   // ponto do fundo visto atraves da agua (para a luz do fundo)
     if (sceneRaw < 0.99999) {{
         float fragLin = linz(gl_FragCoord.z);
+        float ratio = linz(sceneRaw) / max(fragLin, 1e-3);
         thick = max(linz(sceneRaw) - fragLin, 0.0) * dist / max(fragLin, 1e-3);   // agua atravessada pelo olhar
+        bottomP = vP + vRel.xz * (ratio - 1.0);
     }}
     float thickV = thick * max(abs(V.y), 0.3);   // mais ou menos a profundidade ali
     // ruido macio (sem as linhas da renda: no raso viravam teia de aranha)
@@ -346,11 +353,21 @@ void main() {{
     shoreFoam = max(shoreFoam, contact);
     foam = max(foam, shoreFoam);
     col = mix(col, foamCol, shoreFoam * 0.92);
-    float shallowT = 1.0 - smoothstep(0.0, 4.0, thickV);
-    col = mix(col, mix(col, scat * light * 0.9 + vec3(0.03), 0.35), shallowT);
-
-    float alpha = max(max(mix(0.5, 0.94, 1.0 - shallow), fres), foam);
-    alpha = mix(alpha, max(0.3, foam), shallowT * 0.75);   // rasinho: da para ver o fundo
+    // (03/12) agua cada vez mais densa com a profundidade (como na vida real): no raso ve o fundo todo, la pelos
+    // 10-12 blocos de agua atravessada ja nao ve mais nada
+    float trans = exp(-thick * 0.2);
+    col = mix(col, mix(col, scat * light * 0.9 + vec3(0.03), 0.4), trans);
+    float alpha = max(max(mix(0.94, 0.1, trans), fres * 0.9), foam);
+    // luz do sol desenhando no fundo do raso (caustica): linhas claras que andam, somem com a profundidade
+    if (trans > 0.02 && !below) {{
+        vec2 bq = mat2(0.8, -0.6, 0.6, 0.8) * bottomP;
+        float cA = texture(DetailTex, bottomP / 4.2 + vec2(Time * 0.045, Time * 0.03)).b;
+        float cB = texture(DetailTex, bq / 3.3 - vec2(Time * 0.03, -Time * 0.04)).b;
+        float caust = pow(clamp(1.0 - abs(cA - cB) * 3.6, 0.0, 1.0), 10.0);
+        float cs = caust * exp(-thickV * 0.3) * sunUp * day * (1.0 - Rain * 0.8) * (1.0 - foam);
+        col = mix(col, vec3(1.0, 1.0, 0.9) * light * 1.5, clamp(cs * 0.6 / max(alpha + cs * 0.4, 0.2), 0.0, 1.0));
+        alpha = max(alpha, cs * 0.5);
+    }}
 
     if (below) {{
         // vista de baixo: janela para o ceu (Snell) no meio; fora dela a agua reflete o fundo azul

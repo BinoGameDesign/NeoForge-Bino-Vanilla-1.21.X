@@ -19,6 +19,6 @@ sz = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) / 2
 m = max(np.abs(sx).max(), np.abs(sz).max(), 1e-6)
 img = np.stack([sx / m * 0.5 + 0.5, sz / m * 0.5 + 0.5, (h - h.min()) / max(h.max() - h.min(), 1e-6), foam], -1)
 Image.fromarray((np.clip(img, 0, 1) * 255).round().astype(np.uint8), 'RGBA').save(OUT + 'environment/ocean_detail.png')
-for i in range(4):
+for i in range(6):   # (03/12) 6 quadros
     shutil.copy(ART + f'respingo_{i}.png', OUT + f'particle/sea_spray_{i}.png')
-print('ok: ocean_detail.png e sea_spray_0..3.png atualizados')
+print('ok: ocean_detail.png e sea_spray_0..5.png atualizados')
