@@ -73,7 +73,7 @@ def render(out, patch=None, cz=100.0, rain=0, thunder=0, sun_deg=35, sun_az=0, c
         k=np.clip((d-md)/(fd-md),0,1); return k*k*(3-2*k)
     m=np.zeros((N,N,4),np.uint8)
     m[...,0]=np.where(drawn,np.round(ampOf(depth)*255),0); m[...,1]=np.minimum(255,depth*12); m[...,3]=np.where(drawn,255,0)
-    m[...,2]=np.clip((dist-25)*4,0,255).astype(np.uint8)   # distancia ate a terra (ilha de raio 25)
+    m[...,2]=np.clip((dist-25)*2,0,255).astype(np.uint8)   # distancia ate a terra (ilha de raio 25)
     mask=ctx.texture((N,N),4,m.tobytes()); mask.filter=(moderngl.NEAREST,moderngl.NEAREST)
     col=np.zeros((N,N,4),np.uint8); col[...]=(0x3F,0x76,0xE4,255)
     colt=ctx.texture((N,N),4,col.tobytes()); colt.filter=(moderngl.NEAREST,moderngl.NEAREST)

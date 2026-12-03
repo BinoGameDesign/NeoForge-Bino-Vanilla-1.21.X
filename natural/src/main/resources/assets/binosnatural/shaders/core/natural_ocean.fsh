@@ -214,8 +214,8 @@ void main() {
                      texture(DetailTex, (vP0 * 1.13 - side * Time * 0.2) / 4.0).a * 0.85);
     // (v5) perto da costa as ondas empinam e formam crista branca; longe so na tempestade
     vec3 mF = maskAtF(vP);
-    float sdF = mF.b * 255.0 / 4.0;
-    float nearS = (1.0 - smoothstep(8.0, 40.0, sdF)) * step(0.01, mF.g + mF.r);
+    float sdF = mF.b * 255.0 / 2.0;
+    float nearS = (1.0 - smoothstep(16.0, 80.0, sdF)) * step(0.01, mF.g + mF.r);
     float rough = max(Storm, nearS * 0.7);
     float capThr = mix(0.58, 0.34, Storm) - 0.14 * nearS;   // (02/12 noite) alto mar: marola, poucas cristas quebrando
     float cap = smoothstep(capThr, capThr + 0.25, jr);
@@ -252,9 +252,9 @@ void main() {
     float beachW = (0.7 + 1.1 * arrive) * (0.8 + 0.4 * Storm + 0.3 * ShoreH);
     float beach = 1.0 - smoothstep(beachW * 0.45, beachW, sdF + (soft - 0.5) * 0.8);
     // (02/12 noite) espuma da onda que quebra: o labio branco no momento da quebra e a espuma rolando ate a praia
-    float breakDF = 18.0 + 4.0 * Storm;
-    float atBreak = (1.0 - smoothstep(breakDF, breakDF + 3.0, sdF)) * smoothstep(breakDF - 3.0, breakDF - 1.5, sdF);
-    float rolling = vShore.z * smoothstep(6.0, breakDF - 1.0, sdF);   // (03/12) a espuma some antes da praia calma
+    float breakDF = 36.0 + 8.0 * Storm;
+    float atBreak = (1.0 - smoothstep(breakDF, breakDF + 4.0, sdF)) * smoothstep(breakDF - 4.0, breakDF - 2.0, sdF);
+    float rolling = vShore.z * smoothstep(14.0, breakDF - 1.0, sdF);   // (03/12) a espuma some antes da praia calma
     // so na frente de cada onda (faixas que andam para a praia), nao um anel inteiro
     // (03/12) so onde a onda tem crista (vShore.w); o labio branco mais largo, puxado para a frente da onda
     float breaking = vShore.y * vShore.w * (smoothstep(0.55, 0.97, sin(vShore.x - 0.25)) * atBreak
@@ -262,7 +262,7 @@ void main() {
     // face da onda antes de quebrar: luz atravessando (turquesa), como no 3o print do Bino
     float face = vShore.y * vShore.w * atBreak * smoothstep(-0.3, 0.7, sin(vShore.x + 0.9)) * (1.0 - smoothstep(0.85, 1.0, sin(vShore.x)));
     col += scat * light * 0.55 * face;
-    float incoming = vShore.y * vShore.w * (1.0 - vShore.z) * smoothstep(breakDF + 2.0, breakDF + 14.0, sdF) * (1.0 - smoothstep(breakDF + 14.0, 56.0, sdF))
+    float incoming = vShore.y * vShore.w * (1.0 - vShore.z) * smoothstep(breakDF + 2.0, breakDF + 16.0, sdF) * (1.0 - smoothstep(90.0, 112.0, sdF))
                    * smoothstep(0.9, 0.99, sin(vShore.x)) * 0.55;   // espuminha nas cristas que ainda estao chegando
     float shoreFoam = clamp(max(beach, max(breaking, incoming) * smoothstep(0.35, 0.7, soft + 0.1)), 0.0, 1.0);
     // barcos, pedras soltas, mobs (nao estao no campo): a agua encostando, pela profundidade do mundo

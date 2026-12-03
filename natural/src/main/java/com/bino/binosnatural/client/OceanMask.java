@@ -59,9 +59,9 @@ public final class OceanMask {
 
     public static void chunkLoaded(int cx, int cz) {
         // o chunk e os vizinhos (a distancia ate a terra atravessa a borda)
-        // (03/12) raio 2: a distancia ate a terra agora vai a ~40 blocos (o resto e' corrigido pela releitura em volta)
-        for (int dz = -3; dz <= 3; dz++)
-            for (int dx = -3; dx <= 3; dx++) {
+        // (03/12) raio 2: a distancia ate a terra vai a ~110 blocos (o resto e' corrigido pela releitura em volta)
+        for (int dz = -2; dz <= 2; dz++)
+            for (int dx = -2; dx <= 2; dx++) {
                 long k = ChunkPos.asLong(cx + dx, cz + dz);
                 if (queued.add(k)) queue.enqueue(k);
             }
@@ -102,10 +102,17 @@ public final class OceanMask {
         if (level.hasChunk(cx, cz)) scan(level, cx, cz, sea);
     }
 
-    // (v5) distancia ate a terra em cada coluna de agua (03/12: 0..63,75 blocos, x4 no B da mascara): a espuma da praia e as
+    // (v5) distancia ate a terra em cada coluna de agua (03/12: 0..127,5 blocos, x2 no B da mascara): a espuma da praia e as
     // ondas que chegam na costa usam esse campo; misturado entre colunas ele faz curvas redondas em volta das pedras.
-    private static final int M = 56, G = 16 + 2 * M;   // (03/12) ondas da costa comecam a ~60 blocos
-    private static final float[] dist = new float[G * G];
+    // (03/12, 3o pedido) as ondas da costa vem de bem longe (~110 blocos): o campo fino (exato, ate 16 blocos) cuida da
+    // beira; o grosso (celulas de 2 blocos, ate ~112 blocos) cuida de longe. Mais um campo fino de "qualquer coisa que
+    // nao e' mar" (gelo, bloco rente a agua...) so para acalmar as ondas perto dela: antes, no oceano congelado, as
+    // ondas subiam por cima do gelo e a malha cortada virava cacos.
+    private static final int M = 16, G = 16 + 2 * M;
+    private static final float[] dist = new float[G * G];     // ate a costa (bloco acima da agua)
+    private static final float[] block = new float[G * G];    // ate qualquer coluna que nao e' mar
+    private static final int MC = 112, CS = 2, GC = (16 + 2 * MC) / CS;
+    private static final float[] coarse = new float[GC * GC];
 
     private static boolean land(ClientLevel level, int x, int z, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
         if (!level.hasChunk(x >> 4, z >> 4)) return false;
@@ -117,33 +124,62 @@ public final class OceanMask {
         return !level.getBlockState(bp).isAir() && !level.getFluidState(bp).is(net.minecraft.tags.FluidTags.WATER);
     }
 
+    private static boolean notSea(ClientLevel level, int x, int z, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
+        if (!level.hasChunk(x >> 4, z >> 4)) return false;
+        bp.set(x, sea - 1, z);
+        if (!level.getFluidState(bp).is(net.minecraft.tags.FluidTags.WATER)) return true;   // gelo, bloco rente a agua...
+        return !level.getBlockState(bp.set(x, sea, z)).isAir();
+    }
+
+    /** distancia chanfrada (duas passadas) num quadro n x n; passo = tamanho da celula em blocos */
+    private static void chamfer(float[] f, int n, float step) {
+        final float d1 = step, d2 = 1.4142f * step;
+        for (int z = 0; z < n; z++)
+            for (int x = 0; x < n; x++) {
+                float v = f[z * n + x];
+                if (x > 0) v = Math.min(v, f[z * n + x - 1] + d1);
+                if (z > 0) {
+                    v = Math.min(v, f[(z - 1) * n + x] + d1);
+                    if (x > 0) v = Math.min(v, f[(z - 1) * n + x - 1] + d2);
+                    if (x < n - 1) v = Math.min(v, f[(z - 1) * n + x + 1] + d2);
+                }
+                f[z * n + x] = v;
+            }
+        for (int z = n - 1; z >= 0; z--)
+            for (int x = n - 1; x >= 0; x--) {
+                float v = f[z * n + x];
+                if (x < n - 1) v = Math.min(v, f[z * n + x + 1] + d1);
+                if (z < n - 1) {
+                    v = Math.min(v, f[(z + 1) * n + x] + d1);
+                    if (x < n - 1) v = Math.min(v, f[(z + 1) * n + x + 1] + d2);
+                    if (x > 0) v = Math.min(v, f[(z + 1) * n + x - 1] + d2);
+                }
+                f[z * n + x] = v;
+            }
+    }
+
     private static void shoreField(ClientLevel level, int cx, int cz, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
         int x0 = cx * 16 - M, z0 = cz * 16 - M;
         for (int z = 0; z < G; z++)
-            for (int x = 0; x < G; x++) dist[z * G + x] = land(level, x0 + x, z0 + z, sea, bp) ? 0f : 999f;
-        final float d1 = 1f, d2 = 1.4142f;   // chanfro: duas passadas
-        for (int z = 0; z < G; z++)
             for (int x = 0; x < G; x++) {
-                float v = dist[z * G + x];
-                if (x > 0) v = Math.min(v, dist[z * G + x - 1] + d1);
-                if (z > 0) {
-                    v = Math.min(v, dist[(z - 1) * G + x] + d1);
-                    if (x > 0) v = Math.min(v, dist[(z - 1) * G + x - 1] + d2);
-                    if (x < G - 1) v = Math.min(v, dist[(z - 1) * G + x + 1] + d2);
-                }
-                dist[z * G + x] = v;
+                dist[z * G + x] = land(level, x0 + x, z0 + z, sea, bp) ? 0f : 9999f;
+                block[z * G + x] = notSea(level, x0 + x, z0 + z, sea, bp) ? 0f : 9999f;
             }
-        for (int z = G - 1; z >= 0; z--)
-            for (int x = G - 1; x >= 0; x--) {
-                float v = dist[z * G + x];
-                if (x < G - 1) v = Math.min(v, dist[z * G + x + 1] + d1);
-                if (z < G - 1) {
-                    v = Math.min(v, dist[(z + 1) * G + x] + d1);
-                    if (x < G - 1) v = Math.min(v, dist[(z + 1) * G + x + 1] + d2);
-                    if (x > 0) v = Math.min(v, dist[(z + 1) * G + x - 1] + d2);
-                }
-                dist[z * G + x] = v;
-            }
+        chamfer(dist, G, 1f);
+        chamfer(block, G, 1f);
+        int c0x = cx * 16 - MC, c0z = cz * 16 - MC;
+        for (int z = 0; z < GC; z++)
+            for (int x = 0; x < GC; x++)
+                coarse[z * GC + x] = land(level, c0x + x * CS + 1, c0z + z * CS + 1, sea, bp) ? 0f : 9999f;
+        chamfer(coarse, GC, CS);
+    }
+
+    /** distancia ate a costa na coluna (x,z) do chunk: fina perto, grossa longe */
+    private static float shoreDist(int x, int z) {
+        float f = dist[(z + M) * G + x + M];
+        if (f < 14f) return f;
+        float c = coarse[((z + MC) / CS) * GC + (x + MC) / CS];
+        return Math.max(f < 9000f ? f : 14f, c);
     }
 
     private static void scan(ClientLevel level, int cx, int cz, int sea) {
@@ -162,9 +198,11 @@ public final class OceanMask {
                 int px;
                 if (d < 0) px = 0;
                 else {
-                    int r = (int) Math.round(OceanColumn.ampOf(d) * 255);
+                    // perto de gelo / bloco rente a agua a onda some (sem subir por cima dele)
+                    float calm = Math.min(1f, Math.max(0f, (block[(z + M) * G + x + M] - 1f) / 5f));
+                    int r = (int) Math.round(OceanColumn.ampOf(d) * calm * 255);
                     int g = Math.min(255, d * 12);
-                    int b = (int) Math.min(255, dist[(z + M) * G + x + M] * 4f);   // (03/12) x4: ate ~64 blocos
+                    int b = (int) Math.min(255, shoreDist(x, z) * 2f);   // (03/12) x2: ate ~127 blocos
                     px = 0xFF000000 | (b << 16) | (g << 8) | r;   // NativeImage guarda ABGR
                 }
                 if (img.getPixelRGBA(tx + x, tz + z) != px) { img.setPixelRGBA(tx + x, tz + z, px); changed = true; }
