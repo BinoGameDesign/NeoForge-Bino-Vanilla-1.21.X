@@ -1,3 +1,5 @@
+# (03/12 15h57) O Bino refez o mapa e pintou a textura a mao no mochila.bbmodel: NAO rodar mais este script.
+# Para atualizar o jogo: python3 tools/blockbench/bbmodel_block_to_json.py tools/blockbench/backpack/mochila.bbmodel src/main/resources/assets/binosvanillaplus/models/block/backpack.json binosvanillaplus:block/backpack block/block
 # Mochila nova do Bino (03/12): textura + mapeamento + modelo do jogo, a partir de mochila_bino.bbmodel.
 #  - Minecraft 1.21.1 (modelo de bloco) so aceita giro em UM eixo e de 22,5 em 22,5 graus (-45..45). Cubos girados em
 #    mais de um eixo (alcas de arma/picareta/escudo, ziper) sao "desvirados": viram um cubo com os lados trocados (giro
