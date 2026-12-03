@@ -131,7 +131,7 @@ public final class OceanRenderer {
         shader.safeGetUniform("Wind").set((float) s.windX, (float) s.windZ);
         shader.safeGetUniform("WaveH").set((float) Math.max(0.3, s.height));
         // (v5) ondas da costa: altura pelo clima; velocidade arredondada para repetir junto com o mar (LOOP)
-        shader.safeGetUniform("ShoreH").set(s.active ? (float) Math.min(2.2, 0.6 + 0.3 * s.height) : 0f);   // (02/12 noite) maiores: quebram na linha de quebra
+        shader.safeGetUniform("ShoreH").set(s.active ? (float) Math.min(2.8, 0.9 + 0.35 * s.height) : 0f);   // (02/12 noite) maiores: quebram na linha de quebra
         shader.safeGetUniform("ShoreW").set((float) (Math.round(0.9 * Waves.LOOP / (Math.PI * 2)) * Math.PI * 2 / Waves.LOOP));
         shader.safeGetUniform("OFogStart").set(fogStart);
         shader.safeGetUniform("OFogEnd").set(fogEnd);

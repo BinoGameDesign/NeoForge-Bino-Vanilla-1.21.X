@@ -10,6 +10,13 @@ GROUP = """
 float grp(vec4 a, vec4 b, vec2 p) {
     return clamp(0.6 + 0.3 * sin(a.z * dot(a.xy, p) + a.w) + 0.25 * sin(b.z * dot(b.xy, p) + b.w), 0.15, 1.1);
 }
+// (03/12) ruido macio (0..1) para as ondas da costa nao serem uma linha inteira: trechos sem crista, como no GTA
+float h21(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 q) {
+    vec2 i = floor(q), f = q - i;
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
+}
 """
 
 vsh = f"""#version 150
@@ -32,7 +39,7 @@ out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
 out float vCell;  // tamanho da celula da malha aqui (blocos)
-out vec3 vShore;  // fase, zona e "depois da quebra" da onda da costa
+out vec4 vShore;  // fase, zona, "depois da quebra" e "tem crista aqui" da onda da costa
 uniform float Storm;
 uniform float ShoreH;
 uniform float ShoreW;
@@ -82,23 +89,25 @@ void main() {{
     // (02/12 noite, desenho do Bino) ciclo da onda chegando na praia:
     //  1 marola larga la fora -> 2 cresce e a frente empina -> 3/4 a crista passa da base e enrola (na "linha de quebra")
     //  -> 5 desmancha em espuma e chega na praia ja pequenininha -> a proxima vem atras.
-    // (03/12, pedido do Bino) distancias: comecam a crescer la fora (~40 blocos), quebram a ~18 (22 na tempestade)
-    // e a ~10 blocos da praia ja e' quase so marolinha, bem calma.
+    // (03/12, 2o pedido) varias ondas vindo de mais longe (~60 blocos) e maiores; quebram a ~18 (22 na tempestade);
+    // a ~10 blocos da praia ja e' marolinha calma. Ao longo da costa a crista nao e' uma linha inteira: tem trechos
+    // em que a onda nao quebra (ruido), e as frentes entortam um pouco (fase com ruido).
     float breakD = 18.0 + 4.0 * Storm;
-    float zone = (1.0 - smoothstep(36.0, 46.0, sd)) * smoothstep(0.02, 0.2, gl) * smoothstep(0.0, 0.12, m.x);   // so onde ha mar
-    float grow = 1.0 - smoothstep(breakD, 42.0, sd);                       // 1 -> 2: cresce chegando
+    float zone = (1.0 - smoothstep(48.0, 62.0, sd)) * smoothstep(0.02, 0.2, gl) * smoothstep(0.0, 0.12, m.x);   // so onde ha mar
+    float grow = mix(0.35, 1.0, 1.0 - smoothstep(breakD, 58.0, sd));    // ja chegam com tamanho e crescem
     float after = 1.0 - smoothstep(breakD - 1.5, breakD + 0.5, sd);        // 5: ja quebrou
     float calmS = smoothstep(4.0, breakD - 2.0, sd);                       // depois da quebra encolhe ate a praia
     float sizeF = mix(grow, mix(0.06, 0.55, calmS * calmS), after);
-    float sAmp = ShoreH * zone * sizeF * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
-    float sph = -(K_SHORE * sd + ShoreW * Time);
-    float curl = (1.0 - smoothstep(breakD + 0.5, breakD + 9.0, sd)) * (1.0 - after);   // 2 -> 4: a frente empina e enrola
+    float crestN = smoothstep(0.3, 0.7, vnoise(p / 26.0 + vec2(Time * 0.015, 0.0)));   // trechos com e sem crista
+    float sAmp = ShoreH * zone * sizeF * mix(0.4, 1.0, crestN) * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
+    float sph = -(K_SHORE * sd + ShoreW * Time) + 2.2 * (vnoise(p / 47.0) - 0.5);   // frentes levemente tortas
+    float curl = (1.0 - smoothstep(breakD + 0.5, breakD + 9.0, sd)) * (1.0 - after) * crestN;   // 2 -> 4: empina e enrola
     // (03/12) sem dobra (Q*k*A <= 0,95): a dobra virava pontas e cacos na malha. O "enrolar" vem do labio jogado a frente.
     float sq = min(0.95 / K_SHORE, sAmp * (0.7 + 0.6 * curl));
     float lip = max(sin(sph), 0.0);
     d.xz += toLand * (sq * cos(sph) + min(sAmp * 0.6 * curl * lip * lip * lip, 0.6 / K_SHORE));
     d.y += sAmp * sin(sph);
-    vShore = vec3(sph, zone, after);
+    vShore = vec4(sph, zone, after, crestN);
     vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
     vRel = pos;
     vP0 = p;
@@ -145,7 +154,7 @@ in float vAmp;
 in float vDepth;
 in float vH;
 in float vCell;
-in vec3 vShore;
+in vec4 vShore;
 
 out vec4 fragColor;
 
@@ -322,9 +331,15 @@ void main() {{
     float atBreak = (1.0 - smoothstep(breakDF, breakDF + 3.0, sdF)) * smoothstep(breakDF - 3.0, breakDF - 1.5, sdF);
     float rolling = vShore.z * smoothstep(6.0, breakDF - 1.0, sdF);   // (03/12) a espuma some antes da praia calma
     // so na frente de cada onda (faixas que andam para a praia), nao um anel inteiro
-    float breaking = vShore.y * (smoothstep(0.8, 0.98, sin(vShore.x)) * atBreak
+    // (03/12) so onde a onda tem crista (vShore.w); o labio branco mais largo, puxado para a frente da onda
+    float breaking = vShore.y * vShore.w * (smoothstep(0.55, 0.97, sin(vShore.x - 0.25)) * atBreak
                                  + smoothstep(0.6, 0.97, sin(vShore.x + 0.5)) * rolling * 0.75);
-    float shoreFoam = clamp(max(beach, breaking * smoothstep(0.35, 0.7, soft + 0.1)), 0.0, 1.0);
+    // face da onda antes de quebrar: luz atravessando (turquesa), como no 3o print do Bino
+    float face = vShore.y * vShore.w * atBreak * smoothstep(-0.3, 0.7, sin(vShore.x + 0.9)) * (1.0 - smoothstep(0.85, 1.0, sin(vShore.x)));
+    col += scat * light * 0.55 * face;
+    float incoming = vShore.y * vShore.w * (1.0 - vShore.z) * smoothstep(breakDF + 2.0, breakDF + 14.0, sdF) * (1.0 - smoothstep(breakDF + 14.0, 56.0, sdF))
+                   * smoothstep(0.9, 0.99, sin(vShore.x)) * 0.55;   // espuminha nas cristas que ainda estao chegando
+    float shoreFoam = clamp(max(beach, max(breaking, incoming) * smoothstep(0.35, 0.7, soft + 0.1)), 0.0, 1.0);
     // barcos, pedras soltas, mobs (nao estao no campo): a agua encostando, pela profundidade do mundo
     float contact = (1.0 - smoothstep(0.0, 0.3 + 0.25 * arrive, thickV)) * smoothstep(0.3, 0.7, soft + 0.2);
     shoreFoam = max(shoreFoam, contact);

@@ -53,7 +53,7 @@ out float vAmp;   // quanto da onda existe aqui (profundidade)
 out float vDepth; // profundidade (0..1 = 0..21 blocos)
 out float vH;     // altura da onda
 out float vCell;  // tamanho da celula da malha aqui (blocos)
-out vec3 vShore;  // fase, zona e "depois da quebra" da onda da costa
+out vec4 vShore;  // fase, zona, "depois da quebra" e "tem crista aqui" da onda da costa
 uniform float Storm;
 uniform float ShoreH;
 uniform float ShoreW;
@@ -65,6 +65,13 @@ uniform float Time;
 // (v4) "conjuntos" de ondas: duas ondulacoes longas por serie aumentam/diminuem as ondas por regioes (igual a Waves.java)
 float grp(vec4 a, vec4 b, vec2 p) {
     return clamp(0.6 + 0.3 * sin(a.z * dot(a.xy, p) + a.w) + 0.25 * sin(b.z * dot(b.xy, p) + b.w), 0.15, 1.1);
+}
+// (03/12) ruido macio (0..1) para as ondas da costa nao serem uma linha inteira: trechos sem crista, como no GTA
+float h21(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5453); }
+float vnoise(vec2 q) {
+    vec2 i = floor(q), f = q - i;
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(h21(i), h21(i + vec2(1.0, 0.0)), f.x), mix(h21(i + vec2(0.0, 1.0)), h21(i + vec2(1.0, 1.0)), f.x), f.y);
 }
 
 vec3 maskAt(vec2 p) {
@@ -108,23 +115,25 @@ void main() {
     // (02/12 noite, desenho do Bino) ciclo da onda chegando na praia:
     //  1 marola larga la fora -> 2 cresce e a frente empina -> 3/4 a crista passa da base e enrola (na "linha de quebra")
     //  -> 5 desmancha em espuma e chega na praia ja pequenininha -> a proxima vem atras.
-    // (03/12, pedido do Bino) distancias: comecam a crescer la fora (~40 blocos), quebram a ~18 (22 na tempestade)
-    // e a ~10 blocos da praia ja e' quase so marolinha, bem calma.
+    // (03/12, 2o pedido) varias ondas vindo de mais longe (~60 blocos) e maiores; quebram a ~18 (22 na tempestade);
+    // a ~10 blocos da praia ja e' marolinha calma. Ao longo da costa a crista nao e' uma linha inteira: tem trechos
+    // em que a onda nao quebra (ruido), e as frentes entortam um pouco (fase com ruido).
     float breakD = 18.0 + 4.0 * Storm;
-    float zone = (1.0 - smoothstep(36.0, 46.0, sd)) * smoothstep(0.02, 0.2, gl) * smoothstep(0.0, 0.12, m.x);   // so onde ha mar
-    float grow = 1.0 - smoothstep(breakD, 42.0, sd);                       // 1 -> 2: cresce chegando
+    float zone = (1.0 - smoothstep(48.0, 62.0, sd)) * smoothstep(0.02, 0.2, gl) * smoothstep(0.0, 0.12, m.x);   // so onde ha mar
+    float grow = mix(0.35, 1.0, 1.0 - smoothstep(breakD, 58.0, sd));    // ja chegam com tamanho e crescem
     float after = 1.0 - smoothstep(breakD - 1.5, breakD + 0.5, sd);        // 5: ja quebrou
     float calmS = smoothstep(4.0, breakD - 2.0, sd);                       // depois da quebra encolhe ate a praia
     float sizeF = mix(grow, mix(0.06, 0.55, calmS * calmS), after);
-    float sAmp = ShoreH * zone * sizeF * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
-    float sph = -(K_SHORE * sd + ShoreW * Time);
-    float curl = (1.0 - smoothstep(breakD + 0.5, breakD + 9.0, sd)) * (1.0 - after);   // 2 -> 4: a frente empina e enrola
+    float crestN = smoothstep(0.3, 0.7, vnoise(p / 26.0 + vec2(Time * 0.015, 0.0)));   // trechos com e sem crista
+    float sAmp = ShoreH * zone * sizeF * mix(0.4, 1.0, crestN) * clamp(L_SHORE / (cell * 4.0) - 1.0, 0.0, 1.0);
+    float sph = -(K_SHORE * sd + ShoreW * Time) + 2.2 * (vnoise(p / 47.0) - 0.5);   // frentes levemente tortas
+    float curl = (1.0 - smoothstep(breakD + 0.5, breakD + 9.0, sd)) * (1.0 - after) * crestN;   // 2 -> 4: empina e enrola
     // (03/12) sem dobra (Q*k*A <= 0,95): a dobra virava pontas e cacos na malha. O "enrolar" vem do labio jogado a frente.
     float sq = min(0.95 / K_SHORE, sAmp * (0.7 + 0.6 * curl));
     float lip = max(sin(sph), 0.0);
     d.xz += toLand * (sq * cos(sph) + min(sAmp * 0.6 * curl * lip * lip * lip, 0.6 / K_SHORE));
     d.y += sAmp * sin(sph);
-    vShore = vec3(sph, zone, after);
+    vShore = vec4(sph, zone, after, crestN);
     vec3 pos = vec3(rel.x + d.x, SurfaceRel + d.y, rel.y + d.z);
     vRel = pos;
     vP0 = p;

@@ -60,8 +60,8 @@ public final class OceanMask {
     public static void chunkLoaded(int cx, int cz) {
         // o chunk e os vizinhos (a distancia ate a terra atravessa a borda)
         // (03/12) raio 2: a distancia ate a terra agora vai a ~40 blocos (o resto e' corrigido pela releitura em volta)
-        for (int dz = -2; dz <= 2; dz++)
-            for (int dx = -2; dx <= 2; dx++) {
+        for (int dz = -3; dz <= 3; dz++)
+            for (int dx = -3; dx <= 3; dx++) {
                 long k = ChunkPos.asLong(cx + dx, cz + dz);
                 if (queued.add(k)) queue.enqueue(k);
             }
@@ -104,15 +104,17 @@ public final class OceanMask {
 
     // (v5) distancia ate a terra em cada coluna de agua (03/12: 0..63,75 blocos, x4 no B da mascara): a espuma da praia e as
     // ondas que chegam na costa usam esse campo; misturado entre colunas ele faz curvas redondas em volta das pedras.
-    private static final int M = 40, G = 16 + 2 * M;   // (03/12) ondas da costa comecam a ~40 blocos
+    private static final int M = 56, G = 16 + 2 * M;   // (03/12) ondas da costa comecam a ~60 blocos
     private static final float[] dist = new float[G * G];
 
     private static boolean land(ClientLevel level, int x, int z, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
         if (!level.hasChunk(x >> 4, z >> 4)) return false;
         bp.set(x, sea - 1, z);
         if (level.getFluidState(bp).is(net.minecraft.tags.FluidTags.WATER)) return false;
-        // (03/12, pedido do Bino) gelo conta como terra, igual a areia e a pedra: as ondas chegam calmas e quebram nele
-        return !level.getBlockState(bp).isAir() || !level.getBlockState(bp.set(x, sea, z)).isAir();
+        // (03/12, pedido do Bino) costa = bloco pelo menos 1 acima do nivel da agua. Bloco rente a agua (mesmo nivel)
+        // nao faz espuma nem para as ondas (vale para qualquer bloco: areia, pedra, gelo)
+        bp.set(x, sea, z);
+        return !level.getBlockState(bp).isAir() && !level.getFluidState(bp).is(net.minecraft.tags.FluidTags.WATER);
     }
 
     private static void shoreField(ClientLevel level, int cx, int cz, int sea, net.minecraft.core.BlockPos.MutableBlockPos bp) {
