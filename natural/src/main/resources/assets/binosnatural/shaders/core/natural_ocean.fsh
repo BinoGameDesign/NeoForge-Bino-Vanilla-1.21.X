@@ -144,10 +144,10 @@ void main() {
     vec2 r1 = mat2(0.8, -0.6, 0.6, 0.8) * vP0, r2 = mat2(-0.28, 0.96, -0.96, -0.28) * vP0;
     vec4 d1 = texture(DetailTex, (r1 + warp + Wind * Time * 1.3) / 19.0);
     vec4 d2 = texture(DetailTex, (r2 * 1.37 - warp * 0.6 + side * Time * 0.8) / 7.0);
-    float k2 = clamp(1.0 - dist / 60.0, 0.0, 1.0), k1 = clamp(1.0 - dist / 160.0, 0.0, 1.0);
-    float chop = 0.55 + 0.45 * clamp(Storm + Rain * 0.3, 0.0, 1.0);
+    float k2 = clamp(1.0 - dist / 90.0, 0.0, 1.0), k1 = clamp(1.0 - dist / 200.0, 0.0, 1.0);
+    float chop = 0.9 + 0.35 * clamp(Storm + Rain * 0.3, 0.0, 1.0);   // (03/12) agua mais rugosa (GTA VI / SoT); era 0,55..1
     vec3 ng = normalize(n);   // so as ondas grandes
-    n.xz += ((d1.xy * 2.0 - 1.0) * 0.6 * k1 + (d2.xy * 2.0 - 1.0) * 0.5 * k2 + (d3.xy * 2.0 - 1.0) * 0.3) * chop * max(vAmp, 0.35);
+    n.xz += ((d1.xy * 2.0 - 1.0) * 0.85 * k1 + (d2.xy * 2.0 - 1.0) * 0.8 * k2 + (d3.xy * 2.0 - 1.0) * 0.4) * chop * max(vAmp, 0.45);
     n = normalize(n);
 
     vec3 V = normalize(-vRel);
@@ -156,7 +156,7 @@ void main() {
     bool below = dot(ng, V) < 0.0 && vRel.y > -0.2;
     if (below) { n = -n; ng = -ng; }
     // o reflexo do ceu usa pouco do detalhe (com ele todo, o ceu virava riscos brancos compridos nas encostas)
-    vec3 nf = normalize(mix(ng, n, 0.3));
+    vec3 nf = normalize(mix(ng, n, 0.45));   // (03/12) reflexo do ceu mais quebrado
     float ndv = max(dot(nf, V), 0.0);
     float fres = 0.02 + 0.98 * pow(1.0 - ndv, 5.0);
     vec3 R = reflect(-V, nf);

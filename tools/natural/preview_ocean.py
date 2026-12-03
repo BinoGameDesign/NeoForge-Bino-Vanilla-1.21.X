@@ -147,7 +147,7 @@ def render(out, patch=None, cz=100.0, rain=0, thunder=0, sun_deg=35, sun_az=0, c
 
 NEW=dict(LEN=[62,39,25,16,10.5,6.8,4.4,2.9],SPREAD=[0,0.4,-0.35,0.75,-0.8,1.1,-1.25,0.25],
   CALM=[.06,.10,.15,.18,.17,.14,.11,.09],STORM=[.34,.24,.15,.10,.07,.05,.03,.02],
-  H=lambda r,t:1.0+1.6*r+2.4*t, STORMK=lambda h:(h-1)/4, SHARP=lambda st:0.5+0.3*st, MIN_DEPTH=1, AMP0=1)
+  H=lambda r,t:1.0+1.6*r+2.4*t, STORMK=lambda h:(h-1)/4, SHARP=lambda st:0.72+0.18*st, MIN_DEPTH=1, AMP0=1)
 if __name__=='__main__':
     import sys
     tag=sys.argv[1] if len(sys.argv)>1 else 'n'

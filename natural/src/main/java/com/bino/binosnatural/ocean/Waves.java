@@ -111,7 +111,7 @@ public final class Waves {
             s.gomega[sr][g] = n * Math.PI * 2 / LOOP;
             s.gseed[sr][g] = hash(day * 613L + g * 17) * Math.PI * 2;
         }
-        double sharp = 0.5 + 0.3 * s.storm;   // (v3) ponta moderada: perto de 1 a malha dobrava e ficava bugada; a "quebra" vem da espuma
+        double sharp = 0.72 + 0.18 * s.storm;   // (03/12) cristas mais pontudas (SoT); a soma fica < 1, sem dobrar a malha (era 0,5 + 0,3)   // (v3) ponta moderada: perto de 1 a malha dobrava e ficava bugada; a "quebra" vem da espuma
         for (int i = 0; i < PER_SET; i++) {
             int j = o + i;
             // (v4) cada dia sorteia a direcao (bem mais espalhada) e o comprimento (+-20%) de cada onda: menos "padrao"
