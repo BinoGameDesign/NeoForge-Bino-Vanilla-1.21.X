@@ -55,7 +55,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "south": {
      "uv": [
@@ -64,7 +65,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "east": {
      "uv": [
@@ -73,7 +75,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "west": {
      "uv": [
@@ -82,7 +85,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "up": {
      "uv": [
@@ -91,7 +95,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "down": {
      "uv": [
@@ -100,7 +105,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     }
    },
    "type": "cube",
@@ -141,7 +147,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "south": {
      "uv": [
@@ -150,7 +157,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "east": {
      "uv": [
@@ -159,7 +167,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "west": {
      "uv": [
@@ -168,7 +177,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "up": {
      "uv": [
@@ -177,7 +187,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "down": {
      "uv": [
@@ -186,7 +197,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     }
    },
    "type": "cube",
@@ -227,7 +239,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "south": {
      "uv": [
@@ -236,7 +249,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "east": {
      "uv": [
@@ -245,7 +259,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "west": {
      "uv": [
@@ -254,7 +269,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "up": {
      "uv": [
@@ -263,7 +279,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     },
     "down": {
      "uv": [
@@ -272,7 +289,8 @@
       8,
       8
      ],
-     "texture": 0
+     "texture": 0,
+     "tint": 0
     }
    },
    "type": "cube",
