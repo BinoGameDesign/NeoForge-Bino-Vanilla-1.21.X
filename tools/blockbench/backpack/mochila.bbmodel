@@ -55,8 +55,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "south": {
      "uv": [
@@ -65,8 +64,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "east": {
      "uv": [
@@ -75,8 +73,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "west": {
      "uv": [
@@ -85,8 +82,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "up": {
      "uv": [
@@ -95,8 +91,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "down": {
      "uv": [
@@ -105,8 +100,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     }
    },
    "type": "cube",
@@ -147,8 +141,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "south": {
      "uv": [
@@ -157,8 +150,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "east": {
      "uv": [
@@ -167,8 +159,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "west": {
      "uv": [
@@ -177,8 +168,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "up": {
      "uv": [
@@ -187,8 +177,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "down": {
      "uv": [
@@ -197,8 +186,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     }
    },
    "type": "cube",
@@ -239,8 +227,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "south": {
      "uv": [
@@ -249,8 +236,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "east": {
      "uv": [
@@ -259,8 +245,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "west": {
      "uv": [
@@ -269,8 +254,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "up": {
      "uv": [
@@ -279,8 +263,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     },
     "down": {
      "uv": [
@@ -289,8 +272,7 @@
       8,
       8
      ],
-     "texture": 0,
-     "tint": 0
+     "texture": 0
     }
    },
    "type": "cube",
@@ -843,7 +825,7 @@
    "saved": true,
    "uuid": "46b38097-3795-4bb3-922e-9415afc8b83d",
    "relative_path": "",
-   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABzUlEQVR4XqWTu27bQBBFL6kVJfEhQQ+oFxC4E2AYSBWnyG8aqvwFySdYnTrDlf8glQQ9SD0oiQzOBCvARdJ4AILc3Tv33pkdBrPZrC7LUu12257lcqkgCNTr9bTdbuWen7Tf723N+3w+23mSJCLc8XjUdDq1A0CTyUR5nqvf72uxWOjnfayydEqSWEVRK4p6QrDRaKjZbCqE6Xq93hTZxEld1xoMBqqqSmEYWlIcx7pcLuaAHJ6QQ9QIAFEUfQB0Oh0jRJFk8IhAwp7jA3ZKyLLM6kQd0Hq91o+X37aPGuWyDx7nVbWX22w2prrb7dTtdv+yOqfD4WDKvx7HtoY0zxvmNIpStVotywnZwNZoNBJkEBAokEgPfL18p2lqGJzi3qE6n8/NGk2DhHKGw6FOp9ONEDKEcEZfcGANfbwb1yb5j/jy8PC/Y7lx6owNdhR5E77jxPdvX61x/nppJuvXt3c57FALwXdRFEYImJoJP30IELzphU0iDfKTRYJvor/OTDLC1Wpl7sDTK8bcCGCngf7qIME+SYAJHLKGHGeU4P+F2zWSCMhPIiCICNyYmnOmjCC3ZSNAEsk4AYAaiShARjDilEnt7HvX5u6z1/gHlXMWuC8jIXAAAAAASUVORK5CYII="
+   "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAB/klEQVR4Xn1Tu44TQRCsmemdfVpGDixEfCJGJ6ELgICMH7j/5ANI7g8QEREBQkJCnCXbtw/v7syg6mWB5GhptONxdXVV7ay5vXmWQkwQZyHOoLsEGACFtximiHd2j67rsN1u9TlNE4wxqOsaLJlDwtMnBUhSeotQA+Mcdf/1vsf7FxXGUVDXFdo2wfstxnGEcw5ZlsF6sUhpaeZEZ6FKWJV3iDHCWqtNVVVhnmdVEELQJcYAJYEpIXMWzhpQVUzQVZalAknEZpJx0QpVCCdRPleeWUwhIQFwxmAYA97efcdms1GSYRhUNtUwgxg7yCLbqPw8A6wBrDOYQlQrH272EBG1+fDg1Jr3DfI8x/l8huUBbdS5UxL6U5BYWGNU+uqX+6ZpVDrfCLFSZBZffnSqgqH1E/0mVLnDHJOC9XWJqPe+7zUXKmAm8u1+UsBS8z/7oPurn9Wfsy3yZX/+C5N9I8pG9svlok+l+p04682rlxpcURSaBcPk74+fPkMoZ/XNfdu2SkgwPbPW28cBLD6ZhVpjQOvNYsPqmSFx2gZQwsPhoOqI3+12OJ1OCwHZ+W4ZEgNaLwybCGZRIX+TnMpoYf0W1DCZ2UiQ914bCGIOLKrRaSI6mQOPx6OeWTaxmUoIYDMbOYFkLH4DtEnvPF9Vq7rXz/e8uY/W1fX1//7GL0gbIbFHXJEqAAAAAElFTkSuQmCC"
   }
  ],
  "display": {}

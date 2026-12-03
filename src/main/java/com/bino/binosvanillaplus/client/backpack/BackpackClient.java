@@ -50,12 +50,12 @@ public final class BackpackClient {
     /** a cor da mochila (tingida ou o marrom padrao) */
     public static int color(ItemStack s) { return DyedItemColor.getOrDefault(s, BackpackItem.DEFAULT_COLOR) | 0xFF000000; }
 
-    @SubscribeEvent
+    // (03/12, pedido do Bino) tingimento DESLIGADO por enquanto: a cor marrom ja esta no PNG e o modelo nao tem faces
+    // tingidas. Para religar: voltar os @SubscribeEvent abaixo, os "tintindex" no modelo e a tag minecraft:dyeable.
     public static void itemColors(RegisterColorHandlersEvent.Item e) {
         e.register((s, tint) -> tint == 0 ? color(s) : 0xFFFFFFFF, ModItems.BACKPACK.get());
     }
 
-    @SubscribeEvent
     public static void blockColors(RegisterColorHandlersEvent.Block e) {
         e.register((state, level, pos, tint) -> {
             if (tint != 0) return 0xFFFFFFFF;
