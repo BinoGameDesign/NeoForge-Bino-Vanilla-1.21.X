@@ -1,0 +1,5 @@
+{
+  "type": "neoforge:add_spawns",
+  "biomes": "#c:is_cold/overworld",
+  "spawners": { "type": "binoschristmas:reindeer", "weight": 9, "minCount": 3, "maxCount": 6 }
+}

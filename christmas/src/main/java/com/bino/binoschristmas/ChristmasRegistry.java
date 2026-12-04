@@ -5,6 +5,16 @@ import com.bino.binoschristmas.cane.CandyCaneItem;
 import com.bino.binoschristmas.cane.GingerbreadEffect;
 import com.bino.binoschristmas.lights.LightsItem;
 import com.bino.binoschristmas.lights.LightsKnotEntity;
+import com.bino.binoschristmas.reindeer.ReindeerEntity;
+import com.bino.binoschristmas.reindeer.RudolphEggItem;
+import com.bino.binoschristmas.sleigh.SleighEntity;
+import com.bino.binoschristmas.sleigh.SleighItem;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.SpawnPlacementTypes;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.common.DeferredSpawnEggItem;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.event.entity.RegisterSpawnPlacementsEvent;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.effect.MobEffect;
@@ -25,6 +35,7 @@ public final class ChristmasRegistry {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BinosChristmas.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, BinosChristmas.MOD_ID);
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, BinosChristmas.MOD_ID);
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, BinosChristmas.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, BinosChristmas.MOD_ID);
 
     // ------------------------------------------------------------------ itens
@@ -45,6 +56,34 @@ public final class ChristmasRegistry {
             () -> EntityType.Builder.<CandyBallEntity>of(CandyBallEntity::new, MobCategory.MISC)
                     .sized(0.5f, 0.5f).clientTrackingRange(8).updateInterval(1).build("candy_ball"));
 
+    // renas (adultas: 0,9 x 1,5; filhotes ficam com metade pelo jogo)
+    public static final DeferredHolder<EntityType<?>, EntityType<ReindeerEntity>> REINDEER = ENTITIES.register("reindeer",
+            () -> EntityType.Builder.<ReindeerEntity>of(ReindeerEntity::new, MobCategory.CREATURE)
+                    .sized(0.9f, 1.5f).eyeHeight(1.45f).clientTrackingRange(10).build("reindeer"));
+    // treno: 4 lugares, bau, ate 5 renas
+    public static final DeferredHolder<EntityType<?>, EntityType<SleighEntity>> SLEIGH = ENTITIES.register("sleigh",
+            () -> EntityType.Builder.<SleighEntity>of(SleighEntity::new, MobCategory.MISC)
+                    .sized(1.4f, 0.9f).clientTrackingRange(10).build("sleigh"));
+
+    public static final DeferredItem<DeferredSpawnEggItem> REINDEER_SPAWN_EGG = ITEMS.register("reindeer_spawn_egg",
+            () -> new DeferredSpawnEggItem(REINDEER, 0x80603F, 0xE8E2D4, new Item.Properties()));
+    public static final DeferredItem<RudolphEggItem> RUDOLPH_SPAWN_EGG = ITEMS.register("rudolph_spawn_egg",
+            () -> new RudolphEggItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
+    public static final DeferredItem<SleighItem> SLEIGH_ITEM = ITEMS.register("sleigh",
+            () -> new SleighItem(new Item.Properties().stacksTo(1)));
+
+    // ------------------------------------------------------------------ sons (por enquanto apontam para sons do proprio jogo: sounds.json)
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_AMBIENT = sound("reindeer.ambient");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_HURT = sound("reindeer.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_DEATH = sound("reindeer.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_STEP_SNOW = sound("reindeer.step_snow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> RUDOLPH_CHIME = sound("rudolph.chime");
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEIGH_BELLS = sound("sleigh.bells");
+
+    private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
+        return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BinosChristmas.id(name)));
+    }
+
     // ------------------------------------------------------------------ efeito
     public static final DeferredHolder<MobEffect, GingerbreadEffect> GINGERBREAD = EFFECTS.register("gingerbread", GingerbreadEffect::new);
 
@@ -55,12 +94,27 @@ public final class ChristmasRegistry {
             .displayItems((params, out) -> {
                 out.accept(CHRISTMAS_LIGHTS.get());
                 out.accept(CANDY_CANE.get());
+                out.accept(SLEIGH_ITEM.get());
+                out.accept(REINDEER_SPAWN_EGG.get());
+                out.accept(RUDOLPH_SPAWN_EGG.get());
             }).build());
 
     public static void register(IEventBus bus) {
         ITEMS.register(bus);
         ENTITIES.register(bus);
         EFFECTS.register(bus);
+        SOUNDS.register(bus);
         TABS.register(bus);
+        bus.addListener(ChristmasRegistry::attributes);
+        bus.addListener(ChristmasRegistry::spawnRules);
+    }
+
+    private static void attributes(EntityAttributeCreationEvent e) {
+        e.put(REINDEER.get(), ReindeerEntity.createAttributes().build());
+    }
+
+    private static void spawnRules(RegisterSpawnPlacementsEvent e) {
+        e.register(REINDEER.get(), SpawnPlacementTypes.ON_GROUND, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                ReindeerEntity::checkSpawn, RegisterSpawnPlacementsEvent.Operation.REPLACE);
     }
 }

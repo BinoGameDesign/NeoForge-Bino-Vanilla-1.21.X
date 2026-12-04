@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "transportation",
+  "pattern": ["W W", "PCP", "G G"],
+  "key": {
+    "W": { "item": "minecraft:red_wool" },
+    "P": { "item": "minecraft:spruce_planks" },
+    "C": { "item": "minecraft:chest" },
+    "G": { "item": "minecraft:gold_ingot" }
+  },
+  "result": { "id": "binoschristmas:sleigh", "count": 1 }
+}

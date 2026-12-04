@@ -22,11 +22,16 @@ public final class ClientSetup {
         e.registerEntityRenderer(ChristmasRegistry.LIGHTS_KNOT.get(), LightsKnotRenderer::new);
         // bola de biscoito: por enquanto a bola de neve, 2x maior e brilhando
         e.registerEntityRenderer(ChristmasRegistry.CANDY_BALL.get(), ctx -> new ThrownItemRenderer<>(ctx, 2.2f, true));
+        e.registerEntityRenderer(ChristmasRegistry.REINDEER.get(), com.bino.binoschristmas.client.reindeer.ReindeerRenderer::new);
+        e.registerEntityRenderer(ChristmasRegistry.SLEIGH.get(), com.bino.binoschristmas.client.sleigh.SleighRenderer::new);
+        com.bino.binoschristmas.client.sleigh.SleighClient.install();
     }
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(GingerbreadModel.LAYER, GingerbreadModelData::createBodyLayer);
+        e.registerLayerDefinition(com.bino.binoschristmas.client.reindeer.ReindeerModel.LAYER, com.bino.binoschristmas.client.reindeer.ReindeerModelData::createBodyLayer);
+        e.registerLayerDefinition(com.bino.binoschristmas.client.sleigh.SleighRenderer.LAYER, com.bino.binoschristmas.client.sleigh.SleighModelData::createBodyLayer);
     }
 
     @SubscribeEvent

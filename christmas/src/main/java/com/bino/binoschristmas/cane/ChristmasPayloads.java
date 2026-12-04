@@ -43,4 +43,11 @@ public final class ChristmasPayloads {
                 (b, m) -> { b.writeInt(m.id); b.writeBoolean(m.on); }, b -> new ZiplineSeen(b.readInt(), b.readBoolean()));
         @Override public Type<ZiplineSeen> type() { return TYPE; }
     }
+
+    // servidor -> jogador: primeira vez que voce ve um Rudolph (cena de descoberta)
+    public record RudolphSeen(int id) implements CustomPacketPayload {
+        public static final Type<RudolphSeen> TYPE = new Type<>(BinosChristmas.id("rudolph_seen"));
+        public static final StreamCodec<ByteBuf, RudolphSeen> CODEC = StreamCodec.of((b, m) -> b.writeInt(m.id), b -> new RudolphSeen(b.readInt()));
+        @Override public Type<RudolphSeen> type() { return TYPE; }
+    }
 }

@@ -23,3 +23,21 @@ Tudo aqui é rascunho meu para você refinar. Depois de editar um arquivo, **nã
 
 ## Cores das lâmpadas
 Em `LightsKnotRenderer.PALETTE` (vermelho, verde, azul, amarelo, laranja). Jeitos de piscar em `brightness()`.
+
+## Rena (`tools/blockbench/christmas/reindeer.bbmodel`)
+- Gerada por `gen_reindeer.py` (junto com as texturas `textures/entity/reindeer/reindeer_brown|grey|pale.png`, `rudolph.png` e `rudolph_glow.png`). Depois de editar no Blockbench, **não rode mais o script**.
+- Ossos que o código usa (não renomeie): `root`, `body`, `neck`, `head`, `ear_l`, `ear_r`, `antler_l`, `antler_r`, `nose`, `tail`, `harness`, `leg_fl/fr/bl/br`, `shin_fl/fr/bl/br`.
+- `harness` (coleira vermelha com sinos) só aparece quando a rena está atrelada ao trenó. As galhadas são escaladas pelo código conforme a idade.
+- Animações usadas pelo código (pode mudar à vontade, mas mantenha os nomes): walk, run, swim, idle, head_down, head_up, chew, paw, lie_down, breathe, stand_up, alert_in, alert_look, alert_out, shake, nuzzle, spar, discovery.
+  - `head_down`, `lie_down` e `alert_in` são "once" e ficam paradas na última pose; `head_up`, `stand_up` e `alert_out` voltam dessa pose para o normal.
+- `rudolph_glow.png`: só o que for pintado aqui brilha no escuro (hoje é só o nariz).
+- Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/reindeer.bbmodel com.bino.binoschristmas.client.reindeer Reindeer christmas/src/main/java/com/bino/binoschristmas/client/reindeer`
+
+## Trenó (`tools/blockbench/christmas/sleigh.bbmodel`)
+- Gerado por `gen_sleigh.py` (textura `textures/entity/sleigh.png`, 256x128).
+- Bancos: frente em z -8..-2 px, trás em z 4..10 px, assento a 10 px de altura; a vara dos arreios vai até z -30. Se mudar isso, ajuste `SleighEntity.SEATS` e `SleighEntity.POLE_TIP`.
+- Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/sleigh.bbmodel com.bino.binoschristmas.client.sleigh Sleigh christmas/src/main/java/com/bino/binoschristmas/client/sleigh` e apague o `SleighAnimations.java`.
+- Correia: `textures/entity/harness.png`. Item: `textures/item/sleigh.png`.
+
+## Sons
+`assets/binoschristmas/sounds.json`: por enquanto todos apontam para sons do próprio jogo (lhama, cabra, cavalo, neve, sino do bloco musical, ametista). Para trocar por sons seus, coloque os .ogg em `assets/binoschristmas/sounds/` e troque o `"name"`.

@@ -1,0 +1,1 @@
+{ "replace": false, "values": ["minecraft:wolf", "minecraft:polar_bear", { "id": "binoschristmas:krampus", "required": false }] }

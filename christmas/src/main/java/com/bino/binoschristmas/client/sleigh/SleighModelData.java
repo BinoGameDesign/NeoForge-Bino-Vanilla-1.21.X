@@ -1,0 +1,19 @@
+package com.bino.binoschristmas.client.sleigh;
+
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.*;
+
+// GERADO por tools/blockbench/bbmodel_to_java.py a partir de sleigh.bbmodel -- nao edite a mao, edite no Blockbench e rode o script.
+public final class SleighModelData {
+    private SleighModelData() {}
+    private static final float DEG = (float) (Math.PI / 180.0);
+
+    public static LayerDefinition createBodyLayer() {
+        MeshDefinition mesh = new MeshDefinition();
+        PartDefinition meshRoot = mesh.getRoot();
+        PartDefinition root = meshRoot.addOrReplaceChild("root", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
+        PartDefinition body = root.addOrReplaceChild("body", CubeListBuilder.create().texOffs(0, 0).addBox(-8.0F, -1.5F, -18.0F, 2.0F, 1.5F, 36.0F, new CubeDeformation(0.0F)).texOffs(132, 105).addBox(-8.0F, -3.0F, -20.0F, 2.0F, 1.5F, 2.0F, new CubeDeformation(0.0F)).texOffs(80, 105).addBox(-8.0F, -8.0F, -21.5F, 2.0F, 5.0F, 1.5F, new CubeDeformation(0.0F)).texOffs(96, 105).addBox(-8.0F, -9.5F, -21.5F, 2.0F, 1.5F, 3.0F, new CubeDeformation(0.0F)).texOffs(140, 105).addBox(-8.0F, -3.5F, 18.0F, 2.0F, 2.0F, 1.5F, new CubeDeformation(0.0F)).texOffs(106, 105).addBox(-7.5F, -5.0F, -12.0F, 1.0F, 3.5F, 1.0F, new CubeDeformation(0.0F)).texOffs(110, 105).addBox(-7.5F, -5.0F, 12.0F, 1.0F, 3.5F, 1.0F, new CubeDeformation(0.0F)).texOffs(152, 0).addBox(-9.0F, -13.0F, -14.0F, 1.0F, 6.0F, 30.0F, new CubeDeformation(0.0F)).texOffs(158, 38).addBox(-9.5F, -14.0F, -14.0F, 1.5F, 1.0F, 30.0F, new CubeDeformation(0.0F)).texOffs(76, 0).addBox(6.0F, -1.5F, -18.0F, 2.0F, 1.5F, 36.0F, new CubeDeformation(0.0F)).texOffs(148, 105).addBox(6.0F, -3.0F, -20.0F, 2.0F, 1.5F, 2.0F, new CubeDeformation(0.0F)).texOffs(88, 105).addBox(6.0F, -8.0F, -21.5F, 2.0F, 5.0F, 1.5F, new CubeDeformation(0.0F)).texOffs(114, 105).addBox(6.0F, -9.5F, -21.5F, 2.0F, 1.5F, 3.0F, new CubeDeformation(0.0F)).texOffs(156, 105).addBox(6.0F, -3.5F, 18.0F, 2.0F, 2.0F, 1.5F, new CubeDeformation(0.0F)).texOffs(124, 105).addBox(6.5F, -5.0F, -12.0F, 1.0F, 3.5F, 1.0F, new CubeDeformation(0.0F)).texOffs(128, 105).addBox(6.5F, -5.0F, 12.0F, 1.0F, 3.5F, 1.0F, new CubeDeformation(0.0F)).texOffs(0, 38).addBox(8.0F, -13.0F, -14.0F, 1.0F, 6.0F, 30.0F, new CubeDeformation(0.0F)).texOffs(0, 74).addBox(8.0F, -14.0F, -14.0F, 1.5F, 1.0F, 30.0F, new CubeDeformation(0.0F)).texOffs(62, 38).addBox(-9.0F, -7.0F, -14.0F, 18.0F, 2.0F, 30.0F, new CubeDeformation(0.0F)).texOffs(162, 74).addBox(-9.0F, -15.0F, -16.0F, 18.0F, 8.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(164, 105).addBox(-9.5F, -16.0F, -16.5F, 19.0F, 1.0F, 3.0F, new CubeDeformation(0.0F)).texOffs(202, 74).addBox(-8.0F, -10.0F, -8.0F, 16.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(0, 105).addBox(-8.0F, -17.0F, -3.0F, 16.0F, 7.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(36, 105).addBox(-8.0F, -10.0F, 4.0F, 16.0F, 3.0F, 6.0F, new CubeDeformation(0.0F)).texOffs(126, 74).addBox(-8.0F, -19.0F, 9.0F, 16.0F, 9.0F, 2.0F, new CubeDeformation(0.0F)).texOffs(64, 74).addBox(-0.75F, -6.0F, -30.0F, 1.5F, 1.5F, 14.0F, new CubeDeformation(0.0F)).texOffs(208, 105).addBox(-6.0F, -6.0F, -30.0F, 12.0F, 1.5F, 1.5F, new CubeDeformation(0.0F)).texOffs(236, 105).addBox(-6.5F, -4.5F, -30.2F, 1.5F, 2.0F, 1.9F, new CubeDeformation(0.0F)).texOffs(244, 105).addBox(5.0F, -4.5F, -30.2F, 1.5F, 2.0F, 1.9F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, 0.0F, 0.0F));
+        PartDefinition chest = body.addOrReplaceChild("chest", CubeListBuilder.create().texOffs(96, 74).addBox(-5.0F, -7.0F, -2.5F, 10.0F, 7.0F, 4.5F, new CubeDeformation(0.0F)).texOffs(0, 114).addBox(-1.0F, -5.0F, 2.0F, 2.0F, 2.0F, 0.5F, new CubeDeformation(0.0F)), PartPose.offset(0.0F, -7.0F, 14.0F));
+        return LayerDefinition.create(mesh, 256, 128);
+    }
+}

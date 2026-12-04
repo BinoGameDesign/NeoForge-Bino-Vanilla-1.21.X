@@ -9,5 +9,7 @@ public final class ClientBridge {
 
     public static void gingerSync(GingerSync m) { GingerClient.sync(m.id(), m.ticks()); }
 
+    public static void rudolphSeen(int id) { com.bino.binoschristmas.client.reindeer.RudolphCinematic.start(id); }
+
     public static void ziplineSeen(ZiplineSeen m) { ZiplineClient.seen(m.id(), m.on()); }
 }

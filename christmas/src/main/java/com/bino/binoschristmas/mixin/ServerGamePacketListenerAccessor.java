@@ -9,4 +9,8 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface ServerGamePacketListenerAccessor {
     @Accessor("aboveGroundTickCount")
     void binoschristmas$setAboveGroundTickCount(int v);
+
+    // treno voando com o Rudolph: o mesmo contador, mas o de veiculos
+    @Accessor("aboveGroundVehicleTickCount")
+    void binoschristmas$setAboveGroundVehicleTickCount(int v);
 }

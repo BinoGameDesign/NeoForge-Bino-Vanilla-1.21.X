@@ -1,0 +1,17 @@
+{
+  "reindeer.ambient": { "subtitle": "subtitles.binoschristmas.reindeer.ambient", "sounds": [
+    { "name": "minecraft:entity.llama.ambient", "type": "event", "pitch": 0.75, "volume": 0.7 },
+    { "name": "minecraft:entity.goat.ambient", "type": "event", "pitch": 0.7, "volume": 0.6 },
+    { "name": "minecraft:entity.horse.breathe", "type": "event", "pitch": 0.9, "volume": 0.8 } ] },
+  "reindeer.hurt": { "subtitle": "subtitles.binoschristmas.reindeer.hurt", "sounds": [
+    { "name": "minecraft:entity.goat.hurt", "type": "event", "pitch": 0.8 } ] },
+  "reindeer.death": { "subtitle": "subtitles.binoschristmas.reindeer.death", "sounds": [
+    { "name": "minecraft:entity.llama.death", "type": "event", "pitch": 0.8 } ] },
+  "reindeer.step_snow": { "sounds": [ { "name": "minecraft:block.snow.step", "type": "event", "pitch": 0.9 } ] },
+  "rudolph.chime": { "subtitle": "subtitles.binoschristmas.rudolph.chime", "sounds": [
+    { "name": "minecraft:block.amethyst_block.chime", "type": "event", "pitch": 1.4, "volume": 1.0 } ] },
+  "sleigh.bells": { "subtitle": "subtitles.binoschristmas.sleigh.bells", "sounds": [
+    { "name": "minecraft:block.note_block.bell", "type": "event", "pitch": 1.8, "volume": 0.5 },
+    { "name": "minecraft:block.note_block.bell", "type": "event", "pitch": 2.0, "volume": 0.5 },
+    { "name": "minecraft:block.note_block.chime", "type": "event", "pitch": 1.9, "volume": 0.4 } ] }
+}
