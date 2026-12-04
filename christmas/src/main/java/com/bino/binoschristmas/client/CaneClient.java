@@ -88,14 +88,20 @@ public final class CaneClient {
         LocalPlayer p = mc.player;
         if (p == null) return;
         if (holdingCane(p)) while (mc.options.keySwapOffhand.consumeClick()) { }
-        if (aiming && (!holdingCane(p) || !p.isAlive())) { aiming = false; return; }
+        if (aiming && (!holdingCane(p) || !p.isAlive())) aiming = false;
+        // (04/12) brilho doce carregando na ponta da bengala: particula do Snowstorm (snowstorm/candy_charge.particle.json)
+        if (aiming && (charging == null || !charging.alive())) {
+            charging = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_charge", handPoint(p, 1f));
+            if (charging != null) charging.follow(() -> aiming && Minecraft.getInstance().player != null ? handPoint(Minecraft.getInstance().player, 1f) : null);
+        }
+        if (!aiming) { if (charging != null) { charging.stop(); charging = null; } return; }
         if (aiming) {
             if (charge < CHARGE_TICKS && ++charge == CHARGE_TICKS)
                 p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.8f, false);
-            Vec3 hand = handPoint(p, 1f);
-            if (p.tickCount % 2 == 0) p.level().addParticle(ParticleTypes.SNOWFLAKE, hand.x, hand.y, hand.z, 0, 0.01, 0);
         }
     }
+
+    private static com.bino.binoschristmas.client.snowstorm.Snowstorm.Emitter charging;
 
     @SubscribeEvent
     public static void onTickPost(ClientTickEvent.Post e) { ZiplineClient.tick(Minecraft.getInstance()); }

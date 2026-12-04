@@ -1,3 +1,4 @@
+# OBSOLETO (04/12): a bengala e o pisca-pisca agora usam o .bbmodel direto (sync_bbmodels.py). Nao rode: sobrescreveria os json.
 # Christmas+: modelos 3D (formato Java Block/Item) para o Bino refinar no Blockbench. Rodar da raiz do repo:
 #   python3 tools/blockbench/christmas/gen_item_models.py
 # Gera os .bbmodel, as texturas e os .json do jogo:

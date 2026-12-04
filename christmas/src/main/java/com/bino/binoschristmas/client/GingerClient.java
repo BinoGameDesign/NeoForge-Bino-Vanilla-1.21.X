@@ -15,24 +15,32 @@ import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.event.ScreenEvent;
 
 import java.util.HashMap;
 import java.util.Map;
 
-// Desenha quem virou biscoito de gengibre: o mob some e no lugar aparece o biscoito (GingerbreadModel) do tamanho dele.
+// Desenha quem virou biscoito de gengibre: o mob some e no lugar aparece o biscoito (GingerbreadModel) do tamanho dele,
+// animado (parado, correndo de bracos para cima, pulando, caindo).
+//  - (04/12) no visor do Vanilla+ (o busto 3D do jogador) aparece o biscoito; na tela do inventario o jogador fica normal
+//  - em 1a pessoa as maos e o item da mao somem (biscoito nao usa itens; o bloqueio de verdade fica no GingerServer)
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class GingerClient {
     private GingerClient() {}
 
     public static final ResourceLocation TEX = BinosChristmas.id("textures/entity/gingerbread.png");
     private static final Map<Integer, Long> UNTIL = new HashMap<>();   // id da entidade -> ate quando (tempo do mundo)
+    private static final Map<Integer, GingerbreadModel.Anim> ANIMS = new HashMap<>();
     private static GingerbreadModel model;
+    private static boolean inScreen;   // desenhando uma tela (inventario etc.)
 
     static void sync(int id, int ticks) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
-        if (ticks <= 0) UNTIL.remove(id);
+        if (ticks <= 0) { UNTIL.remove(id); ANIMS.remove(id); }
         else UNTIL.put(id, mc.level.getGameTime() + ticks);
         Entity e = mc.level.getEntity(id);
         if (e != null) for (int i = 0; i < 8; i++)
@@ -42,30 +50,71 @@ public final class GingerClient {
     public static boolean is(Entity e) {
         Long t = UNTIL.get(e.getId());
         if (t == null) return false;
-        if (t < e.level().getGameTime()) { UNTIL.remove(e.getId()); return false; }
+        if (t < e.level().getGameTime()) { UNTIL.remove(e.getId()); ANIMS.remove(e.getId()); return false; }
         return true;
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { UNTIL.clear(); }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { UNTIL.clear(); ANIMS.clear(); }
+
+    // escolhe a animacao de cada biscoito: no chao parado/correndo; no ar pulo (subindo) e depois caindo
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.isPaused() || UNTIL.isEmpty()) return;
+        for (Integer id : UNTIL.keySet().toArray(new Integer[0])) {
+            if (!(mc.level.getEntity(id) instanceof LivingEntity le) || !is(le)) continue;
+            GingerbreadModel.Anim a = ANIMS.computeIfAbsent(id, k -> new GingerbreadModel.Anim());
+            int t = le.tickCount;
+            double vy = le.getY() - le.yo;
+            double hs = Math.sqrt(Math.pow(le.getX() - le.xo, 2) + Math.pow(le.getZ() - le.zo, 2));
+            boolean ground = le.onGround() || le.isPassenger() || le.isInWater();
+            if (!ground) {
+                a.idle.stop(); a.run.stop();
+                if (vy > 0.05 && !a.jump.isStarted() && !a.fall.isStarted()) { a.jump.start(t); a.jumpEnd = t + 9; }
+                if ((!a.jump.isStarted() || t >= a.jumpEnd) && vy <= 0.05) { a.jump.stop(); a.fall.startIfStopped(t); }
+            } else {
+                a.jump.stop(); a.fall.stop();
+                boolean moving = hs > 0.02 || le.walkAnimation.speed() > 0.15f;
+                if (moving) { a.idle.stop(); a.run.startIfStopped(t); a.runSpeed = Mth.clamp((float) hs * 7f, 0.7f, 1.6f); }
+                else { a.run.stop(); a.idle.startIfStopped(t); }
+            }
+        }
+        if (ANIMS.size() > UNTIL.size() + 16) ANIMS.keySet().retainAll(UNTIL.keySet());
+    }
+
+    @SubscribeEvent
+    public static void onScreenPre(ScreenEvent.Render.Pre e) { inScreen = true; }
+
+    @SubscribeEvent
+    public static void onScreenPost(ScreenEvent.Render.Post e) { inScreen = false; }
+
+    // biscoito nao segura nada: em 1a pessoa as maos somem
+    @SubscribeEvent
+    public static void onHand(RenderHandEvent e) {
+        var p = Minecraft.getInstance().player;
+        if (p != null && is(p)) e.setCanceled(true);
+    }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onRender(RenderLivingEvent.Pre<?, ?> e) {
         LivingEntity le = e.getEntity();
-        if (!is(le)) return;
+        if (!is(le) || inScreen) return;   // na tela do inventario o jogador aparece normal
         e.setCanceled(true);
         if (model == null) model = new GingerbreadModel(Minecraft.getInstance().getEntityModels().bakeLayer(GingerbreadModel.LAYER));
         float pt = e.getPartialTick();
         PoseStack ps = e.getPoseStack();
         ps.pushPose();
-        float yaw = Mth.rotLerp(pt, le.yBodyRotO, le.yBodyRot);
-        ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
+        float body = Mth.rotLerp(pt, le.yBodyRotO, le.yBodyRot);
+        ps.mulPose(Axis.YP.rotationDegrees(180f - body));
         float s = Math.max(0.55f, le.getBbHeight() / 1.5f);   // o biscoito tem 1,5 bloco de altura no modelo
         ps.scale(s, s, s);
         ps.scale(-1f, -1f, 1f);
         ps.translate(0f, -1.501f, 0f);
-        float swing = le.walkAnimation.position(pt), amount = le.walkAnimation.speed(pt);
-        model.setupAnim(le, swing, Math.min(1f, amount), le.tickCount + pt, 0f, 0f);
+        GingerbreadModel.Anim a = ANIMS.computeIfAbsent(le.getId(), k -> new GingerbreadModel.Anim());
+        if (!a.idle.isStarted() && !a.run.isStarted() && !a.jump.isStarted() && !a.fall.isStarted()) a.idle.start(le.tickCount);
+        float headYaw = Mth.wrapDegrees(Mth.rotLerp(pt, le.yHeadRotO, le.yHeadRot) - body);
+        model.pose(a, le.tickCount + pt, headYaw, le.getViewXRot(pt));
         model.renderToBuffer(ps, e.getMultiBufferSource().getBuffer(model.renderType(TEX)), e.getPackedLight(),
                 LivingEntityRenderer.getOverlayCoords(le, 0f), -1);
         ps.popPose();

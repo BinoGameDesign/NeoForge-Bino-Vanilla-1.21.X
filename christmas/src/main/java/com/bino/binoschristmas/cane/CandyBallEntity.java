@@ -54,11 +54,7 @@ public class CandyBallEntity extends ThrowableItemProjectile {
     @Override
     public void tick() {
         super.tick();
-        if (level().isClientSide && isAlive()) {
-            for (int i = 0; i < 2; i++)
-                level().addParticle(ParticleTypes.SNOWFLAKE, getX() + (random.nextDouble() - 0.5) * 0.4, getY() + 0.2, getZ() + (random.nextDouble() - 0.5) * 0.4, 0, 0, 0);
-            level().addParticle(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.SUGAR)), getX(), getY() + 0.2, getZ(), 0, 0, 0);
-        }
+        if (level().isClientSide && isAlive() && !trail) { trail = true; com.bino.binoschristmas.client.ClientBridge.candyTrail(this); }
         if (!level().isClientSide && tickCount > 100) burst(position());   // seguranca: nunca fica voando para sempre
     }
 
@@ -80,12 +76,19 @@ public class CandyBallEntity extends ThrowableItemProjectile {
             if (le instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
             le.addEffect(new MobEffectInstance(ChristmasRegistry.GINGERBREAD, CandyCaneItem.DURATION, 0, false, true, true), owner);
         }
-        sl.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 0.3, at.z, 80, r * 0.45, 0.35, r * 0.45, 0.04);
-        sl.sendParticles(new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.SNOWBALL)), at.x, at.y + 0.3, at.z, 40, r * 0.35, 0.2, r * 0.35, 0.15);
-        sl.sendParticles(ParticleTypes.POOF, at.x, at.y + 0.2, at.z, 25, r * 0.4, 0.1, r * 0.4, 0.02);
+        setPos(at);
+        sl.broadcastEntityEvent(this, (byte) 3);   // (04/12) explosao doce: particula do Snowstorm nos clientes (candy_burst)
         sl.playSound(null, at.x, at.y, at.z, SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 1.4f, 0.7f);
         sl.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 1.4f);
         discard();
+    }
+
+    private boolean trail;   // cliente: rastro ja comecou
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == 3) com.bino.binoschristmas.client.ClientBridge.candyBurst(getX(), getY(), getZ());
+        else super.handleEntityEvent(id);
     }
 
     // mobs que nunca viram biscoito (o Krampus entra aqui quando existir)

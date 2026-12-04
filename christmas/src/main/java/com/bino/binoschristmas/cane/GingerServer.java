@@ -109,11 +109,25 @@ public final class GingerServer {
         if (ginger(e.getEntity())) e.setCanceled(true);
     }
 
+    // (04/12) biscoito nao usa NENHUM item (comer, beber, colocar bloco, arco, bengala...). Portas e baus ainda abrem
     @SubscribeEvent
     public static void onUseItem(PlayerInteractEvent.RightClickItem e) {
-        if (!ginger(e.getEntity())) return;
-        var it = e.getItemStack().getItem();
-        if (it instanceof ProjectileWeaponItem || it instanceof TridentItem || it instanceof CandyCaneItem) e.setCanceled(true);
+        if (ginger(e.getEntity())) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onUseOnBlock(PlayerInteractEvent.RightClickBlock e) {
+        if (ginger(e.getEntity())) e.setUseItem(net.neoforged.neoforge.common.util.TriState.FALSE);
+    }
+
+    @SubscribeEvent
+    public static void onUseOnEntity(PlayerInteractEvent.EntityInteract e) {
+        if (ginger(e.getEntity()) && !e.getItemStack().isEmpty()) e.setCanceled(true);
+    }
+
+    @SubscribeEvent
+    public static void onStartUsing(net.neoforged.neoforge.event.entity.living.LivingEntityUseItemEvent.Start e) {
+        if (ginger(e.getEntity())) e.setCanceled(true);
     }
 
     @SubscribeEvent

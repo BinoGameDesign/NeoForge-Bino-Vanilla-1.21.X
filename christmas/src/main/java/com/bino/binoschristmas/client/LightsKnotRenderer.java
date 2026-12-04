@@ -59,7 +59,8 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
         PoseStack.Pose pose = ps.last();
 
         // no: modelo do Blockbench (lights_knot, feito 4x maior) ou, se faltar, o cubinho
-        net.minecraft.client.resources.model.BakedModel knotModel = ChristmasModels.get(ChristmasModels.KNOT);
+        // (04/12) o no do Bino tem cubos girados em angulos que o json do jogo nao aceita: le direto o .bbmodel
+        com.bino.binoschristmas.client.bb.BBModel knotModel = com.bino.binoschristmas.client.bb.BBModel.get("lights_knot");
         if (knotModel == null) cube(solid, pose, new Vec3(0, 0.15625, 0), 0.09f, 0.09f, 0.09f, 255, 255, 255, light, KU0, V0, KU1, V1);
 
         // primeiro tudo que e solido (fio e lampadas), depois o brilho: trocar de tipo de desenho no meio fecha o anterior
@@ -73,10 +74,17 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
         }
         // lampadas e no do Blockbench (textura no atlas de blocos)
         net.minecraft.client.resources.model.BakedModel bulbModel = ChristmasModels.get(ChristmasModels.BULB);
-        if (bulbModel != null || knotModel != null) {
+        if (bulbModel != null) {
             VertexConsumer atlas = buf.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
-            if (knotModel != null) baked(atlas, ps, knotModel, new Vec3(0, 0.15625, 0), 1f, 1f, 1f, light);
-            if (bulbModel != null) for (Bulb b : bulbs) baked(atlas, ps, bulbModel, b.p.add(0, 0.075, 0), b.r, b.g, b.b, b.light);
+            for (Bulb b : bulbs) baked(atlas, ps, bulbModel, b.p.add(0, 0.075, 0), b.r, b.g, b.b, b.light);
+        }
+        if (knotModel != null) {
+            ps.pushPose();
+            ps.translate(0, 0.15625, 0);
+            ps.scale(MODEL_SCALE / 16f, MODEL_SCALE / 16f, MODEL_SCALE / 16f);
+            ps.translate(-8, -8, -8);
+            knotModel.render(ps, buf, light, OverlayTexture.NO_OVERLAY);
+            ps.popPose();
         }
         bulbs.clear();
         if (!glows.isEmpty()) {

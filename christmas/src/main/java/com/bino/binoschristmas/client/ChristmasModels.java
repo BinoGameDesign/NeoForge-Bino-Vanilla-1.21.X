@@ -12,16 +12,18 @@ import net.neoforged.neoforge.client.event.ModelEvent;
 import java.util.List;
 import java.util.Map;
 
-// Modelos 3D do Blockbench (formato Java Block/Item; gerados por tools/blockbench/christmas/gen_item_models.py):
-//   itens com icone 2D no inventario e 3D na mao: bengala doce, pisca-pisca (models/item/<nome>_3d.json)
-//   pecas desenhadas pelo LightsKnotRenderer: a lampada (models/block/light_bulb.json) e o no (models/block/lights_knot.json)
+// Modelos 3D do Blockbench:
+//   itens com icone 2D no inventario e 3D na mao: bengala doce, pisca-pisca. O 3D e o .bbmodel lido direto
+//     (bbmodel/<nome>_3d.bbmodel, desenhado pelo BBItemRenderer); models/item/<nome>_3d.json so tem "parent: builtin/entity"
+//     e a posicao (display). Copiar/atualizar: python3 tools/blockbench/christmas/sync_bbmodels.py
+//   lampada do pisca-pisca: models/block/light_bulb.json (json do Bino, sem cubos girados)
+//   no do pisca-pisca: bbmodel/lights_knot.bbmodel (cubos girados em qualquer angulo)
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class ChristmasModels {
     private ChristmasModels() {}
 
     static final List<String> HELD = List.of("candy_cane", "christmas_lights");
     public static final ModelResourceLocation BULB = ModelResourceLocation.standalone(BinosChristmas.id("block/light_bulb"));
-    public static final ModelResourceLocation KNOT = ModelResourceLocation.standalone(BinosChristmas.id("block/lights_knot"));
 
     static ModelResourceLocation solid(String n) { return ModelResourceLocation.standalone(BinosChristmas.id("item/" + n + "_3d")); }
 
@@ -29,7 +31,15 @@ public final class ChristmasModels {
     public static void register(ModelEvent.RegisterAdditional e) {
         for (String n : HELD) e.register(solid(n));
         e.register(BULB);
-        e.register(KNOT);
+    }
+
+    // F3+T: le os .bbmodel e as particulas do Snowstorm de novo
+    @SubscribeEvent
+    public static void reload(net.neoforged.neoforge.client.event.RegisterClientReloadListenersEvent e) {
+        e.registerReloadListener((net.minecraft.server.packs.resources.ResourceManagerReloadListener) rm -> {
+            com.bino.binoschristmas.client.bb.BBModel.clearCache();
+            com.bino.binoschristmas.client.snowstorm.Snowstorm.clearCache();
+        });
     }
 
     @SubscribeEvent

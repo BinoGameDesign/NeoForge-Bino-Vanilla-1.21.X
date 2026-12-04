@@ -3,7 +3,6 @@ package com.bino.binoschristmas.client;
 import com.bino.binoschristmas.BinosChristmas;
 import com.bino.binoschristmas.ChristmasRegistry;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -21,7 +20,7 @@ public final class ClientSetup {
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ChristmasRegistry.LIGHTS_KNOT.get(), LightsKnotRenderer::new);
         // bola de biscoito: por enquanto a bola de neve, 2x maior e brilhando
-        e.registerEntityRenderer(ChristmasRegistry.CANDY_BALL.get(), ctx -> new ThrownItemRenderer<>(ctx, 2.2f, true));
+        e.registerEntityRenderer(ChristmasRegistry.CANDY_BALL.get(), com.bino.binoschristmas.client.bb.CandyBallRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.REINDEER.get(), com.bino.binoschristmas.client.reindeer.ReindeerRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.SLEIGH.get(), com.bino.binoschristmas.client.sleigh.SleighRenderer::new);
         com.bino.binoschristmas.client.sleigh.SleighClient.install();
@@ -53,6 +52,15 @@ public final class ClientSetup {
                 return model;
             }
         }, ChristmasRegistry.SANTA_HAT.get());
+        // (04/12) bengala e pisca-pisca: o 3D na mao vem direto do .bbmodel
+        e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private com.bino.binoschristmas.client.bb.BBItemRenderer r;
+            @Override
+            public net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                if (r == null) r = new com.bino.binoschristmas.client.bb.BBItemRenderer();
+                return r;
+            }
+        }, ChristmasRegistry.CANDY_CANE.get(), ChristmasRegistry.CHRISTMAS_LIGHTS.get());
     }
 
     @SubscribeEvent
