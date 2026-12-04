@@ -18,7 +18,7 @@ import org.jetbrains.annotations.Nullable;
 import java.util.List;
 
 // Toca de Natal (capacete). Vestida:
-//   villagers desejam feliz Natal (HatClient), renas se aproximam com mais facilidade e o Rudolph aparece mais
+//   aldeoes desejam feliz Natal e ganham uma toca (VillagerHats), renas se aproximam com mais facilidade e o Rudolph aparece mais
 //   (ReindeerEntity), farinha de osso num broto de pinheiro vira arvore de Natal (ChristmasTreeEvents)
 // O desenho 3D vem de tools/blockbench/christmas/santa_hat.bbmodel (SantaHatModel).
 public class SantaHatItem extends ArmorItem {

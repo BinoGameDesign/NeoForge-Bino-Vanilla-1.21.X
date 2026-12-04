@@ -16,5 +16,7 @@ public final class ClientBridge {
         if (lvl != null && lvl.getEntity(id) instanceof com.bino.binoschristmas.reindeer.ReindeerEntity r) r.clientTrust = t;
     }
 
+    public static void villagerHat(int id, long until) { com.bino.binoschristmas.hat.VillagerHatClient.set(id, until); }
+
     public static void ziplineSeen(ZiplineSeen m) { ZiplineClient.seen(m.id(), m.on()); }
 }

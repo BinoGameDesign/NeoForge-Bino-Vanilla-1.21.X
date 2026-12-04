@@ -68,12 +68,11 @@ public final class ChristmasPayloads {
         @Override public Type<TrustSync> type() { return TYPE; }
     }
 
-    // cliente -> servidor: embrulho escolhido no tear para o presente na mao
-    public record WrapPresent(boolean offhand, com.bino.binoschristmas.present.Wrap wrap) implements CustomPacketPayload {
-        public static final Type<WrapPresent> TYPE = new Type<>(BinosChristmas.id("wrap_present"));
-        public static final StreamCodec<ByteBuf, WrapPresent> CODEC = StreamCodec.composite(
-                net.minecraft.network.codec.ByteBufCodecs.BOOL, WrapPresent::offhand,
-                com.bino.binoschristmas.present.Wrap.STREAM, WrapPresent::wrap, WrapPresent::new);
-        @Override public Type<WrapPresent> type() { return TYPE; }
+    // servidor -> clientes: o villager esta de toca de Natal ate o tempo "until" do mundo (0 = tirou)
+    public record VillagerHat(int id, long until) implements CustomPacketPayload {
+        public static final Type<VillagerHat> TYPE = new Type<>(BinosChristmas.id("villager_hat"));
+        public static final StreamCodec<ByteBuf, VillagerHat> CODEC = StreamCodec.of((b, m) -> { b.writeInt(m.id); b.writeLong(m.until); },
+                b -> new VillagerHat(b.readInt(), b.readLong()));
+        @Override public Type<VillagerHat> type() { return TYPE; }
     }
 }

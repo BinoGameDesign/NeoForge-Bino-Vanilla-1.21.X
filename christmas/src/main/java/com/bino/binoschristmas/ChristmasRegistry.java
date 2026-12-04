@@ -58,6 +58,7 @@ public final class ChristmasRegistry {
     public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, BinosChristmas.MOD_ID);
     public static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, BinosChristmas.MOD_ID);
     public static final DeferredRegister<ArmorMaterial> ARMOR = DeferredRegister.create(Registries.ARMOR_MATERIAL, BinosChristmas.MOD_ID);
+    public static final DeferredRegister<net.minecraft.world.inventory.MenuType<?>> MENUS = DeferredRegister.create(Registries.MENU, BinosChristmas.MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, BinosChristmas.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, BinosChristmas.MOD_ID);
 
@@ -102,6 +103,7 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_STEP_SNOW = sound("reindeer.step_snow");
     public static final DeferredHolder<SoundEvent, SoundEvent> RUDOLPH_CHIME = sound("rudolph.chime");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLEIGH_BELLS = sound("sleigh.bells");
+    public static final DeferredHolder<SoundEvent, SoundEvent> VILLAGER_MERRY_CHRISTMAS = sound("villager.merry_christmas");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BinosChristmas.id(name)));
@@ -134,6 +136,10 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PresentBlockEntity>> PRESENT_BE = BLOCK_ENTITIES.register("present",
             () -> BlockEntityType.Builder.of(PresentBlockEntity::new, PRESENT.get()).build(null));
 
+    // tear da caixa de presente
+    public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<com.bino.binoschristmas.present.PresentLoomMenu>> PRESENT_LOOM =
+            MENUS.register("present_loom", () -> new net.minecraft.world.inventory.MenuType<>(com.bino.binoschristmas.present.PresentLoomMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
+
     // ------------------------------------------------------------------ efeito
     public static final DeferredHolder<MobEffect, GingerbreadEffect> GINGERBREAD = EFFECTS.register("gingerbread", GingerbreadEffect::new);
 
@@ -162,6 +168,7 @@ public final class ChristmasRegistry {
         ENTITIES.register(bus);
         EFFECTS.register(bus);
         SOUNDS.register(bus);
+        MENUS.register(bus);
         TABS.register(bus);
         bus.addListener(ChristmasRegistry::attributes);
         bus.addListener(ChristmasRegistry::spawnRules);

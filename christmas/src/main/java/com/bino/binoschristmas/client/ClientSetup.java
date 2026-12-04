@@ -26,7 +26,6 @@ public final class ClientSetup {
         e.registerEntityRenderer(ChristmasRegistry.SLEIGH.get(), com.bino.binoschristmas.client.sleigh.SleighRenderer::new);
         com.bino.binoschristmas.client.sleigh.SleighClient.install();
         e.registerBlockEntityRenderer(ChristmasRegistry.PRESENT_BE.get(), com.bino.binoschristmas.client.present.PresentRenderer::new);
-        com.bino.binoschristmas.present.PresentServer.openScreen = com.bino.binoschristmas.client.present.PresentWrapScreen::open;
     }
 
     @SubscribeEvent
@@ -54,6 +53,11 @@ public final class ClientSetup {
                 return model;
             }
         }, ChristmasRegistry.SANTA_HAT.get());
+    }
+
+    @SubscribeEvent
+    public static void screens(net.neoforged.neoforge.client.event.RegisterMenuScreensEvent e) {
+        e.register(ChristmasRegistry.PRESENT_LOOM.get(), com.bino.binoschristmas.client.present.PresentLoomScreen::new);
     }
 
     // presente: papel (camada 0) e fita (camada 1) na cor do embrulho

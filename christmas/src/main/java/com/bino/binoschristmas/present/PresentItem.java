@@ -14,7 +14,7 @@ import net.minecraft.world.level.block.Block;
 import java.util.List;
 
 // Presente (item). Vazio = caixa para encher; com conteudo = presente fechado (nao mostra o que tem dentro!).
-// O embrulho (cores e estampa) e escolhido no tear (PresentWrapScreen).
+// O visual da caixa (papel, estampa, fita) muda no tear, como as bandeiras (PresentLoomMenu).
 public class PresentItem extends BlockItem {
     public PresentItem(Block b, Properties p) { super(b, p); }
 
