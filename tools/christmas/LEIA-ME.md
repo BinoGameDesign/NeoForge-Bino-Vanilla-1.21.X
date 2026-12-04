@@ -47,3 +47,23 @@ Em `LightsKnotRenderer.PALETTE` (vermelho, verde, azul, amarelo, laranja). Jeito
 
 ## Sons
 `assets/binoschristmas/sounds.json`: por enquanto todos apontam para sons do próprio jogo (lhama, cabra, cavalo, neve, sino do bloco musical, ametista). Para trocar por sons seus, coloque os .ogg em `assets/binoschristmas/sounds/` e troque o `"name"`.
+
+## Toca de Natal (`tools/blockbench/christmas/santa_hat.bbmodel`)
+- Gerada por `gen_santa_hat.py`. A cabeça do jogador no Blockbench vai de y 24 a 32 (x e z de -4 a 4); a toca fica em cima dela.
+- Ossos: `hat` > `tip` > `tip2` (a ponta caída com o pompom). Pode mudar à vontade; o jogo desenha tudo preso à cabeça.
+- Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/santa_hat.bbmodel com.bino.binoschristmas.hat SantaHat christmas/src/main/java/com/bino/binoschristmas/hat` e apague o `SantaHatAnimations.java`.
+- Textura no jogo: `textures/entity/santa_hat.png` (64x64). Ícone: `textures/item/santa_hat.png`.
+
+## Árvore de Natal
+- `textures/block/christmas_leaves.png`: folha de pinheiro com bolas de Natal (sem tinta de bioma: a cor é a da textura).
+- `textures/block/christmas_leaves_lights.png`: só as luzinhas (transparente no resto); essa camada brilha no escuro.
+- `textures/block/christmas_star.png`: a estrela (dois planos cruzados, brilha no escuro).
+
+## Presentes
+O presente é desenhado em código (o tamanho muda com o que tem dentro), então as texturas são **brancas/cinza** e a cor vem do embrulho:
+- `textures/entity/present/paper.png`: papel (repete a cada 16 px).
+- `textures/entity/present/pattern_<nome>.png`: estampas (branco = desenho, transparente = papel). Nomes: stripes, dots, stars, checks, snow, zigzag (plain = sem estampa).
+- `textures/entity/present/ribbon.png`: fita e laço.
+- Item: `textures/item/present_box.png` (camada pintada com a cor do papel) e `present_ribbon.png` (cor da fita).
+- Partícula ao quebrar: `textures/block/present_particle.png`.
+- Para criar estampa nova: desenhe `pattern_<nome>.png` e acrescente o nome em `Wrap.PATTERNS` (me avise).

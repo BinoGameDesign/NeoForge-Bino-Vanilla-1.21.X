@@ -25,13 +25,45 @@ public final class ClientSetup {
         e.registerEntityRenderer(ChristmasRegistry.REINDEER.get(), com.bino.binoschristmas.client.reindeer.ReindeerRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.SLEIGH.get(), com.bino.binoschristmas.client.sleigh.SleighRenderer::new);
         com.bino.binoschristmas.client.sleigh.SleighClient.install();
+        e.registerBlockEntityRenderer(ChristmasRegistry.PRESENT_BE.get(), com.bino.binoschristmas.client.present.PresentRenderer::new);
+        com.bino.binoschristmas.present.PresentServer.openScreen = com.bino.binoschristmas.client.present.PresentWrapScreen::open;
     }
 
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(GingerbreadModel.LAYER, GingerbreadModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.client.reindeer.ReindeerModel.LAYER, com.bino.binoschristmas.client.reindeer.ReindeerModelData::createBodyLayer);
+        e.registerLayerDefinition(com.bino.binoschristmas.hat.SantaHatModel.BODY, com.bino.binoschristmas.hat.SantaHatModel::bodyLayer);
+        e.registerLayerDefinition(com.bino.binoschristmas.hat.SantaHatModel.HAT, com.bino.binoschristmas.hat.SantaHatModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.client.sleigh.SleighRenderer.LAYER, com.bino.binoschristmas.client.sleigh.SleighModelData::createBodyLayer);
+    }
+
+    // toca de Natal: desenho 3D na cabeca
+    @SubscribeEvent
+    public static void itemExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) {
+        e.registerItem(new net.neoforged.neoforge.client.extensions.common.IClientItemExtensions() {
+            private com.bino.binoschristmas.hat.SantaHatModel model;
+            @Override
+            public net.minecraft.client.model.HumanoidModel<?> getHumanoidArmorModel(net.minecraft.world.entity.LivingEntity entity, net.minecraft.world.item.ItemStack stack,
+                                                                                      net.minecraft.world.entity.EquipmentSlot slot, net.minecraft.client.model.HumanoidModel<?> original) {
+                if (model == null) {
+                    var models = Minecraft.getInstance().getEntityModels();
+                    model = new com.bino.binoschristmas.hat.SantaHatModel(models.bakeLayer(com.bino.binoschristmas.hat.SantaHatModel.BODY),
+                            models.bakeLayer(com.bino.binoschristmas.hat.SantaHatModel.HAT));
+                }
+                return model;
+            }
+        }, ChristmasRegistry.SANTA_HAT.get());
+    }
+
+    // presente: papel (camada 0) e fita (camada 1) na cor do embrulho
+    @SubscribeEvent
+    public static void itemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) {
+        e.register((stack, tint) -> {
+            var w = stack.getOrDefault(ChristmasRegistry.WRAP.get(), com.bino.binoschristmas.present.Wrap.DEFAULT);
+            return tint == 0 ? com.bino.binoschristmas.client.present.PresentRenderer.color(w.paper())
+                    : tint == 1 ? com.bino.binoschristmas.client.present.PresentRenderer.color(w.ribbon()) : -1;
+        }, ChristmasRegistry.PRESENT_ITEM.get());
     }
 
     @SubscribeEvent

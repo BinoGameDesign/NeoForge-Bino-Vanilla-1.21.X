@@ -10,6 +10,25 @@ import com.bino.binoschristmas.reindeer.RudolphEggItem;
 import com.bino.binoschristmas.sleigh.SleighEntity;
 import com.bino.binoschristmas.sleigh.SleighItem;
 import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.world.item.ArmorItem;
+import net.minecraft.world.item.ArmorMaterial;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import com.bino.binoschristmas.hat.SantaHatItem;
+import com.bino.binoschristmas.present.PresentBlock;
+import com.bino.binoschristmas.present.PresentBlockEntity;
+import com.bino.binoschristmas.present.PresentItem;
+import com.bino.binoschristmas.present.Wrap;
+import com.bino.binoschristmas.tree.StarBlock;
 import net.minecraft.world.entity.SpawnPlacementTypes;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.neoforge.common.DeferredSpawnEggItem;
@@ -35,6 +54,10 @@ public final class ChristmasRegistry {
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BinosChristmas.MOD_ID);
     public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(Registries.ENTITY_TYPE, BinosChristmas.MOD_ID);
     public static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, BinosChristmas.MOD_ID);
+    public static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(BinosChristmas.MOD_ID);
+    public static final DeferredRegister<BlockEntityType<?>> BLOCK_ENTITIES = DeferredRegister.create(Registries.BLOCK_ENTITY_TYPE, BinosChristmas.MOD_ID);
+    public static final DeferredRegister<DataComponentType<?>> COMPONENTS = DeferredRegister.create(Registries.DATA_COMPONENT_TYPE, BinosChristmas.MOD_ID);
+    public static final DeferredRegister<ArmorMaterial> ARMOR = DeferredRegister.create(Registries.ARMOR_MATERIAL, BinosChristmas.MOD_ID);
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, BinosChristmas.MOD_ID);
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, BinosChristmas.MOD_ID);
 
@@ -84,6 +107,33 @@ public final class ChristmasRegistry {
         return SOUNDS.register(name, () -> SoundEvent.createVariableRangeEvent(BinosChristmas.id(name)));
     }
 
+    // ------------------------------------------------------------------ toca de Natal
+    public static final DeferredHolder<ArmorMaterial, ArmorMaterial> SANTA_MATERIAL = ARMOR.register("santa_hat", () -> new ArmorMaterial(
+            java.util.Map.of(ArmorItem.Type.HELMET, 1, ArmorItem.Type.CHESTPLATE, 0, ArmorItem.Type.LEGGINGS, 0, ArmorItem.Type.BOOTS, 0, ArmorItem.Type.BODY, 0),
+            15, SoundEvents.ARMOR_EQUIP_LEATHER, () -> Ingredient.of(Items.RED_WOOL),
+            java.util.List.of(new ArmorMaterial.Layer(BinosChristmas.id("santa_hat"))), 0f, 0f));
+    public static final DeferredItem<SantaHatItem> SANTA_HAT = ITEMS.register("santa_hat",
+            () -> new SantaHatItem(SANTA_MATERIAL, new Item.Properties().durability(ArmorItem.Type.HELMET.getDurability(6))));
+
+    // ------------------------------------------------------------------ arvore de Natal (folhas decoradas e estrela; as duas emitem luz)
+    public static final net.neoforged.neoforge.registries.DeferredBlock<LeavesBlock> CHRISTMAS_LEAVES = BLOCKS.register("christmas_leaves",
+            () -> new LeavesBlock(BlockBehaviour.Properties.ofFullCopy(Blocks.SPRUCE_LEAVES).lightLevel(s -> 10)));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<StarBlock> CHRISTMAS_STAR = BLOCKS.register("christmas_star",
+            () -> new StarBlock(BlockBehaviour.Properties.of().strength(0.3f).sound(SoundType.AMETHYST).lightLevel(s -> 15).noOcclusion()));
+    public static final DeferredItem<BlockItem> CHRISTMAS_LEAVES_ITEM = ITEMS.registerSimpleBlockItem("christmas_leaves", CHRISTMAS_LEAVES);
+    public static final DeferredItem<BlockItem> CHRISTMAS_STAR_ITEM = ITEMS.registerSimpleBlockItem("christmas_star", CHRISTMAS_STAR);
+
+    // ------------------------------------------------------------------ presentes
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Wrap>> WRAP = COMPONENTS.register("wrap",
+            () -> DataComponentType.<Wrap>builder().persistent(Wrap.CODEC).networkSynchronized(Wrap.STREAM).build());
+    public static final net.neoforged.neoforge.registries.DeferredBlock<PresentBlock> PRESENT = BLOCKS.register("present",
+            () -> new PresentBlock(BlockBehaviour.Properties.of().strength(0.4f).sound(SoundType.WOOL).noOcclusion()));
+    public static final DeferredItem<PresentItem> PRESENT_ITEM = ITEMS.register("present",
+            () -> new PresentItem(PRESENT.get(), new Item.Properties().stacksTo(1)));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PresentBlockEntity>> PRESENT_BE = BLOCK_ENTITIES.register("present",
+            () -> BlockEntityType.Builder.of(PresentBlockEntity::new, PRESENT.get()).build(null));
+
     // ------------------------------------------------------------------ efeito
     public static final DeferredHolder<MobEffect, GingerbreadEffect> GINGERBREAD = EFFECTS.register("gingerbread", GingerbreadEffect::new);
 
@@ -95,11 +145,19 @@ public final class ChristmasRegistry {
                 out.accept(CHRISTMAS_LIGHTS.get());
                 out.accept(CANDY_CANE.get());
                 out.accept(SLEIGH_ITEM.get());
+                out.accept(SANTA_HAT.get());
+                out.accept(PRESENT_ITEM.get());
+                out.accept(CHRISTMAS_LEAVES_ITEM.get());
+                out.accept(CHRISTMAS_STAR_ITEM.get());
                 out.accept(REINDEER_SPAWN_EGG.get());
                 out.accept(RUDOLPH_SPAWN_EGG.get());
             }).build());
 
     public static void register(IEventBus bus) {
+        BLOCKS.register(bus);
+        BLOCK_ENTITIES.register(bus);
+        COMPONENTS.register(bus);
+        ARMOR.register(bus);
         ITEMS.register(bus);
         ENTITIES.register(bus);
         EFFECTS.register(bus);

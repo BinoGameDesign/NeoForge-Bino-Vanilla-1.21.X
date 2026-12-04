@@ -95,7 +95,7 @@ final class ReindeerGoals {
         Tempt(ReindeerEntity r) { super(r, 1.05, s -> s.is(Items.CARROT) || s.is(Items.GOLDEN_CARROT), false); this.r = r; }
         @Override public boolean canUse() {
             if (!r.free() || !super.canUse()) return false;
-            return player != null && (r.familiarWith(player) || player.isShiftKeyDown());
+            return player != null && (r.familiarWith(player) || player.isShiftKeyDown() || com.bino.binoschristmas.hat.SantaHatItem.wearing(player));
         }
     }
 
@@ -406,11 +406,12 @@ final class ReindeerGoals {
         int ticks;
         Curious(ReindeerEntity r) { this.r = r; setFlags(MOVE_LOOK); }
         @Override public boolean canUse() {
-            if (!r.free() || r.curiousCooldown > 0 || r.curiosity() < 0.5f || r.getRandom().nextInt(200) != 0) return false;
+            if (!r.free() || r.curiousCooldown > 0 || r.curiosity() < 0.35f || r.getRandom().nextInt(200) != 0) return false;
             target = r.level().getNearestPlayer(TargetingConditions.forNonCombat().range(12), r);
             if (target == null || target.isSpectator()) return false;
+            boolean hat = com.bino.binoschristmas.hat.SantaHatItem.wearing(target);
             boolean still = target.getDeltaMovement().horizontalDistanceSqr() < 0.003 || target.isShiftKeyDown();
-            return still && (r.familiarWith(target) || target.isShiftKeyDown());
+            return (still || hat) && (r.familiarWith(target) || target.isShiftKeyDown() || hat);
         }
         @Override public void start() { ticks = 0; r.getNavigation().moveTo(target, 0.6); }
         @Override public boolean canContinueToUse() { return target != null && target.isAlive() && r.free() && ticks < 160 && !target.isSprinting(); }

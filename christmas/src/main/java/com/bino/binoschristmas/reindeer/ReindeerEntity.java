@@ -281,11 +281,12 @@ public class ReindeerEntity extends Animal {
             if (e instanceof Player p) {
                 if (p.isCreative() || p.isSpectator() || isOwnedBy(p)) continue;
                 int t = trustOf(p);
-                double r = detect * (p.isShiftKeyDown() ? 0.5 : 1) * (t >= 3 ? 0.3 : 1 - t * 0.15);
+                boolean hat = com.bino.binoschristmas.hat.SantaHatItem.wearing(p);   // de toca de Natal assusta bem menos
+                double r = detect * (p.isShiftKeyDown() ? 0.5 : 1) * (t >= 3 ? 0.3 : 1 - t * 0.15) * (hat ? 0.5 : 1);
                 if (d > r) continue;
                 boolean fast = closing > 0.17 || p.isSprinting() && closing > 0.04;
-                double fleeR = (t >= 3 ? 2.5 : 7) * (1.25 - bravery() * 0.55);
-                runAway = d < fleeR && (fast || t < 3 && !p.isShiftKeyDown()) || fast && d < r * 0.6;
+                double fleeR = (t >= 3 ? 2.5 : 7) * (1.25 - bravery() * 0.55) * (hat ? 0.5 : 1);
+                runAway = d < fleeR && (fast || t < 3 && !p.isShiftKeyDown() && !hat) || fast && d < r * 0.6;
                 score = (r - d) / r + (fast ? 1 : 0);
             } else if (isPredator(e)) {
                 double fleeR = 11 * (1.2 - bravery() * 0.4);
@@ -386,7 +387,7 @@ public class ReindeerEntity extends Animal {
         if (tickCount % 100 != 0) return;
         for (Player p : level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(10))) {
             if (p.isSprinting() || p.isSpectator() || threat == p) continue;
-            int h = habit.merge(p.getUUID(), 1, Integer::sum);
+            int h = habit.merge(p.getUUID(), com.bino.binoschristmas.hat.SantaHatItem.wearing(p) ? 2 : 1, Integer::sum);
             if (h >= 12) {
                 habit.put(p.getUUID(), 0);
                 int t = trust.getOrDefault(p.getUUID(), 0);
@@ -619,7 +620,8 @@ public class ReindeerEntity extends Animal {
         if (isFood(stack) && !isTamed() && !isBaby()) {
             if (level().isClientSide) return InteractionResult.CONSUME;
             if (panicTicks > 0) return InteractionResult.PASS;   // assustada nao come na mao
-            int t = trust.getOrDefault(player.getUUID(), 0) + (player.isShiftKeyDown() ? 2 : 1) + (stack.is(Items.GOLDEN_CARROT) ? 2 : 0);
+            int t = trust.getOrDefault(player.getUUID(), 0) + (player.isShiftKeyDown() ? 2 : 1) + (stack.is(Items.GOLDEN_CARROT) ? 2 : 0)
+                    + (com.bino.binoschristmas.hat.SantaHatItem.wearing(player) ? 1 : 0);
             setTrust(player, t);
             usePlayerItem(player, hand, stack);
             eat(25);
@@ -695,7 +697,10 @@ public class ReindeerEntity extends Animal {
         migrating = h.migrating;
         if (!h.rudolphDone) {
             h.rudolphDone = true;
-            if (type != MobSpawnType.BREEDING && random.nextInt(RUDOLPH_CHANCE) == 0) setRudolph(true);
+            // de toca de Natal por perto, o Rudolph aparece 3x mais
+            Player near = level.getNearestPlayer(getX(), getY(), getZ(), 128, false);
+            int chance = com.bino.binoschristmas.hat.SantaHatItem.wearing(near) ? RUDOLPH_CHANCE / 3 : RUDOLPH_CHANCE;
+            if (type != MobSpawnType.BREEDING && random.nextInt(chance) == 0) setRudolph(true);
         }
         h.count++;
         hunger = 40 + random.nextInt(60);
