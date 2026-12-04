@@ -64,5 +64,7 @@
   "gui.binoscombat.combos.critical.desc": "Pesado perto de um inimigo de guarda quebrada (ajoelhado).",
   "subtitles.binoscombat.combat.issen_warp": "Teleporte do Issen",
   "key.categories.binoscombat": "Bino's Vanilla+ Combate",
-  "message.binoscombat.guard_need_weapon": "Para defender, segure uma espada, um machado ou um escudo"
+  "message.binoscombat.guard_need_weapon": "Para defender, segure uma espada, um machado ou um escudo",
+  "key.binoscombat.weapon_swap": "Trocar de mão (com arma)",
+  "key.binoscombat.weapon_drop": "Soltar item (com arma)"
 }

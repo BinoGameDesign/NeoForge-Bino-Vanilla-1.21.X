@@ -1,0 +1,46 @@
+package com.bino.binoschristmas.cane;
+
+import com.bino.binoschristmas.BinosChristmas;
+import io.netty.buffer.ByteBuf;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+// Mensagens do Christmas+ entre cliente e servidor
+public final class ChristmasPayloads {
+    private ChristmasPayloads() {}
+
+    // cliente -> servidor: jogou a bola de biscoito no ponto (x, y, z)
+    public record CaneThrow(double x, double y, double z) implements CustomPacketPayload {
+        public static final Type<CaneThrow> TYPE = new Type<>(BinosChristmas.id("cane_throw"));
+        public static final StreamCodec<FriendlyByteBuf, CaneThrow> CODEC = StreamCodec.of(
+                (b, m) -> { b.writeDouble(m.x); b.writeDouble(m.y); b.writeDouble(m.z); },
+                b -> new CaneThrow(b.readDouble(), b.readDouble(), b.readDouble()));
+        @Override public Type<CaneThrow> type() { return TYPE; }
+    }
+
+    // servidor -> clientes: a entidade virou biscoito por N ticks (0 = voltou ao normal)
+    public record GingerSync(int id, int ticks) implements CustomPacketPayload {
+        public static final Type<GingerSync> TYPE = new Type<>(BinosChristmas.id("ginger_sync"));
+        public static final StreamCodec<ByteBuf, GingerSync> CODEC = StreamCodec.of(
+                (b, m) -> { b.writeInt(m.id); b.writeInt(m.ticks); },
+                b -> new GingerSync(b.readInt(), b.readInt()));
+        @Override public Type<GingerSync> type() { return TYPE; }
+    }
+
+    // cliente -> servidor: entrou (true) ou saiu (false) da tirolesa
+    public record Zipline(boolean on) implements CustomPacketPayload {
+        public static final Type<Zipline> TYPE = new Type<>(BinosChristmas.id("zipline"));
+        public static final StreamCodec<ByteBuf, Zipline> CODEC = StreamCodec.of(
+                (b, m) -> b.writeBoolean(m.on), b -> new Zipline(b.readBoolean()));
+        @Override public Type<Zipline> type() { return TYPE; }
+    }
+
+    // servidor -> clientes: o jogador id esta (ou nao) descendo de tirolesa (pose dos bracos)
+    public record ZiplineSeen(int id, boolean on) implements CustomPacketPayload {
+        public static final Type<ZiplineSeen> TYPE = new Type<>(BinosChristmas.id("zipline_seen"));
+        public static final StreamCodec<ByteBuf, ZiplineSeen> CODEC = StreamCodec.of(
+                (b, m) -> { b.writeInt(m.id); b.writeBoolean(m.on); }, b -> new ZiplineSeen(b.readInt(), b.readBoolean()));
+        @Override public Type<ZiplineSeen> type() { return TYPE; }
+    }
+}

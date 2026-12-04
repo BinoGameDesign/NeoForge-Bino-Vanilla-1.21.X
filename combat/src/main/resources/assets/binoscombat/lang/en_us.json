@@ -64,5 +64,7 @@
   "gui.binoscombat.combos.critical.desc": "Heavy near an enemy with a broken guard (kneeling).",
   "subtitles.binoscombat.combat.issen_warp": "Issen warp",
   "key.categories.binoscombat": "Bino's Vanilla+ Combat",
-  "message.binoscombat.guard_need_weapon": "Defend needs a sword, an axe or a shield"
+  "message.binoscombat.guard_need_weapon": "Defend needs a sword, an axe or a shield",
+  "key.binoscombat.weapon_swap": "Swap hands (with a weapon)",
+  "key.binoscombat.weapon_drop": "Drop item (with a weapon)"
 }

@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+description='''
+Natal no Minecraft: pisca-pisca com cabo de curva natural (e tirolesa), bengala doce lendária que transforma mobs em biscoitos de gengibre.
+Christmas in Minecraft: string lights with naturally sagging cables (and ziplines), a legendary candy cane that turns mobs into gingerbread cookies.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"
+
+# o Combat e opcional: com ele a bengala vira espada nos combos
+[[dependencies.${mod_id}]]
+    modId="binoscombat"
+    type="optional"
+    versionRange="[0,)"
+    ordering="NONE"
+    side="BOTH"

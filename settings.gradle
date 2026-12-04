@@ -17,4 +17,5 @@ include 'mining'
 include 'movement'
 include 'combat'
 include 'cinema'
+include 'christmas'   // Christmas+ (binoschristmas): mod de natal
 // NATURAL-OFF include 'natural'

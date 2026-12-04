@@ -1,0 +1,38 @@
+package com.bino.binoschristmas.mixin.client;
+
+import com.bino.binoschristmas.client.ZiplineClient;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+// Tirolesa: bracos para cima segurando a bengala no cabo e pernas balancando (o PlayerModel copia para as mangas depois)
+@Mixin(value = HumanoidModel.class, priority = 2000)
+public abstract class HumanoidModelZiplineMixin {
+    @Shadow @Final public ModelPart rightArm;
+    @Shadow @Final public ModelPart leftArm;
+    @Shadow @Final public ModelPart rightLeg;
+    @Shadow @Final public ModelPart leftLeg;
+
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
+    private void binoschristmas$zipline(LivingEntity e, float swing, float amount, float age, float yaw, float pitch, CallbackInfo ci) {
+        if (!(e instanceof Player p) || !ZiplineClient.riding(p)) return;
+        rightArm.xRot = (float) -Math.PI + 0.1f;
+        rightArm.yRot = 0f;
+        rightArm.zRot = -0.12f;
+        leftArm.xRot = (float) -Math.PI + 0.2f;
+        leftArm.yRot = 0f;
+        leftArm.zRot = 0.18f;
+        float sw = Mth.sin(age * 0.25f) * 0.18f;
+        rightLeg.xRot = 0.25f + sw;
+        leftLeg.xRot = 0.1f - sw;
+        rightLeg.zRot = leftLeg.zRot = 0f;
+    }
+}

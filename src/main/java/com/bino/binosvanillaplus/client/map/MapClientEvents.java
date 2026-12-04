@@ -116,7 +116,8 @@ public class MapClientEvents {
         while (ZOOM_IN.consumeClick()) { MapOptions.ensureLoaded(); MapOptions.minimapZoom = Math.max(0, MapOptions.minimapZoom - 1); MapOptions.save(); }
         while (ZOOM_OUT.consumeClick()) { MapOptions.ensureLoaded(); MapOptions.minimapZoom = Math.min(2, MapOptions.minimapZoom + 1); MapOptions.save(); }
         while (ADD_WAYPOINT.consumeClick()) {
-            if (mc.screen == null && mc.player != null)
+            // com arma na mao o H troca de mao (Bino's Combat: WeaponKeys)
+            if (mc.screen == null && mc.player != null && !com.bino.binoscombat.client.combat.WeaponKeys.armed(mc.player))
                 mc.setScreen(new WaypointEditScreen(null, null, mc.player.getBlockX(), mc.player.getBlockY(), mc.player.getBlockZ()));
         }
         while (OPEN_MAP.consumeClick()) {
