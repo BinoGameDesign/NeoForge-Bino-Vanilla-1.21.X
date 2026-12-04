@@ -85,6 +85,25 @@ public class BasicProviders {
         }
     }
 
+    // (04/12) linhas de outros mods sem depender deles: se a entidade tiver um metodo publico
+    // "List<Component> binosLookAtLines(Player)", as linhas que ele devolver entram no painel (ex.: renas do Christmas+)
+    public static class Hooked implements LookAtProvider {
+        private static final java.util.Map<Class<?>, java.util.Optional<java.lang.reflect.Method>> CACHE = new java.util.HashMap<>();
+
+        @Override
+        public void appendEntity(LookAtInfo info, Level level, Entity entity, LocalPlayer player) {
+            var m = CACHE.computeIfAbsent(entity.getClass(), c -> {
+                try { return java.util.Optional.of(c.getMethod("binosLookAtLines", net.minecraft.world.entity.player.Player.class)); }
+                catch (NoSuchMethodException ex) { return java.util.Optional.empty(); }
+            });
+            if (m.isEmpty()) return;
+            try {
+                if (m.get().invoke(entity, player) instanceof java.util.List<?> l)
+                    for (Object o : l) if (o instanceof Component c) info.line(c);
+            } catch (Exception ignored) { }
+        }
+    }
+
     // (01/12) villagers: profissao, nivel de troca, dormindo, filhote
     public static class Villager implements LookAtProvider {
         @Override

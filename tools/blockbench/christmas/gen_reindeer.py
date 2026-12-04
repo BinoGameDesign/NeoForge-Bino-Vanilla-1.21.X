@@ -12,7 +12,6 @@ from bbwriter import build
 
 OUT = "tools/blockbench/christmas/"
 TEX = "christmas/src/main/resources/assets/binoschristmas/textures/entity/reindeer/"
-os.makedirs(TEX, exist_ok=True)
 
 BONES = [
     ("root", None, (0, 0, 0), (0, 0, 0)),
@@ -241,18 +240,20 @@ def make(fur, nose, path, save_model=False):
         img.save(OUT + "reindeer.png")
     return img, placed
 
-make((128, 92, 64), NOSE_N, TEX + "reindeer_brown.png", save_model=True)
-make((104, 90, 80), NOSE_N, TEX + "reindeer_grey.png")
-make((176, 150, 120), NOSE_N, TEX + "reindeer_pale.png")
-img, placed = make((140, 96, 60), NOSE_R, TEX + "rudolph.png")
-# camada que brilha: so o nariz
-from PIL import Image
-glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
-u, v = placed["nose"]
-# nariz tem 2x2x1 px: a area dele na textura e (2*(w+d)) x (d+h) = 6 x 3
-for j in range(3):
-    for i in range(6):
-        px = img.getpixel((u + i, v + j))
-        if px[3]: glow.putpixel((u + i, v + j), (255, 90, 80, 255))
-glow.save(TEX + "rudolph_glow.png")
-print("ok")
+if __name__ == "__main__":
+    os.makedirs(TEX, exist_ok=True)
+    make((128, 92, 64), NOSE_N, TEX + "reindeer_brown.png", save_model=True)
+    make((104, 90, 80), NOSE_N, TEX + "reindeer_grey.png")
+    make((176, 150, 120), NOSE_N, TEX + "reindeer_pale.png")
+    img, placed = make((140, 96, 60), NOSE_R, TEX + "rudolph.png")
+    # camada que brilha: so o nariz
+    from PIL import Image
+    glow = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    u, v = placed["nose"]
+    # nariz tem 2x2x1 px: a area dele na textura e (2*(w+d)) x (d+h) = 6 x 3
+    for j in range(3):
+        for i in range(6):
+            px = img.getpixel((u + i, v + j))
+            if px[3]: glow.putpixel((u + i, v + j), (255, 90, 80, 255))
+    glow.save(TEX + "rudolph_glow.png")
+    print("ok")

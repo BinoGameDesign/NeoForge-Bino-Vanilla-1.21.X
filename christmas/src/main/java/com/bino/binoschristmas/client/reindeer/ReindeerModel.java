@@ -42,8 +42,15 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
             head.yRot += yaw * 0.6f;
             head.xRot += Mth.clamp(headPitch, -30, 30) * DEG * 0.5f;
         }
-        if (e.isInWater()) animateWalk(ReindeerAnimations.SWIM, swing, amount, 2f, 2.5f);
-        else if (e.running()) animateWalk(ReindeerAnimations.RUN, swing, amount, 1.4f, 2f);
+        if (e.isPassenger()) {
+            // atrelada: o jogo zera as pernas de quem esta "sentado" num veiculo; aqui elas andam com o treno
+            float pt = age - e.tickCount;
+            swing = e.walkAnimation.position(pt);
+            amount = e.walkAnimation.speed(pt);
+        }
+        if (e.hitchFlying) { /* voando: so a animacao de voo (fly / takeoff) */ }
+        else if (e.isInWater()) animateWalk(ReindeerAnimations.SWIM, swing, amount, 2f, 2.5f);
+        else if (e.running() || e.hitchRunning) animateWalk(ReindeerAnimations.RUN, swing, amount, 1.4f, 2f);
         else animateWalk(ReindeerAnimations.WALK, swing, amount, 2f, 2.5f);
 
         animate(e.idleAnim, ReindeerAnimations.IDLE, age);
@@ -61,6 +68,12 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         animate(e.nuzzle, ReindeerAnimations.NUZZLE, age);
         animate(e.spar, ReindeerAnimations.SPAR, age);
         animate(e.discovery, ReindeerAnimations.DISCOVERY, age);
+        // atrelada ao treno (ReindeerExtraAnimations, gerado por gen_reindeer_extra.py)
+        animate(e.toss, ReindeerExtraAnimations.HEAD_TOSS, age);
+        animate(e.stomp, ReindeerExtraAnimations.STOMP, age);
+        animate(e.look, ReindeerExtraAnimations.LOOK, age);
+        animate(e.takeoff, ReindeerExtraAnimations.TAKEOFF, age);
+        animate(e.fly, ReindeerExtraAnimations.FLY, age);
 
         // galhada: cresce com a idade; femeas menores; cada rena tem o seu tamanho
         float s = ANTLER[Mth.clamp(e.antlerStage(), 0, 3)] * e.antlerScale() * (e.male() ? 1f : 0.7f);

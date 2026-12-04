@@ -50,15 +50,18 @@ import java.util.List;
 // O movimento e feito por quem dirige (como barco e cavalo no jogo), o servidor so confere.
 public class SleighEntity extends Entity {
     public static final int MAX_PLAYERS = 4, MAX_REINDEER = 5;
+    // (04/12) o treno era pequeno para o jogador: o modelo e desenhado 1,6x maior e tudo abaixo ja esta nessa escala
+    public static final float SCALE = 1.6f;
     static final double[] SPEED = {0, 0.16, 0.22, 0.27, 0.31, 0.35};   // blocos por tick por numero de renas
     // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo: frente z -8..-2 px, tras z 4..10 px
-    static final Vec3[] SEATS = {new Vec3(0.25, 0.625, 0.3), new Vec3(-0.25, 0.625, 0.3), new Vec3(0.25, 0.625, -0.45), new Vec3(-0.25, 0.625, -0.45)};
+    static final Vec3[] SEATS = {new Vec3(0.4, 1.0, 0.5), new Vec3(-0.4, 1.0, 0.5), new Vec3(0.4, 1.0, -0.7), new Vec3(-0.4, 1.0, -0.7)};
     // renas: fileiras de 2 na frente do treno (a 1a fileira a 2,6 blocos, cada fileira 1,6 bloco mais longe)
-    static final double HITCH_Z = 2.6, ROW = 1.6;
-    public static final Vec3 POLE_TIP = new Vec3(0, 0.33, 1.86);
+    static final double HITCH_Z = 3.7, ROW = 1.6;
+    public static final Vec3 POLE_TIP = new Vec3(0, 0.53, 2.98);
 
     private static final EntityDataAccessor<Integer> HURT = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.BOOLEAN);
 
     // cliente: le o teclado de quem dirige (ligado pelo ClientSetup; no servidor nao faz nada)
     public static java.util.function.Consumer<SleighEntity> clientInput = s -> {};
@@ -81,9 +84,21 @@ public class SleighEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(HURT, 0);
         b.define(DAMAGE, 0f);
+        b.define(FLYING, false);
     }
 
     public int hurtTime() { return entityData.get(HURT); }
+
+    // voando (com o Rudolph e fora do chao). Quem dirige sabe na hora; os outros recebem do servidor
+    public boolean flying() { return isControlledByLocalInstance() ? canFly() && !onGround() : entityData.get(FLYING); }
+
+    // estalo das redeas (cliente): quando o treno arranca ou acelera, quem dirige sacode as redeas
+    public long flickAt = -100;
+    private double lastSpeedSeen;
+    public float flick(float pt) {
+        float t = (float) (level().getGameTime() - flickAt) + pt;
+        return t < 0 || t > 10 ? 0 : Mth.sin(t / 10f * Mth.PI);
+    }
 
     // ------------------------------------------------------------------ passageiros
 
@@ -153,7 +168,7 @@ public class SleighEntity extends Entity {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        Vec3 side = new Vec3(1.4, 0, 0).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        Vec3 side = new Vec3(2.0, 0, 0).yRot(-getYRot() * Mth.DEG_TO_RAD);
         Vec3 p = position().add(side);
         return level().noCollision(e, e.getBoundingBox().move(p.subtract(e.position()))) ? p : super.getDismountLocationForPassenger(e);
     }
@@ -245,6 +260,7 @@ public class SleighEntity extends Entity {
         double vy = isControlledByLocalInstance() ? getDeltaMovement().y : getY() - yo;
         tilt = Mth.lerp(0.2f, tilt, (float) Mth.clamp(-vy * 60, -25, 25));
 
+        if (!level().isClientSide) entityData.set(FLYING, canFly() && !onGround());
         if (!level().isClientSide && canFly() && !onGround()) {   // o servidor nao expulsa ninguem por "voar"
             for (Player p : players()) if (p instanceof ServerPlayer sp) {
                 ((ServerGamePacketListenerAccessor) sp.connection).binoschristmas$setAboveGroundVehicleTickCount(0);
@@ -287,8 +303,18 @@ public class SleighEntity extends Entity {
 
     public double speed() { return speed; }
 
+    // velocidade vista por qualquer cliente (quem dirige sabe a sua; os outros medem quanto andou)
+    public double visualSpeed() { return isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length(); }
+
     private void clientFx() {
         double v = isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length();
+        // arrancou (ou acelerou de novo depois de ir devagar): estalo das redeas
+        boolean pushing = isControlledByLocalInstance() ? inForward > 0 && v < SPEED[Math.min(5, reindeer().size())] * 0.6 : v - lastSpeedSeen > 0.015;
+        if (pushing && getControllingPassenger() != null && level().getGameTime() - flickAt > 30 && !reindeer().isEmpty()) {
+            flickAt = level().getGameTime();
+            level().playLocalSound(getX(), getY(), getZ(), SoundEvents.LEASH_KNOT_PLACE, SoundSource.NEUTRAL, 0.7f, 1.6f, false);
+        }
+        lastSpeedSeen = v;
         if (v > 0.04 && --bellTimer <= 0) {   // sinos tocando conforme anda
             bellTimer = Math.max(3, (int) (12 - v * 22));
             level().playLocalSound(getX(), getY(), getZ(), ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL,

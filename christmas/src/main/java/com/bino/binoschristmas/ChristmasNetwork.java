@@ -26,6 +26,8 @@ public final class ChristmasNetwork {
         r.playToClient(GingerSync.TYPE, GingerSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.gingerSync(m)));
         r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.rudolphSeen(m.id())));
+        r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.TrustSync.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.TrustSync.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.trust(m.id(), m.trust())));
         r.playToClient(ZiplineSeen.TYPE, ZiplineSeen.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.ziplineSeen(m)));
     }
 }

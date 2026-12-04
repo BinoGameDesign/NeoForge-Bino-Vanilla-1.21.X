@@ -14,5 +14,6 @@ public class LookAtRegistry {
         PROVIDERS.add(new BasicProviders.Health());
         PROVIDERS.add(new BasicProviders.Relation());   // (01/12)
         PROVIDERS.add(new BasicProviders.Villager());   // (01/12)
+        PROVIDERS.add(new BasicProviders.Hooked());     // (04/12) linhas de outros mods (renas do Christmas+)
     }
 }

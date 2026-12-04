@@ -59,4 +59,12 @@ public final class ChristmasPayloads {
                 b -> new CableClick(b.readInt(), b.readInt(), b.readBoolean()));
         @Override public Type<CableClick> type() { return TYPE; }
     }
+
+    // servidor -> jogador: a confianca dele nesta rena (painel do Alt)
+    public record TrustSync(int id, int trust) implements CustomPacketPayload {
+        public static final Type<TrustSync> TYPE = new Type<>(BinosChristmas.id("trust_sync"));
+        public static final StreamCodec<ByteBuf, TrustSync> CODEC = StreamCodec.of((b, m) -> { b.writeInt(m.id); b.writeInt(m.trust); },
+                b -> new TrustSync(b.readInt(), b.readInt()));
+        @Override public Type<TrustSync> type() { return TYPE; }
+    }
 }

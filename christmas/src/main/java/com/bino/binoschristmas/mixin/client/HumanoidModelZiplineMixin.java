@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-// Tirolesa: bracos para cima segurando a bengala no cabo e pernas balancando (o PlayerModel copia para as mangas depois)
+// Treno: bracos nas redeas. Tirolesa: bracos para cima segurando a bengala no cabo e pernas balancando (o PlayerModel copia para as mangas depois)
 @Mixin(value = HumanoidModel.class, priority = 2000)
 public abstract class HumanoidModelZiplineMixin {
     @Shadow @Final public ModelPart rightArm;
@@ -23,7 +23,18 @@ public abstract class HumanoidModelZiplineMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void binoschristmas$zipline(LivingEntity e, float swing, float amount, float age, float yaw, float pitch, CallbackInfo ci) {
-        if (!(e instanceof Player p) || !ZiplineClient.riding(p)) return;
+        if (!(e instanceof Player p)) return;
+        if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl && sl.getControllingPassenger() == p) {
+            // dirigindo o treno: bracos para a frente segurando as redeas, balancando com o trote e sacudindo no estalo
+            float pt = age - p.tickCount;
+            float flick = sl.flick(pt);
+            float bob = Mth.sin(age * 0.35f) * 0.06f * (float) Math.min(1, sl.visualSpeed() * 5 + 0.2);
+            float x = -0.95f + bob - flick * 0.55f;
+            rightArm.xRot = x; rightArm.yRot = -0.2f; rightArm.zRot = 0.05f;
+            leftArm.xRot = x; leftArm.yRot = 0.2f; leftArm.zRot = -0.05f;
+            return;
+        }
+        if (!ZiplineClient.riding(p)) return;
         rightArm.xRot = (float) -Math.PI + 0.1f;
         rightArm.yRot = 0f;
         rightArm.zRot = -0.12f;

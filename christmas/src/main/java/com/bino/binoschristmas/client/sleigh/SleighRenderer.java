@@ -30,7 +30,7 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
     public SleighRenderer(EntityRendererProvider.Context ctx) {
         super(ctx);
         model = new Model(ctx.bakeLayer(LAYER));
-        shadowRadius = 0.9f;
+        shadowRadius = 1.4f;
     }
 
     @Override
@@ -43,6 +43,7 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         ps.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(pt, e.tiltO, e.tilt)));
         float hurt = e.hurtTime() - pt;
         if (hurt > 0) ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(hurt) * hurt * 0.8f));
+        ps.scale(SleighEntity.SCALE, SleighEntity.SCALE, SleighEntity.SCALE);
         ps.scale(-1f, -1f, 1f);
         ps.translate(0f, -1.501f, 0f);
         model.renderToBuffer(ps, buf.getBuffer(model.renderType(TEX)), light, OverlayTexture.NO_OVERLAY, -1);
@@ -56,17 +57,34 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         for (ReindeerEntity r : e.reindeer()) {
             float s = r.isBaby() ? 0.55f : 1f;
             Vec3 chest = r.getPosition(pt).add(new Vec3(0, 0.95 * s, 0.55 * s).yRot(-yaw * Mth.DEG_TO_RAD));
-            Catenary c = new Catenary(tip, chest, 1.01);
-            for (int i = 0; i < c.pts.length - 1; i++) {
-                Vec3 p = c.pts[i].subtract(origin), q = c.pts[i + 1].subtract(origin);
-                Vec3 t = q.subtract(p);
-                if (t.lengthSqr() < 1e-8) continue;
-                Vec3 side = t.cross(new Vec3(0, 1, 0)).normalize().scale(0.04);
-                if (side.lengthSqr() < 1e-8) side = new Vec3(0.04, 0, 0);
-                quad(vc, pose, p.add(side), p.subtract(side), q.subtract(side), q.add(side), light);
+            strap(vc, pose, new Catenary(tip, chest, 1.01), origin, light, 0.04);
+        }
+        // redeas: das maos de quem dirige ate a cabeca das renas (balancam um pouco; esticam no estalo)
+        if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && !e.reindeer().isEmpty()) {
+            float flick = e.flick(pt);
+            for (int side = -1; side <= 1; side += 2) {
+                Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
+                for (ReindeerEntity r : e.reindeer()) {
+                    float s = r.isBaby() ? 0.55f : 1f;
+                    Vec3 head = r.getPosition(pt).add(new Vec3(side * 0.12 * s, 1.45 * s, 0.85 * s).yRot(-yaw * Mth.DEG_TO_RAD));
+                    strap(vc, pose, new Catenary(hand, head, 1.02 - flick * 0.015), origin, light, 0.018);
+                }
             }
         }
         super.render(e, yaw, pt, ps, buf, light);
+    }
+
+    private static void strap(VertexConsumer vc, PoseStack.Pose pose, Catenary c, Vec3 origin, int light, double w) {
+        for (int i = 0; i < c.pts.length - 1; i++) {
+            Vec3 p = c.pts[i].subtract(origin), q = c.pts[i + 1].subtract(origin);
+            Vec3 t = q.subtract(p);
+            if (t.lengthSqr() < 1e-8) continue;
+            Vec3 side = t.cross(new Vec3(0, 1, 0));
+            side = side.lengthSqr() < 1e-8 ? new Vec3(w, 0, 0) : side.normalize().scale(w);
+            Vec3 up = side.cross(t).normalize().scale(w);
+            quad(vc, pose, p.add(side), p.subtract(side), q.subtract(side), q.add(side), light);
+            quad(vc, pose, p.add(up), p.subtract(up), q.subtract(up), q.add(up), light);
+        }
     }
 
     private static void quad(VertexConsumer vc, PoseStack.Pose pose, Vec3 a, Vec3 b, Vec3 c, Vec3 d, int light) {

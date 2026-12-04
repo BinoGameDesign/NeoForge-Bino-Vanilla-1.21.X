@@ -90,7 +90,7 @@ public class ReindeerEntity extends Animal {
     private static final EntityDataAccessor<Integer> DNA = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> STATE = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> RUNNING = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.BOOLEAN);
-    private static final EntityDataAccessor<Integer> ANTLERS = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AGE_DAYS = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.INT);   // dias de adulta (-1 = filhote)
     private static final EntityDataAccessor<Optional<UUID>> OWNER = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.OPTIONAL_UUID);
     private static final EntityDataAccessor<Boolean> FOLLOW = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.BOOLEAN);
 
@@ -125,7 +125,11 @@ public class ReindeerEntity extends Animal {
     public final AnimationState idleAnim = new AnimationState(), headDown = new AnimationState(), headUp = new AnimationState(),
             chew = new AnimationState(), paw = new AnimationState(), lieDown = new AnimationState(), breathe = new AnimationState(),
             standUp = new AnimationState(), alertIn = new AnimationState(), alertLook = new AnimationState(), alertOut = new AnimationState(),
-            shake = new AnimationState(), nuzzle = new AnimationState(), spar = new AnimationState(), discovery = new AnimationState();
+            shake = new AnimationState(), nuzzle = new AnimationState(), spar = new AnimationState(), discovery = new AnimationState(),
+            toss = new AnimationState(), stomp = new AnimationState(), look = new AnimationState(), takeoff = new AnimationState(), fly = new AnimationState();
+    public boolean hitchRunning;   // cliente: o treno esta rapido (pernas correndo)
+    public boolean hitchFlying;    // cliente: o treno esta voando
+    private int fidget = 60, takeoffEnd;
     private int shownState = IDLE;
     private int breathTimer = 40;
 
@@ -148,7 +152,7 @@ public class ReindeerEntity extends Animal {
         b.define(DNA, 0);
         b.define(STATE, IDLE);
         b.define(RUNNING, false);
-        b.define(ANTLERS, 0);
+        b.define(AGE_DAYS, -1);
         b.define(OWNER, Optional.empty());
         b.define(FOLLOW, false);
     }
@@ -192,7 +196,10 @@ public class ReindeerEntity extends Animal {
     public int state() { return entityData.get(STATE); }
     void setState(int s) { entityData.set(STATE, s); }
     public boolean running() { return entityData.get(RUNNING); }
-    public int antlerStage() { return entityData.get(ANTLERS); }
+    // idade: 0 filhote, 1 jovem (1o dia adulta), 2 adulta, 3 velha (3+ dias). A galhada acompanha (femeas param na 2)
+    public int ageDays() { return entityData.get(AGE_DAYS); }
+    public int ageStage() { int d = ageDays(); return isBaby() || d < 0 ? 0 : d < 1 ? 1 : d < 3 ? 2 : 3; }
+    public int antlerStage() { return male() ? ageStage() : Math.min(ageStage(), 2); }
     public boolean hitched() { return getVehicle() instanceof SleighEntity; }
 
     public Optional<UUID> owner() { return entityData.get(OWNER); }
@@ -200,6 +207,18 @@ public class ReindeerEntity extends Animal {
     public boolean isOwnedBy(Player p) { return owner().map(p.getUUID()::equals).orElse(false); }
     public boolean follows() { return entityData.get(FOLLOW); }
     @Nullable public Player ownerPlayer() { return owner().map(level()::getPlayerByUUID).orElse(null); }
+
+    // confianca de cada jogador: fica no servidor; cada jogador recebe so a dele (para o painel do Alt)
+    void setTrust(Player p, int v) {
+        trust.put(p.getUUID(), v);
+        sendTrust(p);
+    }
+
+    void sendTrust(Player p) {
+        if (p instanceof ServerPlayer sp) PacketDistributor.sendToPlayer(sp, new com.bino.binoschristmas.cane.ChristmasPayloads.TrustSync(getId(), trustOf(p)));
+    }
+
+    public int clientTrust = 0;   // cliente: a confianca do jogador local nesta rena
 
     public int trustOf(Player p) { return isOwnedBy(p) ? 10 : trust.getOrDefault(p.getUUID(), 0); }
     public boolean familiarWith(Player p) { return trustOf(p) >= 3; }
@@ -316,7 +335,7 @@ public class ReindeerEntity extends Animal {
         if (r && !level().isClientSide) {
             Entity at = src.getEntity();
             panic(at != null ? at.position() : position(), true);
-            if (at instanceof Player p && !isOwnedBy(p)) trust.put(p.getUUID(), Math.max(0, trust.getOrDefault(p.getUUID(), 0) - 3));
+            if (at instanceof Player p && !isOwnedBy(p)) setTrust(p, Math.max(0, trust.getOrDefault(p.getUUID(), 0) - 3));
         }
         return r;
     }
@@ -343,9 +362,8 @@ public class ReindeerEntity extends Animal {
 
         // galhada cresce com a idade (filhote sem galhada)
         if (!isBaby()) adultTicks++;
-        int stage = isBaby() ? 0 : adultTicks < 24000 ? 1 : adultTicks < 72000 ? 2 : 3;
-        if (!male()) stage = Math.min(stage, 2);
-        if (stage != antlerStage()) entityData.set(ANTLERS, stage);
+        int days = isBaby() ? -1 : (int) (adultTicks / 24000);
+        if (days != ageDays()) entityData.set(AGE_DAYS, days);
 
         // manada: quem esta sozinha adota a manada de quem estiver perto
         if (tickCount % 100 == 7) {
@@ -372,7 +390,7 @@ public class ReindeerEntity extends Animal {
             if (h >= 12) {
                 habit.put(p.getUUID(), 0);
                 int t = trust.getOrDefault(p.getUUID(), 0);
-                if (t < 2) trust.put(p.getUUID(), t + 1);
+                if (t < 2) setTrust(p, t + 1);
             }
         }
     }
@@ -454,13 +472,61 @@ public class ReindeerEntity extends Animal {
             shownState = s;
         }
         idleAnim.animateWhen(s == IDLE && !isInWater() && walkAnimation.speed() < 0.1f, tickCount);
-        // passos atrelada ao treno: as pernas correm conforme o treno anda
-        if (getVehicle() instanceof SleighEntity sl) {
-            double v = sl.getDeltaMovement().horizontalDistance();
-            if (!sl.isControlledByLocalInstance()) v = new Vec3(sl.getX() - sl.xo, 0, sl.getZ() - sl.zo).length();
-            walkAnimation.update((float) Math.min(1, v * 4), 0.4f);
-        }
+        if (getVehicle() instanceof SleighEntity sl) hitchedClient(sl);
+        else if (hitchFlying || takeoff.isStarted() || fly.isStarted()) { hitchFlying = false; takeoff.stop(); fly.stop(); }
         clientFx();
+    }
+
+    // atrelada ao treno: anda/corre conforme a velocidade, decola e voa com ele, e parada fica inquieta
+    private void hitchedClient(SleighEntity sl) {
+        double v = sl.isControlledByLocalInstance() ? Math.abs(sl.speed()) : new Vec3(sl.getX() - sl.xo, 0, sl.getZ() - sl.zo).length();
+        boolean flying = sl.flying();
+        walkAnimation.update(flying ? 0f : (float) Math.min(1, v * 4), 0.4f);
+        hitchRunning = v > 0.2;
+        if (flying && !hitchFlying) { takeoff.start(tickCount); takeoffEnd = tickCount + 20; fly.stop(); }   // decolando
+        if (!flying && hitchFlying) { takeoff.stop(); fly.stop(); }
+        hitchFlying = flying;
+        if (takeoff.isStarted() && tickCount >= takeoffEnd) { takeoff.stop(); fly.start(tickCount); }
+        // parada: mexe a cabeca, bate a pata, olha em volta (cada uma no seu tempo)
+        if (v < 0.02 && !flying && --fidget <= 0) {
+            fidget = 50 + random.nextInt(150);
+            int pick = random.nextInt(10);
+            if (pick < 3) toss.start(tickCount);
+            else if (pick < 5) stomp.start(tickCount);
+            else if (pick < 8) look.start(tickCount);
+            else if (random.nextBoolean()) level().playLocalSound(getX(), getY(), getZ(), ChristmasRegistry.REINDEER_AMBIENT.get(), SoundSource.NEUTRAL, 0.5f, 0.9f + random.nextFloat() * 0.2f, false);
+        }
+    }
+
+    // painel "olhando para" do Bino's Vanilla+ (Alt): o Vanilla+ chama este metodo por reflexao, se existir
+    public List<Component> binosLookAtLines(Player viewer) {
+        List<Component> l = new java.util.ArrayList<>();
+        if (isRudolph()) l.add(Component.translatable("lookat.binoschristmas.rudolph").withStyle(net.minecraft.ChatFormatting.RED));
+        l.add(Component.translatable(male() ? "lookat.binoschristmas.male" : "lookat.binoschristmas.female")
+                .append(" · ").append(Component.translatable("lookat.binoschristmas.age" + ageStage(), Math.max(0, ageDays())))
+                .withStyle(net.minecraft.ChatFormatting.GRAY));
+        if (isTamed()) {
+            boolean mine = isOwnedBy(viewer);
+            l.add(Component.translatable(mine ? "lookat.binoschristmas.tamed_mine" : "lookat.binoschristmas.tamed_other").withStyle(net.minecraft.ChatFormatting.GREEN));
+            if (mine) l.add(Component.translatable(follows() ? "lookat.binoschristmas.following" : "lookat.binoschristmas.roaming").withStyle(net.minecraft.ChatFormatting.GRAY));
+        } else {
+            int t = Math.min(5, clientTrust);
+            String stars = "\u2605".repeat(t) + "\u2606".repeat(5 - t);
+            l.add(Component.translatable("lookat.binoschristmas.trust", stars,
+                    Component.translatable("lookat.binoschristmas.trust" + (t >= 3 ? "_familiar" : t > 0 ? "_wary" : "_wild")))
+                    .withStyle(t >= 3 ? net.minecraft.ChatFormatting.AQUA : net.minecraft.ChatFormatting.YELLOW));
+        }
+        String brave = bravery() > 0.7f ? "brave" : bravery() < 0.3f ? "skittish" : "calm";
+        String cur = curiosity() > 0.6f ? "curious" : curiosity() < 0.3f ? "shy" : null;
+        var pers = Component.translatable("lookat.binoschristmas.p_" + brave);
+        if (cur != null) pers = pers.append(", ").append(Component.translatable("lookat.binoschristmas.p_" + cur));
+        l.add(Component.translatable("lookat.binoschristmas.personality", pers).withStyle(net.minecraft.ChatFormatting.GRAY));
+        String doing = switch (state()) {
+            case GRAZE -> "grazing"; case DIG -> "digging"; case REST -> "resting"; case ALERT -> "alert";
+            case NUZZLE -> "nuzzling"; case SPAR -> "sparring"; default -> hitched() ? "hitched" : running() ? "running" : null;
+        };
+        if (doing != null) l.add(Component.translatable("lookat.binoschristmas.state_" + doing).withStyle(net.minecraft.ChatFormatting.DARK_AQUA));
+        return l;
     }
 
     private void leave(int s) {
@@ -554,7 +620,7 @@ public class ReindeerEntity extends Animal {
             if (level().isClientSide) return InteractionResult.CONSUME;
             if (panicTicks > 0) return InteractionResult.PASS;   // assustada nao come na mao
             int t = trust.getOrDefault(player.getUUID(), 0) + (player.isShiftKeyDown() ? 2 : 1) + (stack.is(Items.GOLDEN_CARROT) ? 2 : 0);
-            trust.put(player.getUUID(), t);
+            setTrust(player, t);
             usePlayerItem(player, hand, stack);
             eat(25);
             alertTicks = 0;
@@ -562,6 +628,7 @@ public class ReindeerEntity extends Animal {
             if (t >= 5 && random.nextFloat() < (stack.is(Items.GOLDEN_CARROT) ? 0.8f : 0.4f)) {
                 entityData.set(OWNER, Optional.of(player.getUUID()));
                 entityData.set(FOLLOW, true);
+                sendTrust(player);
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 7, 0.4, 0.3, 0.4, 0);
                 player.displayClientMessage(Component.translatable("message.binoschristmas.reindeer_tamed"), true);
                 playSound(SoundEvents.PLAYER_LEVELUP, 0.5f, 1.6f);
@@ -643,6 +710,13 @@ public class ReindeerEntity extends Animal {
     }
 
     @Override public boolean removeWhenFarAway(double d) { return false; }
+
+    // quem passa a ver esta rena recebe a propria confianca nela
+    @Override
+    public void startSeenByPlayer(ServerPlayer p) {
+        super.startSeenByPlayer(p);
+        sendTrust(p);
+    }
 
     // ------------------------------------------------------------------ corpo
 

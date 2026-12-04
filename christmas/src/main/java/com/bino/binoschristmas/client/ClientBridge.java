@@ -11,5 +11,10 @@ public final class ClientBridge {
 
     public static void rudolphSeen(int id) { com.bino.binoschristmas.client.reindeer.RudolphCinematic.start(id); }
 
+    public static void trust(int id, int t) {
+        var lvl = net.minecraft.client.Minecraft.getInstance().level;
+        if (lvl != null && lvl.getEntity(id) instanceof com.bino.binoschristmas.reindeer.ReindeerEntity r) r.clientTrust = t;
+    }
+
     public static void ziplineSeen(ZiplineSeen m) { ZiplineClient.seen(m.id(), m.on()); }
 }
