@@ -67,3 +67,16 @@ O presente é desenhado em código (o tamanho muda com o que tem dentro), então
 - Item: `textures/item/present_box.png` (camada pintada com a cor do papel) e `present_ribbon.png` (cor da fita).
 - Partícula ao quebrar: `textures/block/present_particle.png`.
 - Para criar estampa nova: desenhe `pattern_<nome>.png` e acrescente o nome em `Wrap.PATTERNS` (me avise).
+
+## Modelos 3D de item, lâmpada e nó (formato Java Block/Item) — `gen_item_models.py`
+- `candy_cane_3d.bbmodel`: bengala doce na mão (o ícone do inventário continua o 2D `candy_cane.png`).
+- `christmas_lights_3d.bbmodel`: rolo de pisca-pisca na mão (o ícone continua 2D).
+- `light_bulb.bbmodel`: cada lâmpada do cabo. **Feito 4x maior** (o jogo diminui). O soquete fica em cima, encostando no y 16 (é ali que prende no fio). As faces marcadas com **tint 0** (o vidro) recebem a cor da lâmpada (colorido ou a cor do corante); o resto fica com a cor da textura.
+- `lights_knot.bbmodel`: o nó onde o cabo prende. Também 4x maior; o centro do bloco é o ponto do cabo.
+- Para passar para o jogo depois de editar (na raiz do repo):
+  - `python3 tools/blockbench/bbmodel_block_to_json.py tools/blockbench/christmas/candy_cane_3d.bbmodel christmas/src/main/resources/assets/binoschristmas/models/item/candy_cane_3d.json binoschristmas:item/candy_cane_3d`
+  - `... christmas_lights_3d.bbmodel .../models/item/christmas_lights_3d.json binoschristmas:item/christmas_lights_3d`
+  - `... light_bulb.bbmodel .../models/block/light_bulb.json binoschristmas:block/light_bulb`
+  - `... lights_knot.bbmodel .../models/block/lights_knot.json binoschristmas:block/lights_knot`
+  - e exporte a textura com o mesmo nome em `textures/item/` (itens) ou `textures/block/` (lâmpada e nó).
+- Lembrete do formato: cada cubo só pode girar em **um eixo**, de 22,5 em 22,5 graus até 45.

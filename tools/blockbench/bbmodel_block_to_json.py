@@ -18,6 +18,7 @@ for e in m["elements"]:
         if v.get("texture") is None: continue
         face = {"uv": [round(c * k, 4) for c in v["uv"]], "texture": "#0"}
         if v.get("rotation"): face["rotation"] = v["rotation"]
+        if v.get("tint", -1) is not None and v.get("tint", -1) >= 0: face["tintindex"] = v["tint"]   # (04/12) face pintada pelo jogo
         el["faces"][f] = face
     r = e.get("rotation")
     if r and any(abs(a) > 1e-6 for a in r):

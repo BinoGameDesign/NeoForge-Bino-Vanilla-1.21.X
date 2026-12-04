@@ -58,8 +58,9 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
         VertexConsumer solid = buf.getBuffer(RenderType.entityCutoutNoCull(TEX));
         PoseStack.Pose pose = ps.last();
 
-        // no: cubinho do fio enrolado
-        cube(solid, pose, new Vec3(0, 0.15625, 0), 0.09f, 0.09f, 0.09f, 255, 255, 255, light, KU0, V0, KU1, V1);
+        // no: modelo do Blockbench (lights_knot, feito 4x maior) ou, se faltar, o cubinho
+        net.minecraft.client.resources.model.BakedModel knotModel = ChristmasModels.get(ChristmasModels.KNOT);
+        if (knotModel == null) cube(solid, pose, new Vec3(0, 0.15625, 0), 0.09f, 0.09f, 0.09f, 255, 255, 255, light, KU0, V0, KU1, V1);
 
         // primeiro tudo que e solido (fio e lampadas), depois o brilho: trocar de tipo de desenho no meio fecha o anterior
         List<Glow> glows = new ArrayList<>();
@@ -70,6 +71,14 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
             Catenary c = new Catenary(e.attach(), p.getRopeHoldPosition(pt), 1.08);
             cable(c, 0, origin, level, solid, pose, e.mode(), time, bulbIndex, glows);
         }
+        // lampadas e no do Blockbench (textura no atlas de blocos)
+        net.minecraft.client.resources.model.BakedModel bulbModel = ChristmasModels.get(ChristmasModels.BULB);
+        if (bulbModel != null || knotModel != null) {
+            VertexConsumer atlas = buf.getBuffer(RenderType.entityCutoutNoCull(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS));
+            if (knotModel != null) baked(atlas, ps, knotModel, new Vec3(0, 0.15625, 0), 1f, 1f, 1f, light);
+            if (bulbModel != null) for (Bulb b : bulbs) baked(atlas, ps, bulbModel, b.p.add(0, 0.075, 0), b.r, b.g, b.b, b.light);
+        }
+        bulbs.clear();
         if (!glows.isEmpty()) {
             Quaternionf cam = entityRenderDispatcher.cameraOrientation();
             Vector3f right = cam.transform(new Vector3f(1, 0, 0)), up = cam.transform(new Vector3f(0, 1, 0));
@@ -80,6 +89,30 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
     }
 
     record Glow(Vec3 p, int[] col, int alpha) {}
+    record Bulb(Vec3 p, float r, float g, float b, int light) {}
+    private final List<Bulb> bulbs = new ArrayList<>();
+    static final float MODEL_SCALE = 0.25f;   // a lampada e o no sao feitos 4x maiores no Blockbench
+
+    // desenha um modelo do Blockbench com o ponto (8, 16, 8) da lampada / centro do no em "at"; faces com tint pegam a cor
+    private static void baked(VertexConsumer vc, PoseStack ps, net.minecraft.client.resources.model.BakedModel m, Vec3 at, float r, float g, float b, int light) {
+        ps.pushPose();
+        ps.translate(at.x, at.y, at.z);
+        ps.scale(MODEL_SCALE, MODEL_SCALE, MODEL_SCALE);
+        boolean bulb = m == ChristmasModels.get(ChristmasModels.BULB);
+        ps.translate(-0.5, bulb ? -1.0 : -0.5, -0.5);
+        PoseStack.Pose pose = ps.last();
+        net.minecraft.util.RandomSource rnd = net.minecraft.util.RandomSource.create(42);
+        for (net.minecraft.core.Direction d : DIRS) {
+            for (net.minecraft.client.renderer.block.model.BakedQuad q : m.getQuads(null, d, rnd)) {
+                boolean t = q.isTinted();
+                vc.putBulkData(pose, q, t ? r : 1f, t ? g : 1f, t ? b : 1f, 1f, light, OverlayTexture.NO_OVERLAY);
+            }
+        }
+        ps.popPose();
+    }
+
+    private static final net.minecraft.core.Direction[] DIRS = {null, net.minecraft.core.Direction.UP, net.minecraft.core.Direction.DOWN,
+            net.minecraft.core.Direction.NORTH, net.minecraft.core.Direction.SOUTH, net.minecraft.core.Direction.EAST, net.minecraft.core.Direction.WEST};
 
     private int cable(Catenary c, int color, Vec3 origin, Level level, VertexConsumer solid, PoseStack.Pose pose, int mode, float time, int idx, List<Glow> glows) {
         Vec3[] pts = c.pts;
@@ -102,7 +135,8 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
             float b = brightness(mode, idx, time);
             float k = 0.28f + 0.72f * b;
             int l = b > 0.45f ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, BlockPos.containing(w));
-            cube(solid, pose, p, 0.032f, 0.05f, 0.032f, (int) (col[0] * k), (int) (col[1] * k), (int) (col[2] * k), l, BU0, V0, BU1, BV1);
+            if (ChristmasModels.get(ChristmasModels.BULB) != null) bulbs.add(new Bulb(p, col[0] * k / 255f, col[1] * k / 255f, col[2] * k / 255f, l));
+            else cube(solid, pose, p, 0.032f, 0.05f, 0.032f, (int) (col[0] * k), (int) (col[1] * k), (int) (col[2] * k), l, BU0, V0, BU1, BV1);
             if (b > 0.05f) glows.add(new Glow(p, col, (int) (150 * b)));
         }
         return idx;
