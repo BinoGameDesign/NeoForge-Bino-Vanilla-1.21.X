@@ -20,6 +20,7 @@ public class BinosChristmas {
 
     public BinosChristmas(IEventBus modEventBus, ModContainer modContainer) {
         ChristmasRegistry.register(modEventBus);
+        com.bino.binoschristmas.winter.Winter.register(modEventBus);   // inverno (desliga sozinho se o Natural+ estiver instalado)
     }
 
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(MOD_ID, path); }

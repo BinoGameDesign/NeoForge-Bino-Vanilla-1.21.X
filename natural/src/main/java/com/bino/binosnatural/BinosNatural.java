@@ -18,6 +18,7 @@ public class BinosNatural {
 
     public BinosNatural(IEventBus modEventBus, ModContainer modContainer) {
         NaturalParticles.PARTICLES.register(modEventBus);
+        com.bino.binosnatural.winter.Winter.register(modEventBus);   // inverno (copia do Christmas+ por tools/winter/sync_winter.py)
         modContainer.registerConfig(ModConfig.Type.COMMON, NaturalConfig.COMMON_SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, NaturalConfig.CLIENT_SPEC);
     }

@@ -6,5 +6,7 @@
   "binosnatural.config.physics": "Boiar nas ondas",
   "binosnatural.config.storm_eject": "Tempestade pode derrubar do barco",
   "binosnatural.config.ocean_render": "Desenhar o mar novo",
-  "binosnatural.config.ocean_shaders": "Também com shaderpack (Iris)"
+  "binosnatural.config.ocean_shaders": "Também com shaderpack (Iris)",
+  "subtitles.binosnatural.winter.wind": "Vento assobia",
+  "subtitles.binosnatural.winter.teeth": "Dentes batendo"
 }

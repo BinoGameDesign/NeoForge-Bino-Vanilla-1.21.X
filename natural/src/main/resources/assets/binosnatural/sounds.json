@@ -1,0 +1,24 @@
+{
+  "winter.wind": {
+    "subtitle": "subtitles.binosnatural.winter.wind",
+    "sounds": [
+      {
+        "name": "minecraft:item.elytra.flying",
+        "type": "event",
+        "pitch": 0.6,
+        "volume": 0.8
+      }
+    ]
+  },
+  "winter.teeth": {
+    "subtitle": "subtitles.binosnatural.winter.teeth",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_button.click_on",
+        "type": "event",
+        "pitch": 2.0,
+        "volume": 0.3
+      }
+    ]
+  }
+}

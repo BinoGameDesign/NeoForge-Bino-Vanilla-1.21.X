@@ -34,6 +34,8 @@ public final class ClientTemperature {
 
     public static int ambient() { return ambient; }
     public static boolean has() { return has; }
+    // (04/12) exposicao ao frio/calor (-100 frio .. +100 calor): o inverno do Christmas+/Natural+ le por reflexao
+    public static int exposure() { return exposure; }
 
     public static void receive(TemperatureSyncPayload m) { ambient = m.ambient(); exposure = m.exposure(); has = true; }
 
