@@ -65,14 +65,16 @@ public final class WinterFx {
                     x -> x instanceof Player || x instanceof AbstractVillager)) {
                 if (e.isInWater() || e.isInvisible() || e == p && mc.options.getCameraType().isFirstPerson() && r.nextFloat() < 0.5f) continue;
                 if (WinterClient.airColdAt(level, e.blockPosition()) < 0.6f) continue;
-                int left = BREATH.merge(e.getId(), -2, Integer::sum);
+                int left = BREATH.merge(e.getId(), -2, Integer::sum);   // este tick roda a cada 2 ticks
                 if (left > 0) continue;
+                // (04/12) igual a respiracao das renas: 3 a 5 nuvenzinhas do jogo saindo devagar para a frente
                 boolean fast = e.isSprinting() || e.getDeltaMovement().horizontalDistanceSqr() > 0.02;
-                BREATH.put(e.getId(), fast ? 16 + r.nextInt(8) : 50 + r.nextInt(30));
+                BREATH.put(e.getId(), fast ? 12 + r.nextInt(8) : 45 + r.nextInt(50));
                 Vec3 m = WinterClient.mouth(e, 1f);
                 float yaw = e.yHeadRot * Mth.DEG_TO_RAD;
-                for (int i = 0; i < 4; i++)
-                    level.addParticle(Winter.BREATH.get(), m.x, m.y, m.z, -Mth.sin(yaw) * 0.035 + w.x * 0.3, 0.003, Mth.cos(yaw) * 0.035 + w.z * 0.3);
+                for (int i = 0; i < 3 + r.nextInt(3); i++)
+                    level.addParticle(net.minecraft.core.particles.ParticleTypes.CLOUD, m.x, m.y, m.z, -Mth.sin(yaw) * 0.03 + (r.nextDouble() - 0.5) * 0.01,
+                            0.004, Mth.cos(yaw) * 0.03 + (r.nextDouble() - 0.5) * 0.01);
             }
             if (BREATH.size() > 64) BREATH.clear();
         }

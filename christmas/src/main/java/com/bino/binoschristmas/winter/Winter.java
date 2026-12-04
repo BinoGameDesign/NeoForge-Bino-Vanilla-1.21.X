@@ -9,7 +9,7 @@ import net.neoforged.bus.api.IEventBus;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 
-// Registros do inverno (particulas e sons). Chamado pelo construtor do mod: Winter.register(bus)
+// Registros do inverno (particulas, sons e o aviso de onda de frio). Chamado pelo construtor do mod: Winter.register(bus)
 public final class Winter {
     private Winter() {}
 
@@ -19,7 +19,6 @@ public final class Winter {
     public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, WinterGate.MODID);
 
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SNOWFLAKE = PARTICLES.register("snowflake", () -> new SimpleParticleType(true));
-    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> BREATH = PARTICLES.register("breath", () -> new SimpleParticleType(false));
 
     public static final DeferredHolder<SoundEvent, SoundEvent> WIND = sound("winter.wind");
     public static final DeferredHolder<SoundEvent, SoundEvent> TEETH = sound("winter.teeth");
@@ -31,5 +30,6 @@ public final class Winter {
     public static void register(IEventBus bus) {
         PARTICLES.register(bus);
         SOUNDS.register(bus);
+        bus.addListener(ColdSnap::registerPayload);
     }
 }

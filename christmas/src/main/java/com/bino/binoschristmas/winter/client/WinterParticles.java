@@ -15,7 +15,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
-// Particulas do inverno: floco de neve (4 desenhos, gira e balanca no vento) e baforada da respiracao (cresce e some)
+// Particulas do inverno: floco de neve (4 desenhos, gira e balanca no vento). A respiracao usa a nuvem do jogo, igual as renas
 @EventBusSubscriber(modid = WinterGate.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class WinterParticles {
     private WinterParticles() {}
@@ -23,7 +23,6 @@ public final class WinterParticles {
     @SubscribeEvent
     public static void register(RegisterParticleProvidersEvent e) {
         e.registerSpriteSet(Winter.SNOWFLAKE.get(), Flake.Provider::new);
-        e.registerSpriteSet(Winter.BREATH.get(), Breath.Provider::new);
     }
 
     // floco: cai devagar, segue o vento com atraso, balanca; some ao tocar o chao
@@ -69,40 +68,4 @@ public final class WinterParticles {
         }
     }
 
-    // baforada: sai da boca, cresce e se desfaz em ~1 s
-    static class Breath extends TextureSheetParticle {
-        private final float start;
-
-        Breath(ClientLevel level, double x, double y, double z, double vx, double vy, double vz, SpriteSet sprites) {
-            super(level, x, y, z);
-            pickSprite(sprites);
-            xd = vx + (random.nextDouble() - 0.5) * 0.01; yd = vy; zd = vz + (random.nextDouble() - 0.5) * 0.01;
-            start = 0.05f + random.nextFloat() * 0.04f;
-            quadSize = start;
-            lifetime = 18 + random.nextInt(10);
-            gravity = -0.002f;
-            hasPhysics = false;
-            alpha = 0.55f;
-            roll = random.nextFloat() * 6.28f;
-            oRoll = roll;
-        }
-
-        @Override
-        public void tick() {
-            super.tick();
-            xd *= 0.92; zd *= 0.92;
-            float k = (float) age / lifetime;
-            quadSize = start * (1 + k * 2.5f);
-            alpha = 0.55f * (1 - k);
-        }
-
-        @Override public ParticleRenderType getRenderType() { return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT; }
-
-        record Provider(SpriteSet sprites) implements ParticleProvider<SimpleParticleType> {
-            @Override
-            public Particle createParticle(SimpleParticleType t, ClientLevel level, double x, double y, double z, double vx, double vy, double vz) {
-                return new Breath(level, x, y, z, vx, vy, vz, sprites);
-            }
-        }
-    }
 }

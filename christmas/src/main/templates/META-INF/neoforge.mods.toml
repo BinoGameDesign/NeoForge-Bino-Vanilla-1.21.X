@@ -15,6 +15,9 @@ Christmas in Minecraft: string lights with naturally sagging cables (and zipline
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+[[mixins]]
+config="${mod_id}.winter.mixins.json"   # inverno (onda de frio)
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"

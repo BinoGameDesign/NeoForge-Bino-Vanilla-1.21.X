@@ -87,7 +87,7 @@ public final class Footprints {
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { PRINTS.clear(); WALK.clear(); }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { PRINTS.clear(); WALK.clear(); FrostGlass.clear(); com.bino.binosnatural.winter.ColdSnap.clientReset(); }
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {

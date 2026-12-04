@@ -23,25 +23,35 @@ for i, pts in enumerate(FLAKES):
     save(im, f"textures/particle/snowflake_{i}.png")
 json.dump({"textures": [f"{NS}:snowflake_{i}" for i in range(4)]}, open(A + "particles/snowflake.json", "w"), indent=2)
 
-# baforada (8x8): nuvenzinha macia
-im = Image.new("RGBA", (8, 8), (0, 0, 0, 0))
-for y in range(8):
-    for x in range(8):
-        d = math.hypot(x - 3.5, y - 3.5) / 3.6
-        if d < 1: im.putpixel((x, y), (245, 248, 252, int(200 * (1 - d) ** 1.4)))
-save(im, "textures/particle/breath.png")
-json.dump({"textures": [f"{NS}:breath"]}, open(A + "particles/breath.json", "w"), indent=2)
-
-# gelo nos cantos do vidro (32x32): branco-azulado mais forte nos cantos, com "galhinhos"
-im = Image.new("RGBA", (32, 32), (0, 0, 0, 0))
-for y in range(32):
-    for x in range(32):
-        dc = min(math.hypot(x - cx, y - cy) for cx, cy in [(0, 0), (31, 0), (0, 31), (31, 31)])
-        de = min(x, y, 31 - x, 31 - y)
-        v = max(0, 1 - dc / 13) ** 1.3 + max(0, 1 - de / 4) * 0.35
-        v += (rnd.random() - 0.5) * 0.25
-        if v > 0.25: im.putpixel((x, y), (235, 245, 255, int(min(1, v) * 230)))
-save(im, "textures/winter/frost_glass.png")
+# gelo no vidro (04/12): 5 estados (frost_glass_0..4.png), cada um com 5 pedacos de 16x16 lado a lado (80x16), no
+# jeito "CTM compacto": 0 = bordas e cantos de fora, 1 = meio, 2 = bordas de cima/baixo, 3 = bordas dos lados,
+# 4 = cantos de dentro. O jogo monta a janela inteira com quartos (8x8) desses pedacos.
+THICK = [1.3, 2.2, 3.3, 4.6, 6.2]     # grossura da borda por estado
+CORNER = [4.0, 6.0, 8.5, 11.0, 14.0]  # tamanho do gelo nos cantos
+def frost_px(x, y, tile, k):
+    edges = {0: "tblr", 1: "", 2: "tb", 3: "lr", 4: ""}[tile]
+    d = 99.0
+    if "t" in edges: d = min(d, y)
+    if "b" in edges: d = min(d, 15 - y)
+    if "l" in edges: d = min(d, x)
+    if "r" in edges: d = min(d, 15 - x)
+    v = max(0.0, 1 - d / THICK[k]) if d < 99 else 0.0
+    corners = [(0, 0), (15, 0), (0, 15), (15, 15)] if tile in (0, 4) else []
+    for cx, cy in corners:
+        dc = math.hypot(x - cx, y - cy)
+        v = max(v, max(0.0, 1 - dc / CORNER[k]) ** 1.2)
+    v += (math.sin((x + y) * 1.7 + k) * math.sin((x - y) * 1.3) * 0.18) * min(1, v * 2)   # galhinhos de gelo
+    if tile == 1 and k >= 3: v = max(v, 0.25 if rnd.random() < 0.04 * (k - 2) else 0)   # pontinhos no meio nos ultimos estados
+    v += (rnd.random() - 0.5) * 0.2 * min(1, v * 3)
+    return v
+for k in range(5):
+    im = Image.new("RGBA", (80, 16), (0, 0, 0, 0))
+    for tile in range(5):
+        for y in range(16):
+            for x in range(16):
+                v = frost_px(x, y, tile, k)
+                if v > 0.22: im.putpixel((tile * 16 + x, y), (232, 244, 255, int(min(1, v) * 235)))
+    save(im, f"textures/winter/frost_glass_{k}.png")
 
 # pegadas (16x16): bota (sola + salto) e casco (duas metades)
 def print_img(shape):

@@ -1,0 +1,8 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.bino.binoschristmas.winter.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": ["BiomeColdSnapMixin", "SnowMeltMixin", "IceMeltMixin"],
+  "injectors": {"defaultRequire": 1}
+}

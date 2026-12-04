@@ -20,10 +20,15 @@ for d in ("textures/winter",):
     shutil.copytree(A_SRC + d, A_DST + d)
 os.makedirs(A_DST + "textures/particle", exist_ok=True)
 for f in os.listdir(A_SRC + "textures/particle"):
-    if f.startswith("snowflake_") or f == "breath.png": shutil.copy(A_SRC + "textures/particle/" + f, A_DST + "textures/particle/" + f)
+    if f.startswith("snowflake_"): shutil.copy(A_SRC + "textures/particle/" + f, A_DST + "textures/particle/" + f)
 os.makedirs(A_DST + "particles", exist_ok=True)
-for f in ("snowflake.json", "breath.json"):
+for f in ("snowflake.json",):
     open(A_DST + "particles/" + f, "w").write(open(A_SRC + "particles/" + f).read().replace("binoschristmas:", "binosnatural:"))
+# mixins do inverno (onda de frio): o json com o pacote trocado (o neoforge.mods.toml do Natural+ ja aponta para ele)
+src = open("christmas/src/main/resources/binoschristmas.winter.mixins.json").read()
+open("natural/src/main/resources/binosnatural.winter.mixins.json", "w").write(src.replace("com.bino.binoschristmas.winter", "com.bino.binosnatural.winter"))
+for old in ("particles/breath.json", "textures/particle/breath.png"):
+    if os.path.exists(A_DST + old): os.remove(A_DST + old)
 # sons e legendas: cria/atualiza so as entradas do inverno
 import json
 for f in ("sounds.json",):

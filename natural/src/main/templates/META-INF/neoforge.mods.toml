@@ -15,6 +15,9 @@ Living nature. The sea gets waves that change with the weather (calm, normal, st
 [[mixins]]
 config="${mod_id}.mixins.json"
 
+[[mixins]]
+config="${mod_id}.winter.mixins.json"   # inverno (onda de frio)
+
 [[dependencies.${mod_id}]]
     modId="neoforge"
     type="required"
