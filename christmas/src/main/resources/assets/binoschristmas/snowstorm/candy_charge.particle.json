@@ -54,9 +54,9 @@
       },
       "minecraft:particle_appearance_tinting": {
         "color": [
-          "v.particle_random_2 < 0.45 ? 0.95 : (v.particle_random_2 < 0.85 ? 1 : 0.3)",
-          "v.particle_random_2 < 0.45 ? 0.15 : (v.particle_random_2 < 0.85 ? 1 : 0.8)",
-          "v.particle_random_2 < 0.45 ? 0.2 : (v.particle_random_2 < 0.85 ? 1 : 0.35)",
+          1,
+          1,
+          1,
           "1 - math.pow(v.particle_age / v.particle_lifetime, 3)"
         ]
       }

@@ -1,4 +1,5 @@
 # Christmas+ (04/12): rascunhos das particulas do especial doce no formato do Snowstorm (plugin do Blockbench).
+# (04/12) o Bino fez o candy_burst e a textura candy.png colorida: NAO rode de novo (sobrescreveria os dois).
 # O jogo le os arquivos de assets/binoschristmas/snowstorm/ (client/snowstorm/Snowstorm.java). O Bino edita no Snowstorm
 # (File > Import) e exporta por cima. Rodar da raiz so para recriar os rascunhos (sobrescreve!):
 #   python3 tools/christmas/gen_snowstorm.py
