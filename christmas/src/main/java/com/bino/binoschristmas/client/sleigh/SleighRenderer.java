@@ -40,34 +40,39 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
     public void render(SleighEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
         ps.pushPose();
         ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
-        ps.mulPose(Axis.XP.rotationDegrees(-Mth.lerp(pt, e.tiltO, e.tilt)));
+        ps.mulPose(Axis.XP.rotationDegrees(-e.pitch(pt)));   // nariz para cima/baixo (voando)
+        ps.mulPose(Axis.ZP.rotationDegrees(-e.bank(pt)));    // inclina de lado nas curvas
         float hurt = e.hurtTime() - pt;
         if (hurt > 0) ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(hurt) * hurt * 0.8f));
-        ps.scale(SleighEntity.SCALE, SleighEntity.SCALE, SleighEntity.SCALE);
+        ps.scale(SleighEntity.SCALE * SleighEntity.WIDE, SleighEntity.SCALE, SleighEntity.SCALE);
         ps.scale(-1f, -1f, 1f);
         ps.translate(0f, -1.501f, 0f);
         model.renderToBuffer(ps, buf.getBuffer(model.renderType(TEX)), light, OverlayTexture.NO_OVERLAY, -1);
         ps.popPose();
 
-        // correias: da ponta da vara ate o peito de cada rena (com uma barriguinha)
+        // correias: da ponta da vara ate o peito de cada rena (com uma barriguinha). Tudo segue a inclinacao do treno
         Vec3 origin = e.getPosition(pt);
-        Vec3 tip = origin.add(SleighEntity.POLE_TIP.yRot(-yaw * Mth.DEG_TO_RAD));
+        Vec3 tip = origin.add(e.rot(SleighEntity.POLE_TIP, pt));
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(STRAP));
         PoseStack.Pose pose = ps.last();
         for (ReindeerEntity r : e.reindeer()) {
             float s = r.isBaby() ? 0.55f : 1f;
-            Vec3 chest = r.getPosition(pt).add(new Vec3(0, 0.95 * s, 0.55 * s).yRot(-yaw * Mth.DEG_TO_RAD));
+            Vec3 chest = r.getPosition(pt).add(e.rot(new Vec3(0, 0.95 * s, 0.55 * s), pt));
             strap(vc, pose, new Catenary(tip, chest, 1.01), origin, light, 0.04);
         }
-        // redeas: das maos de quem dirige ate a cabeca das renas (balancam um pouco; esticam no estalo)
+        // redeas: das maos de quem dirige, por cima do painel da frente (guia), ate a cabeca das renas.
+        // (04/12) antes iam reto e atravessavam o treno
         if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && !e.reindeer().isEmpty()) {
             float flick = e.flick(pt);
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
+                Vec3 g = SleighEntity.REIN_GUIDE;
+                Vec3 guide = origin.add(e.rot(new Vec3(side * g.x, g.y, g.z), pt));
+                strap(vc, pose, new Catenary(hand, guide, 1.004 - flick * 0.003), origin, light, 0.018);
                 for (ReindeerEntity r : e.reindeer()) {
                     float s = r.isBaby() ? 0.55f : 1f;
-                    Vec3 head = r.getPosition(pt).add(new Vec3(side * 0.12 * s, 1.45 * s, 0.85 * s).yRot(-yaw * Mth.DEG_TO_RAD));
-                    strap(vc, pose, new Catenary(hand, head, 1.02 - flick * 0.015), origin, light, 0.018);
+                    Vec3 head = r.getPosition(pt).add(e.rot(new Vec3(side * 0.12 * s, 1.45 * s, 0.85 * s), pt));
+                    strap(vc, pose, new Catenary(guide, head, 1.015 - flick * 0.01), origin, light, 0.018);
                 }
             }
         }

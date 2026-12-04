@@ -87,7 +87,7 @@ public final class ChristmasRegistry {
     // treno: 4 lugares, bau, ate 5 renas
     public static final DeferredHolder<EntityType<?>, EntityType<SleighEntity>> SLEIGH = ENTITIES.register("sleigh",
             () -> EntityType.Builder.<SleighEntity>of(SleighEntity::new, MobCategory.MISC)
-                    .sized(2.2f, 1.3f).clientTrackingRange(10).build("sleigh"));   // modelo 1,6x (SleighEntity.SCALE)
+                    .sized(2.5f, 1.3f).clientTrackingRange(10).build("sleigh"));   // modelo 1,6x (SleighEntity.SCALE), 1,3x mais largo
 
     public static final DeferredItem<DeferredSpawnEggItem> REINDEER_SPAWN_EGG = ITEMS.register("reindeer_spawn_egg",
             () -> new DeferredSpawnEggItem(REINDEER, 0x80603F, 0xE8E2D4, new Item.Properties()));

@@ -48,7 +48,7 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
             swing = e.walkAnimation.position(pt);
             amount = e.walkAnimation.speed(pt);
         }
-        if (e.hitchFlying) { /* voando: so a animacao de voo (fly / takeoff) */ }
+        if (e.hitchFlying) { /* voando: so as animacoes de voo (takeoff / fly / hover) */ }
         else if (e.isInWater()) animateWalk(ReindeerAnimations.SWIM, swing, amount, 2f, 2.5f);
         else if (e.running() || e.hitchRunning) animateWalk(ReindeerAnimations.RUN, swing, amount, 1.4f, 2f);
         else animateWalk(ReindeerAnimations.WALK, swing, amount, 2f, 2.5f);
@@ -74,6 +74,7 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         animate(e.look, ReindeerExtraAnimations.LOOK, age);
         animate(e.takeoff, ReindeerExtraAnimations.TAKEOFF, age);
         animate(e.fly, ReindeerExtraAnimations.FLY, age);
+        animate(e.hover, ReindeerExtraAnimations.HOVER, age);
 
         // galhada: cresce com a idade; femeas menores; cada rena tem o seu tamanho
         float s = ANTLER[Mth.clamp(e.antlerStage(), 0, 3)] * e.antlerScale() * (e.male() ? 1f : 0.7f);

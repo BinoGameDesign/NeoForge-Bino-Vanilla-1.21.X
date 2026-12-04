@@ -45,16 +45,24 @@ import java.util.List;
 //   bau de 9 espacos atras: agachado + clique direito
 //   renas: leve renas domesticadas suas na guia (laco) e clique direito no treno -> elas sao atreladas (ate 5)
 //   tesoura no treno: solta as renas
-//   velocidade = numero de renas (sem rena o treno nao anda). Com o Rudolph atrelado ele VOA: olhe para cima/baixo e
-//   segure W; pulo sobe
+//   velocidade = numero de renas (sem rena o treno nao anda). Com o Rudolph atrelado ele VOA (04/12, estilo elytra):
+//   no chao, pulo decola; no ar o treno segue o olhar (vira e sobe/desce com o mouse, sem nunca virar de ponta-cabeca),
+//   W acelera, S freia, solto continua embalado; pulo sobe e Ctrl desce; parado no ar fica pairando na mesma altura
+//   batendo no treno: ele e solido (da para subir nele) e empurra quem estiver no caminho; correndo, da um tranco
 // O movimento e feito por quem dirige (como barco e cavalo no jogo), o servidor so confere.
 public class SleighEntity extends Entity {
     public static final int MAX_PLAYERS = 4, MAX_REINDEER = 5;
     // (04/12) o treno era pequeno para o jogador: o modelo e desenhado 1,6x maior e tudo abaixo ja esta nessa escala
     public static final float SCALE = 1.6f;
+    // (04/12) mais largo para os lados (os jogadores ficavam colados): o modelo e esticado 1,3x so na largura
+    public static final float WIDE = 1.3f;
+    static final double HALF_W = 9.5 / 16 * SCALE * WIDE, FRONT = 21.5 / 16 * SCALE, BACK = 19.5 / 16 * SCALE;   // casco (blocos)
+    // guia das redeas: em cima do painel da frente (as redeas passam por aqui e nao atravessam o treno)
+    public static final Vec3 REIN_GUIDE = new Vec3(0.22, 16.4 / 16 * SCALE, 15 / 16.0 * SCALE);
+    static final float MAX_PITCH = 40f, MAX_BANK = 32f;
     static final double[] SPEED = {0, 0.16, 0.22, 0.27, 0.31, 0.35};   // blocos por tick por numero de renas
     // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo: frente z -8..-2 px, tras z 4..10 px
-    static final Vec3[] SEATS = {new Vec3(0.4, 1.0, 0.5), new Vec3(-0.4, 1.0, 0.5), new Vec3(0.4, 1.0, -0.7), new Vec3(-0.4, 1.0, -0.7)};
+    static final Vec3[] SEATS = {new Vec3(0.55, 1.0, 0.5), new Vec3(-0.55, 1.0, 0.5), new Vec3(0.55, 1.0, -0.7), new Vec3(-0.55, 1.0, -0.7)};
     // renas: fileiras de 2 na frente do treno (a 1a fileira a 2,6 blocos, cada fileira 1,6 bloco mais longe)
     static final double HITCH_Z = 3.7, ROW = 1.6;
     public static final Vec3 POLE_TIP = new Vec3(0, 0.53, 2.98);
@@ -67,13 +75,14 @@ public class SleighEntity extends Entity {
     public static java.util.function.Consumer<SleighEntity> clientInput = s -> {};
 
     private final SimpleContainer chest = new SimpleContainer(9);
-    public float inForward, inTurn, inPitch;
-    public boolean inJump;
+    public float inForward, inTurn, inPitch, inYaw;
+    public boolean inJump, inDown;
     private double speed;
     private int lerpSteps;
-    private double lerpX, lerpY, lerpZ, lerpYRot;
+    private double lerpX, lerpY, lerpZ, lerpYRot, lerpXRot;
+    private Vec3 lastPos;
     private int bellTimer;
-    public float tilt, tiltO;   // inclinacao visual (voando)
+    public float bank, bankO;   // inclinacao de lado nas curvas (voando). A de frente e o xRot (sincronizado pelo jogo)
 
     public SleighEntity(EntityType<? extends SleighEntity> type, Level level) {
         super(type, level);
@@ -150,9 +159,19 @@ public class SleighEntity extends Entity {
         return SEATS[Mth.clamp(i, 0, 3)];
     }
 
+    // gira um ponto do espaco do treno (x = esquerda, y = cima, z = frente) para o mundo: inclinacao de lado, de frente e o rumo
+    public Vec3 rot(Vec3 v, float yaw, float pitch, float bank) {
+        return v.zRot(-bank * Mth.DEG_TO_RAD).xRot(-pitch * Mth.DEG_TO_RAD).yRot(-yaw * Mth.DEG_TO_RAD);
+    }
+    public Vec3 rot(Vec3 v, float pt) {
+        return rot(v, Mth.rotLerp(pt, yRotO, getYRot()), Mth.lerp(pt, xRotO, getXRot()), Mth.lerp(pt, bankO, bank));
+    }
+    public float pitch(float pt) { return Mth.lerp(pt, xRotO, getXRot()); }
+    public float bank(float pt) { return Mth.lerp(pt, bankO, bank); }
+
     @Override
     public Vec3 getPassengerRidingPosition(Entity e) {
-        return position().add(localOffset(e).yRot(-getYRot() * Mth.DEG_TO_RAD));
+        return position().add(rot(localOffset(e), getYRot(), getXRot(), bank));
     }
 
     @Override
@@ -168,7 +187,7 @@ public class SleighEntity extends Entity {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity e) {
-        Vec3 side = new Vec3(2.0, 0, 0).yRot(-getYRot() * Mth.DEG_TO_RAD);
+        Vec3 side = new Vec3(HALF_W + 0.8, 0, 0).yRot(-getYRot() * Mth.DEG_TO_RAD);
         Vec3 p = position().add(side);
         return level().noCollision(e, e.getBoundingBox().move(p.subtract(e.position()))) ? p : super.getDismountLocationForPassenger(e);
     }
@@ -226,7 +245,7 @@ public class SleighEntity extends Entity {
 
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override public boolean canBeCollidedWith() { return false; }
+    @Override public boolean canBeCollidedWith() { return true; }   // solido: nao da para atravessar andando; da para subir nele
     @Override public float maxUpStep() { return 1.0f; }
     @Override public boolean causeFallDamage(float d, float m, DamageSource s) { return false; }
     @Override protected void checkFallDamage(double y, boolean ground, BlockState s, net.minecraft.core.BlockPos p) { fallDistance = 0; }
@@ -236,7 +255,7 @@ public class SleighEntity extends Entity {
 
     @Override
     public void lerpTo(double x, double y, double z, float yRot, float xRot, int steps) {
-        lerpX = x; lerpY = y; lerpZ = z; lerpYRot = yRot; lerpSteps = 10;
+        lerpX = x; lerpY = y; lerpZ = z; lerpYRot = yRot; lerpXRot = xRot; lerpSteps = 10;
     }
 
     @Override
@@ -248,17 +267,19 @@ public class SleighEntity extends Entity {
             lerpSteps = 0;
             syncPacketPositionCodec(getX(), getY(), getZ());
             if (level().isClientSide) clientInput.accept(this);
-            else { inForward = inTurn = 0; inJump = false; }   // sem motorista
+            else { inForward = inTurn = 0; inJump = inDown = false; }   // sem motorista
             drive();
             move(MoverType.SELF, getDeltaMovement());
         } else {
-            if (lerpSteps > 0) { lerpPositionAndRotationStep(lerpSteps, lerpX, lerpY, lerpZ, lerpYRot, getXRot()); lerpSteps--; }
+            if (lerpSteps > 0) { lerpPositionAndRotationStep(lerpSteps, lerpX, lerpY, lerpZ, lerpYRot, lerpXRot); lerpSteps--; }
             if (!level().isClientSide) setDeltaMovement(Vec3.ZERO);
         }
-        // visual: inclina para cima/baixo quando voa
-        tiltO = tilt;
-        double vy = isControlledByLocalInstance() ? getDeltaMovement().y : getY() - yo;
-        tilt = Mth.lerp(0.2f, tilt, (float) Mth.clamp(-vy * 60, -25, 25));
+        // inclina de lado nas curvas (voando); calculado igual em todo lado pelo quanto o treno virou
+        bankO = bank;
+        float turned = Mth.wrapDegrees(getYRot() - yRotO);
+        float bankTarget = flying() ? Mth.clamp(turned * 7f, -MAX_BANK, MAX_BANK) : 0f;
+        bank += (bankTarget - bank) * 0.12f;
+        if (!level().isClientSide) ram();
 
         if (!level().isClientSide) entityData.set(FLYING, canFly() && !onGround());
         if (!level().isClientSide && canFly() && !onGround()) {   // o servidor nao expulsa ninguem por "voar"
@@ -273,24 +294,90 @@ public class SleighEntity extends Entity {
     private void drive() {
         int n = reindeer().size();
         boolean fly = n > 0 && canFly();
+        boolean driver = getControllingPassenger() != null;
         float fwd = n == 0 ? 0 : inForward, turn = n == 0 ? 0 : inTurn;
+        double max = SPEED[Math.min(n, 5)];
+        if (fly && !onGround()) { flyTick(fwd, max, driver); return; }
+        // ---- no chao (ou sem o Rudolph): A/D vira, W/S acelera; o nariz volta a ficar reto
+        setXRot(getXRot() * 0.8f);
         if (turn != 0) setYRot(getYRot() - turn * (3.6f - (float) Math.min(1.5, Math.abs(speed) * 3)));
-        double max = SPEED[Math.min(n, 5)] * surface() * (fly && !onGround() ? 1.3 : 1);
+        max *= surface();
         double target = fwd > 0 ? max : fwd < 0 ? -max * 0.25 : 0;
         speed += (target - speed) * (fwd != 0 ? 0.05 : onGround() || !fly ? 0.06 : 0.02);
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 dir = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         double vy = getDeltaMovement().y;
-        if (fly && (fwd != 0 || inJump || !onGround())) {
-            double up = fwd > 0 ? -Mth.sin(inPitch * Mth.DEG_TO_RAD) * speed * 1.2 : 0;
-            if (inJump) up += 0.2;
-            vy = Mth.lerp(0.15, vy, up);
-            if (getControllingPassenger() == null) vy = Math.max(vy - 0.02, -0.15);   // sem motorista: desce planando
-        } else {
+        boolean takeoff = fly && driver && (inJump || (fwd > 0 && speed > max * 0.5 && inPitch < -20));
+        if (takeoff) vy = 0.42;   // decola (pulo, ou correndo e olhando para cima)
+        else {
             vy = onGround() ? -0.04 : Math.max(vy - 0.08, -1.5);
             vy *= 0.98;
         }
         setDeltaMovement(dir.scale(speed).add(0, vy, 0));
+    }
+
+    // ---- voando, estilo elytra (com o Rudolph). O treno persegue o olhar de quem dirige, com embalo
+    private void flyTick(float fwd, double max, boolean driver) {
+        double top = max * 1.3, cap = max * 1.9;
+        float pitch = getXRot();
+        if (driver) {
+            // rumo: segue o olhar (mais devagar quanto mais rapido; sem tranco)
+            float diff = Mth.wrapDegrees(inYaw - getYRot());
+            float rate = 6.5f - (float) Math.min(2.5, speed * 5);
+            setYRot(getYRot() + Mth.clamp(diff * 0.14f, -rate, rate));
+            // nariz: segue o olhar com uma folga no meio (olhando quase reto, voa reto) e nunca passa de 40 graus
+            float look = Math.abs(inPitch) < 10 ? 0 : inPitch - Math.signum(inPitch) * 10;
+            float want = speed < 0.05 ? 0 : Mth.clamp(look, -MAX_PITCH, MAX_PITCH);
+            pitch += Mth.clamp((want - pitch) * 0.12f, -3f, 3f);
+            // embalo: W acelera, S freia, solto vai perdendo devagar; mergulhar ganha velocidade, subir perde
+            if (fwd > 0) speed += (top - speed) * 0.035;
+            else if (fwd < 0) speed *= 0.92;
+            else speed *= 0.996;
+            speed += Mth.sin(pitch * Mth.DEG_TO_RAD) * 0.012;
+            speed = Mth.clamp(speed, 0, cap);
+        } else {   // sem motorista: perde velocidade e desce planando
+            speed *= 0.97;
+            pitch *= 0.9f;
+        }
+        setXRot(pitch);
+        float yaw = getYRot() * Mth.DEG_TO_RAD, pr = pitch * Mth.DEG_TO_RAD;
+        Vec3 dir = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
+        double vy = -Mth.sin(pr) * speed;   // a altitude fica onde esta se nada for apertado
+        if (driver) {
+            if (inJump) vy += 0.24;
+            if (inDown) vy -= 0.26;
+        } else vy = -0.1;
+        Vec3 target = dir.scale(Mth.cos(pr) * speed).add(0, vy, 0);
+        if (driver && speed < 0.05 && !inJump && !inDown) target = target.add(0, Mth.sin(tickCount * 0.08f) * 0.012, 0);   // pairando: sobe e desce de leve
+        setDeltaMovement(getDeltaMovement().lerp(target, 0.14));   // fluidez: a velocidade de verdade persegue a desejada
+    }
+
+    // ---- batida: o treno e solido e empurra quem esta no caminho (no servidor). Rapido, da um tranco e machuca os bichos
+    private int ramCooldown;
+    private void ram() {
+        Vec3 now = position();
+        Vec3 vel = lastPos == null ? Vec3.ZERO : now.subtract(lastPos);
+        lastPos = now;
+        if (ramCooldown > 0) ramCooldown--;
+        double v = vel.length();
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        for (Entity e : level().getEntities(this, getBoundingBox().inflate(FRONT, 0.5, FRONT), x -> x.isAlive() && !x.isSpectator() && !hasIndirectPassenger(x) && x.isPushable())) {
+            Vec3 rel = e.position().subtract(now).yRot(yaw);   // no espaco do treno (sem a inclinacao)
+            double hw = e.getBbWidth() / 2;
+            if (Math.abs(rel.x) > HALF_W + hw || rel.z > FRONT + hw || rel.z < -BACK - hw) continue;
+            if (e.getY() > getY() + 1.25 || e.getY() + e.getBbHeight() < getY()) continue;   // em cima do treno ou embaixo dele
+            double side = rel.x >= 0 ? 1 : -1;
+            Vec3 out = new Vec3(side, 0, 0).yRot(-yaw);
+            Vec3 push;
+            if (v > 0.18 && ramCooldown == 0) {   // tranco
+                push = out.scale(0.5).add(vel.normalize().scale(v * 1.6)).add(0, 0.35, 0);
+                if (e instanceof LivingEntity le && !(e instanceof Player)) le.hurt(damageSources().generic(), (float) Math.min(6, v * 14));
+                level().playSound(null, e.getX(), e.getY(), e.getZ(), SoundEvents.PLAYER_ATTACK_KNOCKBACK, SoundSource.NEUTRAL, 0.8f, 0.8f);
+                ramCooldown = 6;
+            } else push = out.scale(0.12).add(vel);   // so tira do caminho
+            e.setDeltaMovement(e.getDeltaMovement().add(push));
+            e.hurtMarked = true;
+        }
     }
 
     // neve e gelo deslizam melhor
@@ -302,6 +389,9 @@ public class SleighEntity extends Entity {
     }
 
     public double speed() { return speed; }
+
+    // velocidade total (com a vertical), vista por qualquer cliente
+    public double speed3d() { return isControlledByLocalInstance() ? getDeltaMovement().length() : position().subtract(xo, yo, zo).length(); }
 
     // velocidade vista por qualquer cliente (quem dirige sabe a sua; os outros medem quanto andou)
     public double visualSpeed() { return isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length(); }

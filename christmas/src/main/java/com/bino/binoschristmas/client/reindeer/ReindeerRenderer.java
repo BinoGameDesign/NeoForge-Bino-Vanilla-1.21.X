@@ -28,6 +28,16 @@ public class ReindeerRenderer extends MobRenderer<ReindeerEntity, ReindeerModel>
     @Override
     public ResourceLocation getTextureLocation(ReindeerEntity e) { return e.isRudolph() ? RUDOLPH : COATS[e.coat()]; }
 
+    // atrelada ao treno: inclina junto com ele (nariz para cima/baixo e de lado nas curvas)
+    @Override
+    protected void setupRotations(ReindeerEntity e, PoseStack ps, float bob, float bodyYaw, float pt, float scale) {
+        super.setupRotations(e, ps, bob, bodyYaw, pt, scale);
+        if (e.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl) {
+            ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(-sl.pitch(pt)));
+            ps.mulPose(com.mojang.math.Axis.ZP.rotationDegrees(-sl.bank(pt)));
+        }
+    }
+
     @Override
     protected void scale(ReindeerEntity e, PoseStack ps, float pt) {
         float s = e.isBaby() ? 0.55f : e.male() ? 1.04f : 0.96f;

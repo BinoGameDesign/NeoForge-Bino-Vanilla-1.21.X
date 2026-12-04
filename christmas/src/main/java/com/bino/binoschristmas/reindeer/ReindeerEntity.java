@@ -126,7 +126,7 @@ public class ReindeerEntity extends Animal {
             chew = new AnimationState(), paw = new AnimationState(), lieDown = new AnimationState(), breathe = new AnimationState(),
             standUp = new AnimationState(), alertIn = new AnimationState(), alertLook = new AnimationState(), alertOut = new AnimationState(),
             shake = new AnimationState(), nuzzle = new AnimationState(), spar = new AnimationState(), discovery = new AnimationState(),
-            toss = new AnimationState(), stomp = new AnimationState(), look = new AnimationState(), takeoff = new AnimationState(), fly = new AnimationState();
+            toss = new AnimationState(), stomp = new AnimationState(), look = new AnimationState(), takeoff = new AnimationState(), fly = new AnimationState(), hover = new AnimationState();
     public boolean hitchRunning;   // cliente: o treno esta rapido (pernas correndo)
     public boolean hitchFlying;    // cliente: o treno esta voando
     private int fidget = 60, takeoffEnd;
@@ -474,7 +474,7 @@ public class ReindeerEntity extends Animal {
         }
         idleAnim.animateWhen(s == IDLE && !isInWater() && walkAnimation.speed() < 0.1f, tickCount);
         if (getVehicle() instanceof SleighEntity sl) hitchedClient(sl);
-        else if (hitchFlying || takeoff.isStarted() || fly.isStarted()) { hitchFlying = false; takeoff.stop(); fly.stop(); }
+        else if (hitchFlying || takeoff.isStarted() || fly.isStarted() || hover.isStarted()) { hitchFlying = false; takeoff.stop(); fly.stop(); hover.stop(); }
         clientFx();
     }
 
@@ -484,10 +484,17 @@ public class ReindeerEntity extends Animal {
         boolean flying = sl.flying();
         walkAnimation.update(flying ? 0f : (float) Math.min(1, v * 4), 0.4f);
         hitchRunning = v > 0.2;
-        if (flying && !hitchFlying) { takeoff.start(tickCount); takeoffEnd = tickCount + 20; fly.stop(); }   // decolando
-        if (!flying && hitchFlying) { takeoff.stop(); fly.stop(); }
+        if (flying && !hitchFlying) { takeoff.start(tickCount); takeoffEnd = tickCount + 20; fly.stop(); hover.stop(); }   // decolando
+        if (!flying && hitchFlying) { takeoff.stop(); fly.stop(); hover.stop(); }
         hitchFlying = flying;
-        if (takeoff.isStarted() && tickCount >= takeoffEnd) { takeoff.stop(); fly.start(tickCount); }
+        if (flying && !takeoff.isStarted()) {
+            // (04/12) parado no ar: paira (remando devagar); andando: galopa no ar. Com folga para nao ficar trocando
+            double v3 = sl.speed3d();
+            boolean still = hover.isStarted() ? v3 < 0.09 : v3 < 0.05;
+            if (still && !hover.isStarted()) { fly.stop(); hover.start(tickCount); }
+            if (!still && !fly.isStarted()) { hover.stop(); fly.start(tickCount); }
+        }
+        if (takeoff.isStarted() && tickCount >= takeoffEnd) takeoff.stop();
         // parada: mexe a cabeca, bate a pata, olha em volta (cada uma no seu tempo)
         if (v < 0.02 && !flying && --fidget <= 0) {
             fidget = 50 + random.nextInt(150);

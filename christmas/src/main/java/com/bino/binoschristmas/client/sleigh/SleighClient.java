@@ -4,18 +4,20 @@ import com.bino.binoschristmas.sleigh.SleighEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 
-// Le o teclado de quem dirige o treno (W/S acelera, A/D vira, pulo sobe quando voa; a inclinacao do olhar sobe/desce)
+// Le o teclado e o olhar de quem dirige o treno (W/S acelera, A/D vira no chao; voando o treno segue o olhar, pulo sobe e Ctrl desce)
 public final class SleighClient {
     private SleighClient() {}
 
     public static void install() {
         SleighEntity.clientInput = s -> {
             LocalPlayer p = Minecraft.getInstance().player;
-            if (p == null || s.getControllingPassenger() != p) { s.inForward = s.inTurn = 0; s.inJump = false; return; }
+            if (p == null || s.getControllingPassenger() != p) { s.inForward = s.inTurn = 0; s.inJump = s.inDown = false; return; }
             s.inForward = p.input.forwardImpulse;
             s.inTurn = p.input.leftImpulse;
             s.inJump = p.input.jumping;
             s.inPitch = p.getXRot();
+            s.inYaw = p.getYRot();
+            s.inDown = Minecraft.getInstance().options.keySprint.isDown();   // Ctrl desce (voando)
         };
     }
 }

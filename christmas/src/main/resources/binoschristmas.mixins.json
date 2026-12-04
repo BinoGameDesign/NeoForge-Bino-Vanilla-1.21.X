@@ -3,7 +3,14 @@
   "minVersion": "0.8",
   "package": "com.bino.binoschristmas.mixin",
   "compatibilityLevel": "JAVA_21",
-  "mixins": ["ServerGamePacketListenerAccessor"],
-  "client": ["client.HumanoidModelZiplineMixin"],
-  "injectors": {"defaultRequire": 1}
+  "mixins": [
+    "ServerGamePacketListenerAccessor"
+  ],
+  "client": [
+    "client.HumanoidModelZiplineMixin",
+    "client.ItemInHandLayerSleighMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
 }
