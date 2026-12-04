@@ -6,6 +6,7 @@ import com.bino.binoschristmas.lights.Catenary;
 import com.bino.binoschristmas.lights.LightsKnotEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -76,18 +77,61 @@ public final class ZiplineClient {
 
     static void stop(LocalPlayer p, boolean jump) {
         if (cur == null) return;
-        Vec3 t = cur.tangent(Math.max(0, Math.min(cur.total, s)));
+        double sc = Math.max(0, Math.min(cur.total, s));
+        Vec3 t = cur.tangent(sc);
         Vec3 vel = t.scale(v);
         if (jump) vel = vel.add(0, 0.42, 0);
+        // (04/12) nunca termina dentro do chao: procura um lugar livre com chao na frente (para onde ia) ou atras do fim
+        Vec3 dir = t.multiply(1, 0, 1).scale(Math.signum(v == 0 ? 1 : v));
+        dir = dir.lengthSqr() < 1e-6 ? new Vec3(0, 0, 1) : dir.normalize();
+        Vec3 spot = freeSpot(p, cur.at(sc), dir);
+        if (spot != null) p.setPos(spot.x, spot.y, spot.z);
         p.setDeltaMovement(vel);
-        // soltou dentro de um bloco (cerca, parede): sobe ate achar espaco livre
-        for (double dy = 0; dy <= 3; dy += 0.25) {
-            Vec3 at = p.position().add(0, dy, 0);
-            if (fits(p, at)) { if (dy > 0) p.setPos(at.x, at.y, at.z); break; }
-        }
         p.noPhysics = false;
         cur = null;
         PacketDistributor.sendToServer(new Zipline(false));
+    }
+
+    // lugar para soltar o jogador: em pe, sem bloco no corpo. Tenta onde esta, depois na frente e atras, e sobe se precisar
+    static Vec3 freeSpot(LocalPlayer p, Vec3 cable, Vec3 dir) {
+        double[] ks = {0, 1.0, 1.6, 2.2, -1.0, -1.6, -2.2};
+        for (double k : ks) {
+            Vec3 c = cable.add(dir.scale(k));
+            double ground = groundBelow(p.level(), c.x, c.y + 0.5, c.z, HANG + 3);
+            double feet = Math.max(ground, c.y - HANG);
+            Vec3 at = new Vec3(c.x, feet, c.z);
+            if (fits(p, at)) return at;
+            if (fits(p, at.add(0, 1, 0)) && ground > c.y - HANG - 0.01) return at.add(0, 1, 0);
+        }
+        for (double dy = 0; dy <= 4; dy += 0.25) {
+            Vec3 at = p.position().add(0, dy, 0);
+            if (fits(p, at)) return at;
+        }
+        return null;
+    }
+
+    // topo do primeiro bloco com colisao abaixo de (x, fromY, z), descendo ate "depth" blocos (sem achar: muito embaixo)
+    static double groundBelow(net.minecraft.world.level.Level level, double x, double fromY, double z, double depth) {
+        BlockPos.MutableBlockPos bp = BlockPos.containing(x, fromY, z).mutable();
+        for (int i = 0; i <= depth + 1; i++) {
+            var shape = level.getBlockState(bp).getCollisionShape(level, bp);
+            if (!shape.isEmpty()) {
+                double top = bp.getY() + shape.max(net.minecraft.core.Direction.Axis.Y);
+                if (top <= fromY) return top;
+            }
+            bp.move(net.minecraft.core.Direction.DOWN);
+        }
+        return -1e9;
+    }
+
+    // topo do bloco CHEIO mais alto entre o cabo e o pe (cercas, muros e grades nao contam: atravessa)
+    static double solidFloor(net.minecraft.world.level.Level level, Vec3 cable, double feet) {
+        BlockPos.MutableBlockPos bp = BlockPos.containing(cable.x, cable.y - 0.3, cable.z).mutable();
+        for (int y = bp.getY(); y >= Math.floor(feet) - 1; y--) {
+            bp.setY(y);
+            if (level.getBlockState(bp).isCollisionShapeFullBlock(level, bp)) return y + 1;
+        }
+        return -1e9;
     }
 
     // chamado no fim do tick do cliente (depois do movimento normal do jogador, que e desfeito aqui)
@@ -110,8 +154,16 @@ public final class ZiplineClient {
         if (s < 0 || s > cur.total) {
             if (!next(p)) { s = Math.max(0, Math.min(cur.total, s)); stop(p, false); return; }
         }
-        // atravessa cercas, postes e blocos no caminho (o cabo manda)
-        Vec3 hang = cur.at(s).add(0, -HANG, 0);
+        // atravessa cercas, postes e grades (o cabo manda), mas NUNCA o chao: com bloco cheio embaixo do cabo,
+        // o jogador fica em cima dele; se o cabo descer demais perto do chao, solta
+        Vec3 cp = cur.at(s);
+        double feet = cp.y - HANG;
+        double floor = solidFloor(p.level(), cp, feet);
+        if (floor > feet) {
+            if (cp.y - floor < 1.2) { stop(p, false); return; }
+            feet = floor;
+        }
+        Vec3 hang = new Vec3(cp.x, feet, cp.z);
         p.noPhysics = true;
         p.setPos(hang.x, hang.y, hang.z);
         p.setDeltaMovement(cur.tangent(s).scale(v));
