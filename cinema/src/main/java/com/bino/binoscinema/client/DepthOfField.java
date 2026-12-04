@@ -77,6 +77,7 @@ public final class DepthOfField {
 
     public static void apply(float pt) {
         Minecraft mc = Minecraft.getInstance();
+        if (!CinemaConfig.enabled()) return;   // mod desligado na tela de opcoes
         if (failed || shader == null || post == null || mc.level == null || mc.getCameraEntity() == null) return;
         try {
             updateFocus(mc, pt);

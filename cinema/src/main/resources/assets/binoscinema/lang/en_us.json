@@ -1,5 +1,7 @@
 {
   "binoscinema.configuration.title": "Bino's Vanilla+ Cinema+",
+  "binoscinema.configuration.enabled": "Enable Cinema+",
+  "binoscinema.configuration.enabled.tooltip": "Turns the whole mod on or off. When off, the game looks normal: no camera, film or scene effects.",
   "binoscinema.configuration.depthOfField": "Depth of field",
   "binoscinema.configuration.depthOfField.tooltip": "Focus follows where you look, like the human eye; what is out of focus gets blurred.",
   "binoscinema.configuration.preset": "Strength",

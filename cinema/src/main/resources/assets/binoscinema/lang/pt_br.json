@@ -1,5 +1,7 @@
 {
   "binoscinema.configuration.title": "Bino's Vanilla+ Cinema+",
+  "binoscinema.configuration.enabled": "Ativar o Cinema+",
+  "binoscinema.configuration.enabled.tooltip": "Liga ou desliga o mod inteiro. Desligado, o jogo fica normal: sem efeitos de câmera, filme ou cenas.",
   "binoscinema.configuration.depthOfField": "Profundidade de campo",
   "binoscinema.configuration.depthOfField.tooltip": "O foco acompanha para onde você olha, como o olho humano; o que está fora de foco fica desfocado.",
   "binoscinema.configuration.preset": "Força",

@@ -98,7 +98,7 @@ public final class LightsServer {
         }
         dropPending(player);
         // continua puxando o cabo a partir do no novo (pendurar varios em sequencia), se ainda tiver pisca-pisca
-        if (!stack.isEmpty() || player.getAbilities().instabuild) {
+        if (!stack.isEmpty()) {
             PENDING.put(player.getUUID(), knot.getUUID());
             knot.setHolder(player.getId());
         }
@@ -112,17 +112,49 @@ public final class LightsServer {
             stack.hurtAndBreak(1, player, net.minecraft.world.entity.LivingEntity.getSlotForHand(hand));
             return InteractionResult.CONSUME;
         }
+        int dye = dyeColor(stack);
+        if (dye >= 0) { paint(player, stack, knot, -1, dye); return InteractionResult.CONSUME; }
         if (stack.isEmpty() && hand == InteractionHand.MAIN_HAND) {
+            if (player.isShiftKeyDown()) { cycle(player, knot); return InteractionResult.CONSUME; }
             if (PENDING.containsKey(player.getUUID())) { dropPending(player); return InteractionResult.CONSUME; }
-            if (player.isShiftKeyDown()) {
-                knot.cycleMode();
-                player.displayClientMessage(Component.translatable("message.binoschristmas.mode",
-                        Component.translatable("mode.binoschristmas." + MODE_KEYS[knot.mode()])), true);
-                player.level().playSound(null, knot.getX(), knot.getY(), knot.getZ(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5f, 1.6f);
-                return InteractionResult.CONSUME;
-            }
         }
         return InteractionResult.PASS;
+    }
+
+    // corante -> cor do pisca-pisca (-1 = nao e corante que serve). Preto volta ao colorido original
+    public static int dyeColor(ItemStack s) {
+        if (s.is(Items.BLACK_DYE)) return 0;
+        if (s.is(Items.RED_DYE)) return 1;
+        if (s.is(Items.YELLOW_DYE)) return 2;
+        if (s.is(Items.GREEN_DYE) || s.is(Items.LIME_DYE)) return 3;
+        if (s.is(Items.BLUE_DYE) || s.is(Items.LIGHT_BLUE_DYE)) return 4;
+        if (s.is(Items.WHITE_DYE)) return 5;
+        return -1;
+    }
+
+    static void cycle(Player player, LightsKnotEntity knot) {
+        knot.cycleMode();
+        player.displayClientMessage(Component.translatable("message.binoschristmas.mode",
+                Component.translatable("mode.binoschristmas." + MODE_KEYS[knot.mode()])), true);
+        player.level().playSound(null, knot.getX(), knot.getY(), knot.getZ(), SoundEvents.STONE_BUTTON_CLICK_ON, SoundSource.BLOCKS, 0.5f, 1.6f);
+    }
+
+    // link = -1 pinta tudo que encosta no no; senao so aquele cabo
+    static void paint(Player player, ItemStack dyeStack, LightsKnotEntity knot, int link, int color) {
+        if (link < 0) knot.dyeAll(color); else knot.dye(link, color);
+        if (!player.getAbilities().instabuild) dyeStack.shrink(1);
+        player.level().playSound(null, knot.getX(), knot.getY(), knot.getZ(), SoundEvents.DYE_USE, SoundSource.PLAYERS, 1f, 1f);
+    }
+
+    // clique num cabo (olhando para o fio, nao para o no): mandado pelo cliente (LightsClient)
+    public static void onCable(net.minecraft.server.level.ServerPlayer p, int knotId, int link, boolean paint) {
+        if (!(p.level().getEntity(knotId) instanceof LightsKnotEntity k) || k.attach().distanceToSqr(p.position()) > (LightsKnotEntity.MAX_LENGTH + 6) * (LightsKnotEntity.MAX_LENGTH + 6)) return;
+        if (link < 0 || link >= k.links().size()) return;
+        if (paint) {
+            ItemStack s = p.getMainHandItem();
+            int c = dyeColor(s);
+            if (c >= 0) paint(p, s, k, link, c);
+        } else if (p.getMainHandItem().isEmpty()) cycle(p, k);
     }
 
     private static LightsKnotEntity knot(Level level, UUID id) {
@@ -148,8 +180,7 @@ public final class LightsServer {
         UUID id = PENDING.get(p.getUUID());
         if (id == null) return;
         LightsKnotEntity k = knot(p.level(), id);
-        boolean holding = p.getMainHandItem().is(ChristmasRegistry.CHRISTMAS_LIGHTS.get()) || p.getOffhandItem().is(ChristmasRegistry.CHRISTMAS_LIGHTS.get())
-                || p.getAbilities().instabuild;
+        boolean holding = p.getMainHandItem().is(ChristmasRegistry.CHRISTMAS_LIGHTS.get()) || p.getOffhandItem().is(ChristmasRegistry.CHRISTMAS_LIGHTS.get());
         if (k == null || !holding || k.attach().distanceTo(p.position()) > LightsKnotEntity.MAX_LENGTH + 4) dropPending(p);
     }
 

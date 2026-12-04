@@ -50,4 +50,13 @@ public final class ChristmasPayloads {
         public static final StreamCodec<ByteBuf, RudolphSeen> CODEC = StreamCodec.of((b, m) -> b.writeInt(m.id), b -> new RudolphSeen(b.readInt()));
         @Override public Type<RudolphSeen> type() { return TYPE; }
     }
+
+    // cliente -> servidor: clique num cabo de pisca-pisca (paint = pintar com o corante da mao; senao troca o jeito de piscar)
+    public record CableClick(int knot, int link, boolean paint) implements CustomPacketPayload {
+        public static final Type<CableClick> TYPE = new Type<>(BinosChristmas.id("cable_click"));
+        public static final StreamCodec<ByteBuf, CableClick> CODEC = StreamCodec.of(
+                (b, m) -> { b.writeInt(m.knot); b.writeInt(m.link); b.writeBoolean(m.paint); },
+                b -> new CableClick(b.readInt(), b.readInt(), b.readBoolean()));
+        @Override public Type<CableClick> type() { return TYPE; }
+    }
 }

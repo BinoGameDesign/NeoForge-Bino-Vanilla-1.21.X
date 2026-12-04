@@ -19,6 +19,7 @@ import java.util.HashSet;
 import java.util.Set;
 
 // Tirolesa: com a bengala doce na mao, clique direito num cabo de pisca-pisca e voce desce pendurado pelo gancho.
+// Passa por dentro de cercas e blocos no caminho (sem colisao enquanto desce; nao sufoca).
 //   desce sozinho pela inclinacao do cabo; W puxa para onde voce olha (para sair do meio de um cabo barrigudo)
 //   pulo: solta com impulso; agachar: solta. No fim do cabo, se outro cabo continuar no mesmo no, segue por ele.
 public final class ZiplineClient {
@@ -57,8 +58,6 @@ public final class ZiplineClient {
             }
         }
         if (best == null) return false;
-        Vec3 hang = best.at(bestS).add(0, -HANG, 0);
-        if (!fits(p, hang)) return false;
         cur = best;
         s = bestS;
         Vec3 t = best.tangent(s);
@@ -81,6 +80,12 @@ public final class ZiplineClient {
         Vec3 vel = t.scale(v);
         if (jump) vel = vel.add(0, 0.42, 0);
         p.setDeltaMovement(vel);
+        // soltou dentro de um bloco (cerca, parede): sobe ate achar espaco livre
+        for (double dy = 0; dy <= 3; dy += 0.25) {
+            Vec3 at = p.position().add(0, dy, 0);
+            if (fits(p, at)) { if (dy > 0) p.setPos(at.x, at.y, at.z); break; }
+        }
+        p.noPhysics = false;
         cur = null;
         PacketDistributor.sendToServer(new Zipline(false));
     }
@@ -105,8 +110,9 @@ public final class ZiplineClient {
         if (s < 0 || s > cur.total) {
             if (!next(p)) { s = Math.max(0, Math.min(cur.total, s)); stop(p, false); return; }
         }
+        // atravessa cercas, postes e blocos no caminho (o cabo manda)
         Vec3 hang = cur.at(s).add(0, -HANG, 0);
-        if (!fits(p, hang)) { stop(p, false); return; }
+        p.noPhysics = true;
         p.setPos(hang.x, hang.y, hang.z);
         p.setDeltaMovement(cur.tangent(s).scale(v));
         p.fallDistance = 0;

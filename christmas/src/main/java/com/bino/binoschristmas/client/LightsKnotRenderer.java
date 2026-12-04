@@ -33,6 +33,8 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
     static final double BULB_STEP = 0.5;   // uma lampada a cada meio bloco
     static final float CABLE_W = 0.028f;   // meia largura do fio
     static final int[][] PALETTE = {{255, 46, 46}, {46, 226, 80}, {60, 128, 255}, {255, 206, 44}, {255, 132, 28}};
+    // cores do corante (indice = cor do cabo; 0 = colorido usa a PALETTE)
+    static final int[][] DYED = {null, {255, 40, 40}, {255, 210, 50}, {50, 230, 80}, {60, 120, 255}, {255, 244, 226}};
 
     // pedacos da textura (16x16): fio (0-3, 0-3), no (4-7, 0-3), lampada (8-15, 0-7, branca para tingir)
     static final float CU0 = 0.5f / 16, CU1 = 3.5f / 16, KU0 = 4.5f / 16, KU1 = 7.5f / 16, BU0 = 8.5f / 16, BU1 = 15.5f / 16, V0 = 0.5f / 16, V1 = 3.5f / 16, BV1 = 7.5f / 16;
@@ -62,11 +64,11 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
         // primeiro tudo que e solido (fio e lampadas), depois o brilho: trocar de tipo de desenho no meio fecha o anterior
         List<Glow> glows = new ArrayList<>();
         int bulbIndex = 0;
-        for (Catenary c : e.curves()) bulbIndex = cable(c, origin, level, solid, pose, e.mode(), time, bulbIndex, glows);
+        for (int i = 0; i < e.curves().size(); i++) bulbIndex = cable(e.curves().get(i), e.colorOf(i), origin, level, solid, pose, e.mode(), time, bulbIndex, glows);
         // cabo ainda na mao do jogador (mais frouxo)
         if (e.holderId() != -1 && level.getEntity(e.holderId()) instanceof Player p) {
             Catenary c = new Catenary(e.attach(), p.getRopeHoldPosition(pt), 1.08);
-            cable(c, origin, level, solid, pose, e.mode(), time, bulbIndex, glows);
+            cable(c, 0, origin, level, solid, pose, e.mode(), time, bulbIndex, glows);
         }
         if (!glows.isEmpty()) {
             Quaternionf cam = entityRenderDispatcher.cameraOrientation();
@@ -79,7 +81,7 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
 
     record Glow(Vec3 p, int[] col, int alpha) {}
 
-    private int cable(Catenary c, Vec3 origin, Level level, VertexConsumer solid, PoseStack.Pose pose, int mode, float time, int idx, List<Glow> glows) {
+    private int cable(Catenary c, int color, Vec3 origin, Level level, VertexConsumer solid, PoseStack.Pose pose, int mode, float time, int idx, List<Glow> glows) {
         Vec3[] pts = c.pts;
         for (int i = 0; i < pts.length - 1; i++) {
             Vec3 p = pts[i].subtract(origin), q = pts[i + 1].subtract(origin);
@@ -96,7 +98,7 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
         for (double s = BULB_STEP * 0.5; s < c.total - 0.1; s += BULB_STEP, idx++) {
             Vec3 w = c.at(s);
             Vec3 p = w.subtract(origin).add(0, -0.075, 0);
-            int[] col = PALETTE[idx % PALETTE.length];
+            int[] col = color > 0 && color < DYED.length ? DYED[color] : PALETTE[idx % PALETTE.length];
             float b = brightness(mode, idx, time);
             float k = 0.28f + 0.72f * b;
             int l = b > 0.45f ? LightTexture.FULL_BRIGHT : LevelRenderer.getLightColor(level, BlockPos.containing(w));

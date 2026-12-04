@@ -38,6 +38,7 @@ public final class Detect {
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
+        if (!com.bino.binoscinema.CinemaConfig.enabled()) { if (CineCam.live()) CineCam.stop(0f); return; }
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         SlowMo.tick();

@@ -22,7 +22,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.IronBarsBlock;
+import net.minecraft.world.level.block.LightBlock;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -44,15 +47,21 @@ public class LightsKnotEntity extends Entity {
     private static final EntityDataAccessor<Integer> HOLDER = SynchedEntityData.defineId(LightsKnotEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(LightsKnotEntity.class, EntityDataSerializers.INT);
 
-    public record Link(UUID id, Vec3 to) {}
+    public record Link(UUID id, Vec3 to, int color) {}
+
+    // cores do corante: 0 = colorido (original), 1 vermelho, 2 amarelo, 3 verde, 4 azul, 5 branco
+    public static final int LIGHT_LEVEL = 12;      // luz de verdade no mundo (aparece com shaders): um bloco de luz invisivel
+    static final double LIGHT_STEP = 2.0;          // um a cada 2 blocos de cabo
 
     private BlockPos anchor = BlockPos.ZERO;
     private Direction face;   // null = no poste (cerca/muro/grade)
     private final List<Link> out = new ArrayList<>();
     private final Set<UUID> in = new HashSet<>();
+    private final Set<BlockPos> lights = new HashSet<>();   // blocos de luz que este no colocou (servidor)
 
     // lado do cliente: cabos ja calculados (os nos nunca se mexem)
     private List<Catenary> curves = List.of();
+    private int[] colors = new int[0];
 
     public LightsKnotEntity(EntityType<? extends LightsKnotEntity> type, Level level) {
         super(type, level);
@@ -88,6 +97,7 @@ public class LightsKnotEntity extends Entity {
     public int holderId() { return entityData.get(HOLDER); }
     public int mode() { return entityData.get(MODE); }
     public List<Catenary> curves() { return curves; }
+    public int colorOf(int i) { return i < colors.length ? colors[i] : 0; }
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
@@ -105,7 +115,7 @@ public class LightsKnotEntity extends Entity {
     }
 
     void addLink(LightsKnotEntity to) {
-        out.add(new Link(to.getUUID(), to.attach()));
+        out.add(new Link(to.getUUID(), to.attach(), 0));
         to.in.add(getUUID());
         sync();
     }
@@ -119,11 +129,13 @@ public class LightsKnotEntity extends Entity {
         for (Link l : out) {
             CompoundTag t = new CompoundTag();
             t.putDouble("x", l.to.x); t.putDouble("y", l.to.y); t.putDouble("z", l.to.z);
+            t.putInt("c", l.color);
             list.add(t);
         }
         CompoundTag tag = new CompoundTag();
         tag.put("o", list);
         entityData.set(LINKS, tag);
+        updateLights();
     }
 
     @Override
@@ -133,16 +145,77 @@ public class LightsKnotEntity extends Entity {
             List<Catenary> c = new ArrayList<>();
             ListTag list = entityData.get(LINKS).getList("o", Tag.TAG_COMPOUND);
             Vec3 from = attach();
+            int[] cols = new int[list.size()];
             for (int i = 0; i < list.size(); i++) {
                 CompoundTag t = list.getCompound(i);
                 c.add(new Catenary(from, new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z"))));
+                cols[i] = t.getInt("c");
             }
             curves = c;
+            colors = cols;
         }
     }
 
     private static LightsKnotEntity find(Level level, UUID id) {
         return level instanceof ServerLevel sl && sl.getEntity(id) instanceof LightsKnotEntity k ? k : null;
+    }
+
+    // pinta o cabo i (ou todos com i = -1)
+    public void dye(int i, int color) {
+        for (int k = 0; k < out.size(); k++)
+            if (i < 0 || k == i) out.set(k, new Link(out.get(k).id, out.get(k).to, color));
+        sync();
+    }
+
+    // pinta tudo que encosta neste no (os cabos que saem e os que chegam)
+    public void dyeAll(int color) {
+        dye(-1, color);
+        for (UUID id : in) {
+            LightsKnotEntity o = find(level(), id);
+            if (o == null) continue;
+            for (int k = 0; k < o.out.size(); k++) if (o.out.get(k).id.equals(getUUID())) o.dye(k, color);
+        }
+    }
+
+    // ------------------------------------------------------------------ luz de verdade (blocos de luz invisiveis ao longo do cabo)
+
+    private void updateLights() {
+        if (level().isClientSide || tickCount == 0) return;   // ainda carregando do save: faz no 1o tick
+        Set<BlockPos> want = new HashSet<>();
+        Vec3 from = attach();
+        for (Link l : out) {
+            Catenary c = new Catenary(from, l.to);
+            for (double d = LIGHT_STEP * 0.5; d < c.total; d += LIGHT_STEP) want.add(BlockPos.containing(c.at(d).add(0, -0.2, 0)));
+        }
+        for (BlockPos p : List.copyOf(lights)) if (!want.contains(p)) { removeLight(p); lights.remove(p); }
+        for (BlockPos p : want) if (placeLight(p)) lights.add(p);
+    }
+
+    private boolean placeLight(BlockPos p) {
+        if (!level().isLoaded(p)) return lights.contains(p);
+        BlockState s = level().getBlockState(p);
+        if (s.is(Blocks.LIGHT)) return true;
+        boolean water = s.is(Blocks.WATER) && s.getFluidState().isSource();
+        if (!s.isAir() && !water) return false;
+        level().setBlock(p, Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, LIGHT_LEVEL).setValue(BlockStateProperties.WATERLOGGED, water), 3);
+        return true;
+    }
+
+    private void removeLight(BlockPos p) {
+        if (!level().isLoaded(p)) return;
+        BlockState s = level().getBlockState(p);
+        if (s.is(Blocks.LIGHT)) level().setBlock(p, s.getValue(BlockStateProperties.WATERLOGGED) ? Blocks.WATER.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+    }
+
+    private void clearLights() {
+        for (BlockPos p : lights) removeLight(p);
+        lights.clear();
+    }
+
+    @Override
+    public void remove(RemovalReason reason) {
+        if (!level().isClientSide && reason.shouldDestroy()) clearLights();
+        super.remove(reason);
     }
 
     // tira um cabo daqui (e da outra ponta). drop = devolve o pisca-pisca
@@ -188,6 +261,7 @@ public class LightsKnotEntity extends Entity {
     @Override
     public void tick() {
         // nao anda, nao cai: so confere de vez em quando se o bloco ainda esta la e se as outras pontas existem
+        if (!level().isClientSide && tickCount == 1) updateLights();
         if (level().isClientSide || tickCount % 40 != 0) return;
         BlockState s = level().getBlockState(anchor);
         boolean ok = face == null ? isPost(s) : s.isFaceSturdy(level(), anchor, face);
@@ -201,14 +275,14 @@ public class LightsKnotEntity extends Entity {
                 removeLinkTo(l.id, true);
             }
         }
-        if (tickCount % 200 == 0) discardIfEmpty();
+        if (tickCount % 200 == 0) { discardIfEmpty(); updateLights(); }   // repoe luzes (pedaco que carregou depois, bloco tirado)
     }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         if (level().isClientSide) {
-            boolean ours = stack.is(ChristmasRegistry.CHRISTMAS_LIGHTS.get()) || stack.is(Items.SHEARS) || stack.isEmpty();
+            boolean ours = stack.is(ChristmasRegistry.CHRISTMAS_LIGHTS.get()) || stack.is(Items.SHEARS) || stack.isEmpty() || LightsServer.dyeColor(stack) >= 0;
             return ours ? InteractionResult.SUCCESS : InteractionResult.PASS;
         }
         return LightsServer.interactKnot(player, hand, this);
@@ -249,11 +323,13 @@ public class LightsKnotEntity extends Entity {
         ListTag o = tag.getList("Out", Tag.TAG_COMPOUND);
         for (int i = 0; i < o.size(); i++) {
             CompoundTag t = o.getCompound(i);
-            out.add(new Link(t.getUUID("Id"), new Vec3(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z"))));
+            out.add(new Link(t.getUUID("Id"), new Vec3(t.getDouble("X"), t.getDouble("Y"), t.getDouble("Z")), t.getInt("C")));
         }
         in.clear();
         ListTag n = tag.getList("In", Tag.TAG_COMPOUND);
         for (int i = 0; i < n.size(); i++) in.add(n.getCompound(i).getUUID("Id"));
+        lights.clear();
+        for (long l : tag.getLongArray("Lights")) lights.add(BlockPos.of(l));
         sync();
     }
 
@@ -265,12 +341,13 @@ public class LightsKnotEntity extends Entity {
         ListTag o = new ListTag();
         for (Link l : out) {
             CompoundTag t = new CompoundTag();
-            t.putUUID("Id", l.id); t.putDouble("X", l.to.x); t.putDouble("Y", l.to.y); t.putDouble("Z", l.to.z);
+            t.putUUID("Id", l.id); t.putDouble("X", l.to.x); t.putDouble("Y", l.to.y); t.putDouble("Z", l.to.z); t.putInt("C", l.color);
             o.add(t);
         }
         tag.put("Out", o);
         ListTag n = new ListTag();
         for (UUID id : in) { CompoundTag t = new CompoundTag(); t.putUUID("Id", id); n.add(t); }
         tag.put("In", n);
+        tag.putLongArray("Lights", lights.stream().mapToLong(BlockPos::asLong).toArray());
     }
 }

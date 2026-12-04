@@ -20,6 +20,8 @@ public final class ChristmasNetwork {
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("1");
         r.playToServer(CaneThrow.TYPE, CaneThrow.CODEC, (m, ctx) -> ctx.enqueueWork(() -> GingerServer.onThrow((ServerPlayer) ctx.player(), m)));
+        r.playToServer(com.bino.binoschristmas.cane.ChristmasPayloads.CableClick.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.CableClick.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.lights.LightsServer.onCable((ServerPlayer) ctx.player(), m.knot(), m.link(), m.paint())));
         r.playToServer(Zipline.TYPE, Zipline.CODEC, (m, ctx) -> ctx.enqueueWork(() -> ZiplineServer.onState((ServerPlayer) ctx.player(), m.on())));
         r.playToClient(GingerSync.TYPE, GingerSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.gingerSync(m)));
         r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen.CODEC,

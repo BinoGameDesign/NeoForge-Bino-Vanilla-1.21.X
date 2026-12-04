@@ -24,6 +24,7 @@ public final class ZiplineServer {
 
     public static void onState(ServerPlayer p, boolean on) {
         if (on && !(p.getMainHandItem().getItem() instanceof CandyCaneItem)) on = false;
+        if (!on) p.noPhysics = false;
         if (on ? RIDING.add(p.getUUID()) : RIDING.remove(p.getUUID()))
             PacketDistributor.sendToPlayersTrackingEntity(p, new ZiplineSeen(p.getId(), on));
         p.fallDistance = 0;
@@ -33,6 +34,7 @@ public final class ZiplineServer {
     public static void onTick(PlayerTickEvent.Post e) {
         if (!(e.getEntity() instanceof ServerPlayer p) || !RIDING.contains(p.getUUID())) return;
         p.fallDistance = 0;
+        p.noPhysics = true;   // o servidor aceita o jogador passando por dentro de cercas e blocos
         ((ServerGamePacketListenerAccessor) p.connection).binoschristmas$setAboveGroundTickCount(0);
         if (!(p.getMainHandItem().getItem() instanceof CandyCaneItem) || !p.isAlive()) onState(p, false);
     }
@@ -41,6 +43,13 @@ public final class ZiplineServer {
     public static void onStartTracking(PlayerEvent.StartTracking e) {
         if (e.getTarget() instanceof ServerPlayer t && RIDING.contains(t.getUUID()) && e.getEntity() instanceof ServerPlayer sp)
             PacketDistributor.sendToPlayer(sp, new ZiplineSeen(t.getId(), true));
+    }
+
+    // descendo por dentro de um bloco nao sufoca
+    @SubscribeEvent
+    public static void onDamage(net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent e) {
+        if (e.getEntity() instanceof ServerPlayer p && RIDING.contains(p.getUUID())
+                && e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL)) e.setCanceled(true);
     }
 
     @SubscribeEvent

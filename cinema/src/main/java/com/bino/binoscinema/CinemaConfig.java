@@ -11,6 +11,9 @@ public final class CinemaConfig {
 
     private static final ModConfigSpec.Builder B = new ModConfigSpec.Builder();
 
+    // (04/12) primeira opcao da tela: liga/desliga o mod inteiro (desligado = jogo normal, nenhum efeito nem camera)
+    public static final ModConfigSpec.BooleanValue ENABLED = B.define("enabled", true);
+
     // profundidade de campo ligada
     public static final ModConfigSpec.BooleanValue DOF = B.define("depthOfField", true);
     // forca: Sutil / Cinema / Dramatico
@@ -55,8 +58,9 @@ public final class CinemaConfig {
 
     public static final ModConfigSpec SPEC = B.build();
 
-    private static int i(ModConfigSpec.IntValue v, int d) { return SPEC.isLoaded() ? v.get() : d; }
-    private static boolean b(ModConfigSpec.BooleanValue v) { return !SPEC.isLoaded() || v.get(); }
+    public static boolean enabled() { return !SPEC.isLoaded() || ENABLED.get(); }
+    private static int i(ModConfigSpec.IntValue v, int d) { return !enabled() ? 0 : SPEC.isLoaded() ? v.get() : d; }
+    private static boolean b(ModConfigSpec.BooleanValue v) { return enabled() && (!SPEC.isLoaded() || v.get()); }
     public static float grain() { return i(GRAIN, 20) / 100f; }
     public static float vignette() { return i(VIGNETTE, 35) / 100f; }
     public static ColorStyle colorStyle() { return SPEC.isLoaded() ? COLOR.get() : ColorStyle.NATURAL; }
@@ -79,13 +83,13 @@ public final class CinemaConfig {
     public static boolean viewpointCam() { return b(VIEWPOINT_CAM); }
     public static boolean tradeCam() { return b(TRADE_CAM); }
     public static boolean afkCam() { return b(AFK_CAM); }
-    public static int afkSeconds() { return i(AFK_SECONDS, 120); }
+    public static int afkSeconds() { return SPEC.isLoaded() ? AFK_SECONDS.get() : 120; }
     public static boolean elytraCam() { return b(ELYTRA_CAM); }
     public static boolean photoMoment() { return b(PHOTO_MOMENT); }
 
-    public static boolean dof() { return SPEC.isLoaded() ? DOF.get() : true; }
+    public static boolean dof() { return b(DOF); }
     public static Preset preset() { return SPEC.isLoaded() ? PRESET.get() : Preset.SUBTLE; }
-    public static boolean bokeh() { return SPEC.isLoaded() ? BOKEH.get() : true; }
-    public static boolean nearBlur() { return SPEC.isLoaded() ? NEAR_BLUR.get() : true; }
-    public static boolean thirdPersonOnPlayer() { return SPEC.isLoaded() ? THIRD_PERSON_ON_PLAYER.get() : true; }
+    public static boolean bokeh() { return b(BOKEH); }
+    public static boolean nearBlur() { return b(NEAR_BLUR); }
+    public static boolean thirdPersonOnPlayer() { return b(THIRD_PERSON_ON_PLAYER); }
 }
