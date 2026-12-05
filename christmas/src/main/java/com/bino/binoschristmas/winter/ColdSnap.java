@@ -44,10 +44,10 @@ public final class ColdSnap {
     }
 
     // usado pelos mixins de derreter: neve/gelo num lugar que normalmente nao e frio, ao ar livre, sem onda de frio
-    @SuppressWarnings("deprecation")
+    // (sem onda de frio o mixin nao mexe, entao coldEnoughToSnow e o frio de verdade do lugar; getTemperature e privado no 1.21.1)
     public static boolean meltsHere(ServerLevel level, BlockPos pos) {
         if (active() || !WinterGate.active() || !level.canSeeSky(pos.above())) return false;
-        return level.getBiome(pos).value().getTemperature(pos) >= 0.15f;
+        return !level.getBiome(pos).value().coldEnoughToSnow(pos);
     }
 
     // ------------------------------------------------------------------ servidor
