@@ -28,6 +28,8 @@ float viewDist(vec2 p) {
 // desfoque ~ |1/foco - 1/distancia|. Focando a 20 blocos, o horizonte quase nao desfoca (0,05 dioptria de diferenca);
 // focando a 1 bloco, o fundo desfoca muito (1 dioptria). Assim espacos abertos ficam naturais.
 float coc(float dist) {
+    // (07/12) mao/item da primeira pessoa (com shaderpack o Iris desenha a mao antes do desfoque): sempre nitido
+    if (dist < 1.2) return 0.0;
     float diff = 1.0 / max(Focus, 0.05) - 1.0 / max(dist, 0.05);   // >0 atras do foco, <0 na frente
     if (diff < 0.0 && NearBlur < 0.5) return 0.0;
     return clamp(abs(diff) * Strength, 0.0, 1.0);

@@ -26,7 +26,9 @@ public final class ZiplineCane {
     private ZiplineCane() {}
 
     static final float SCALE = 0.85f;                        // tamanho da bengala (1 = o do Blockbench)
-    static final float HOOK_X = 3.8f, HOOK_Y = 16.5f, HOOK_Z = 8f;   // onde o gancho encosta no fio (pixels do modelo)
+    // ponto do modelo que fica no fio. (07/12) x 5,8 (entre o gancho e a haste, antes 3,8): a haste fica quase em cima da
+    // cabeca e as maos alcancam (antes ela ficava 0,19 bloco para a esquerda)
+    static final float HOOK_X = 5.8f, HOOK_Y = 16.5f, HOOK_Z = 8f;
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {
@@ -45,7 +47,7 @@ public final class ZiplineCane {
             if (hook.distanceToSqr(cam) > 96 * 96) continue;
             float yaw = Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot);
             double speed = p.getDeltaMovement().horizontalDistance();
-            float sway = (float) Math.min(25, speed * 30) + Mth.sin((p.tickCount + pt) * 0.4f) * 3f;   // vai para tras com a velocidade
+            float sway = (float) Math.min(12, speed * 15) + Mth.sin((p.tickCount + pt) * 0.4f) * 2f;   // um pouco para tras com a velocidade
             ps.pushPose();
             ps.translate(hook.x - cam.x, hook.y - cam.y, hook.z - cam.z);
             ps.mulPose(Axis.YP.rotationDegrees(-yaw));

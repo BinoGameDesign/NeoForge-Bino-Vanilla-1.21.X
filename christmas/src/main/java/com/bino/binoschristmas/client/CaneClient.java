@@ -58,6 +58,14 @@ public final class CaneClient {
     private static Vec3 target;
 
     public static boolean aiming() { return aiming; }
+
+    // desenhando o HUD agora? (o busto do jogador no visor do Vanilla+ nao faz a pose de arremesso)
+    private static boolean inGui;
+    public static boolean inGui() { return inGui; }
+    @SubscribeEvent
+    public static void onGuiPre(net.neoforged.neoforge.client.event.RenderGuiEvent.Pre e) { inGui = true; }
+    @SubscribeEvent
+    public static void onGuiPost(net.neoforged.neoforge.client.event.RenderGuiEvent.Post e) { inGui = false; }
     public static float chargeLevel() { return Math.min(1f, charge / (float) CHARGE_TICKS); }
 
     static boolean holdingCane(LocalPlayer p) { return p != null && p.getMainHandItem().getItem() instanceof CandyCaneItem; }
@@ -212,7 +220,8 @@ public final class CaneClient {
         }
         float yaw = Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot) * Mth.DEG_TO_RAD;
         // +x = esquerda no espaco do corpo: a mao direita fica em -x, um pouco para tras da cabeca
-        return p.getPosition(pt).add(new Vec3(-0.38, 2.95, -0.12).yRot(-yaw));
+        // (07/12) mao direita para a frente e a bengala em pe: a ponta fica ~0,85 bloco acima da mao
+        return p.getPosition(pt).add(new Vec3(-0.34, 2.35, 0.62).yRot(-yaw));
     }
 
     static Vec3 handPoint(LocalPlayer p, float pt) {

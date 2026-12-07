@@ -35,22 +35,25 @@ public abstract class HumanoidModelZiplineMixin {
             return;
         }
         // (07/12) carregando a bola doce: braco da bengala erguido para tras da cabeca (pronto para arremessar)
-        float k = com.bino.binoschristmas.client.CaneClient.raise(p);
+        // (07/12) braco para a frente e um pouco para cima: assim a bengala fica EM PE, reta (com o braco la em cima ela
+        // apontava para tras). No busto do visor do Vanilla+ nao (a bengala atravessava a cabeca)
+        float k = com.bino.binoschristmas.client.CaneClient.inGui() ? 0f : com.bino.binoschristmas.client.CaneClient.raise(p);
         if (k > 0f) {
-            rightArm.xRot = Mth.lerp(k, rightArm.xRot, -2.7f + Mth.sin(age * 0.3f) * 0.05f);
-            rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.35f);
-            rightArm.zRot = Mth.lerp(k, rightArm.zRot, 0.25f);
-            leftArm.xRot = Mth.lerp(k, leftArm.xRot, -0.9f);
-            leftArm.yRot = Mth.lerp(k, leftArm.yRot, 0.5f);
+            rightArm.xRot = Mth.lerp(k, rightArm.xRot, -1.75f + Mth.sin(age * 0.3f) * 0.04f);
+            rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.1f);
+            rightArm.zRot = Mth.lerp(k, rightArm.zRot, 0f);
+            leftArm.xRot = Mth.lerp(k, leftArm.xRot, -0.6f);
+            leftArm.yRot = Mth.lerp(k, leftArm.yRot, 0.4f);
             return;
         }
         if (!ZiplineClient.riding(p)) return;
+        // (07/12) as duas maos apontam para a haste da bengala (em cima da cabeca, um tiquinho para a esquerda)
         rightArm.xRot = (float) -Math.PI + 0.1f;
         rightArm.yRot = 0f;
-        rightArm.zRot = -0.12f;
-        leftArm.xRot = (float) -Math.PI + 0.2f;
+        rightArm.zRot = 0.45f;
+        leftArm.xRot = (float) -Math.PI + 0.15f;
         leftArm.yRot = 0f;
-        leftArm.zRot = 0.18f;
+        leftArm.zRot = -0.3f;
         float sw = Mth.sin(age * 0.25f) * 0.18f;
         rightLeg.xRot = 0.25f + sw;
         leftLeg.xRot = 0.1f - sw;
