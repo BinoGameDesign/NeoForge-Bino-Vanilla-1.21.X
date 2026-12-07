@@ -261,6 +261,7 @@ public final class Snowstorm {
                     double rest = fx.restitution.eval(scope);
                     vel = new Vec3(vel.x * (1 - fx.collisionDrag.eval(scope) * DT), -vel.y * rest, vel.z * (1 - fx.collisionDrag.eval(scope) * DT));
                     next = pos;
+                    rotRate *= 0.6;   // (07/12) no chao para de girar (confete parado)
                 }
             }
             pos = next;
