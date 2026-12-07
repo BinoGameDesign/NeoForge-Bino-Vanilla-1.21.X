@@ -87,7 +87,7 @@ public final class CaneClient {
         aiming = true;
         charge = 0;
         p.displayClientMessage(Component.translatable("message.binoschristmas.cane_aim"), true);
-        p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.POWDER_SNOW_STEP, SoundSource.PLAYERS, 0.8f, 1.3f, false);
+        Minecraft.getInstance().getSoundManager().play(new CaneSounds.Charge(p));   // (07/12) som de carregar do Bino, em loop
     }
 
     // o F nao troca de mao enquanto a bengala estiver na mao (a troca agora e no H)
@@ -102,8 +102,7 @@ public final class CaneClient {
         if (aiming != sentAim) { sentAim = aiming; PacketDistributor.sendToServer(new com.bino.binoschristmas.cane.ChristmasPayloads.CaneAim(aiming)); }
         if (!aiming) return;
         if (aiming) {
-            if (charge < CHARGE_TICKS && ++charge == CHARGE_TICKS)
-                p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.8f, false);
+            if (charge < CHARGE_TICKS) charge++;
         }
     }
 

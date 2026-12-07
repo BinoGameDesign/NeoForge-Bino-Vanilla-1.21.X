@@ -13,6 +13,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ProjectileWeaponItem;
 import net.minecraft.world.item.TridentItem;
@@ -54,7 +55,7 @@ public final class GingerServer {
         p.getCooldowns().addCooldown(cane.getItem(), CandyCaneItem.COOLDOWN);
         cane.hurtAndBreak(3, p, EquipmentSlot.MAINHAND);
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
-        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.PLAYERS, 1f, 0.6f);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), ChristmasRegistry.CANE_THROW.get(), SoundSource.PLAYERS, 1f, 1f);
     }
 
     // ------------------------------------------------------------------ avisar os clientes (o desenho do biscoito)
@@ -68,7 +69,7 @@ public final class GingerServer {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(le, new GingerSync(le.getId(), inst.getDuration()));
         ((ServerLevel) le.level()).sendParticles(ParticleTypes.POOF, le.getX(), le.getY() + le.getBbHeight() * 0.5, le.getZ(), 12,
                 le.getBbWidth() * 0.4, le.getBbHeight() * 0.3, le.getBbWidth() * 0.4, 0.02);
-        le.level().playSound(null, le.getX(), le.getY(), le.getZ(), SoundEvents.CANDLE_EXTINGUISH, SoundSource.NEUTRAL, 1f, 1.6f);
+        le.level().playSound(null, le.getX(), le.getY(), le.getZ(), ChristmasRegistry.CANE_HIT_SPECIAL.get(), SoundSource.NEUTRAL, 1f, 0.95f + le.getRandom().nextFloat() * 0.1f);
     }
 
     @SubscribeEvent
@@ -107,7 +108,12 @@ public final class GingerServer {
 
     @SubscribeEvent
     public static void onPlayerAttack(AttackEntityEvent e) {
-        if (ginger(e.getEntity())) e.setCanceled(true);
+        if (ginger(e.getEntity())) { e.setCanceled(true); return; }
+        // (07/12) golpe com a bengala: som do Bino (com um tiquinho de variacao de tom)
+        Player p = e.getEntity();
+        if (!p.level().isClientSide && p.getMainHandItem().getItem() instanceof CandyCaneItem && e.getTarget() instanceof LivingEntity t)
+            p.level().playSound(null, t.getX(), t.getY() + t.getBbHeight() * 0.5, t.getZ(), ChristmasRegistry.CANE_HIT.get(), SoundSource.PLAYERS,
+                    0.9f, 0.92f + p.getRandom().nextFloat() * 0.16f);
     }
 
     // (04/12) biscoito nao usa NENHUM item (comer, beber, colocar bloco, arco, bengala...). Portas e baus ainda abrem

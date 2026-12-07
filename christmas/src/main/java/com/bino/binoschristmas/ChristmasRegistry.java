@@ -97,6 +97,14 @@ public final class ChristmasRegistry {
             () -> new SleighItem(new Item.Properties().stacksTo(1)));
 
     // ------------------------------------------------------------------ sons (por enquanto apontam para sons do proprio jogo: sounds.json)
+    // (07/12) sons da bengala doce feitos pelo Bino (sounds/cane/*.ogg)
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_CHARGE = sound("cane.charge");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_THROW = sound("cane.throw");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_FLIGHT = sound("cane.flight");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_IMPACT = sound("cane.impact");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_SWEET = sound("cane.sweet");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_HIT = sound("cane.hit");
+    public static final DeferredHolder<SoundEvent, SoundEvent> CANE_HIT_SPECIAL = sound("cane.hit_special");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_AMBIENT = sound("reindeer.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_HURT = sound("reindeer.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_DEATH = sound("reindeer.death");

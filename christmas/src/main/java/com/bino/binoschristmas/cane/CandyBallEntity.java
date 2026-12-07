@@ -82,8 +82,9 @@ public class CandyBallEntity extends ThrowableItemProjectile {
         }
         setPos(at);
         sl.broadcastEntityEvent(this, (byte) 3);   // (04/12) explosao doce: particula do Snowstorm nos clientes (candy_burst)
-        sl.playSound(null, at.x, at.y, at.z, SoundEvents.SNOW_BREAK, SoundSource.PLAYERS, 1.4f, 0.7f);
-        sl.playSound(null, at.x, at.y, at.z, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 1.2f, 1.4f);
+        sl.playSound(null, at.x, at.y, at.z, com.bino.binoschristmas.ChristmasRegistry.CANE_IMPACT.get(), SoundSource.PLAYERS, 1.6f, 1f);
+        // "Sweet!" junto com o titulo, ouvido de longe (volume 3 = ~48 blocos)
+        sl.playSound(null, at.x, at.y + 5, at.z, com.bino.binoschristmas.ChristmasRegistry.CANE_SWEET.get(), SoundSource.PLAYERS, 3f, 1f);
         discard();
     }
 

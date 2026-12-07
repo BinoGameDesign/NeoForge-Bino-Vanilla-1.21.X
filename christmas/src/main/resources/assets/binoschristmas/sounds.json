@@ -116,5 +116,61 @@
         "volume": 0.3
       }
     ]
+  },
+  "cane.charge": {
+    "subtitle": "subtitles.binoschristmas.cane.charge",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/charge"
+      }
+    ]
+  },
+  "cane.throw": {
+    "subtitle": "subtitles.binoschristmas.cane.throw",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/throw"
+      }
+    ]
+  },
+  "cane.flight": {
+    "subtitle": "subtitles.binoschristmas.cane.flight",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/flight"
+      }
+    ]
+  },
+  "cane.impact": {
+    "subtitle": "subtitles.binoschristmas.cane.impact",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/impact"
+      }
+    ]
+  },
+  "cane.sweet": {
+    "subtitle": "subtitles.binoschristmas.cane.sweet",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/sweet"
+      }
+    ]
+  },
+  "cane.hit": {
+    "subtitle": "subtitles.binoschristmas.cane.hit",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/hit"
+      }
+    ]
+  },
+  "cane.hit_special": {
+    "subtitle": "subtitles.binoschristmas.cane.hit_special",
+    "sounds": [
+      {
+        "name": "binoschristmas:cane/hit_special"
+      }
+    ]
   }
 }

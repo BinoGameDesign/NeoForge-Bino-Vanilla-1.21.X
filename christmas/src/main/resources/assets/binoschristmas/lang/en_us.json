@@ -107,5 +107,12 @@
   "loom.binoschristmas.option.zigzag": "Zigzag",
   "subtitles.binoschristmas.villager.merry_christmas": "Villager wishes a merry Christmas",
   "subtitles.binoschristmas.winter.wind": "Wind howls",
-  "subtitles.binoschristmas.winter.teeth": "Teeth chatter"
+  "subtitles.binoschristmas.winter.teeth": "Teeth chatter",
+  "subtitles.binoschristmas.cane.charge": "Candy cane charges",
+  "subtitles.binoschristmas.cane.throw": "Candy ball thrown",
+  "subtitles.binoschristmas.cane.flight": "Candy ball whooshes",
+  "subtitles.binoschristmas.cane.impact": "Candy ball bursts",
+  "subtitles.binoschristmas.cane.sweet": "Sweet!",
+  "subtitles.binoschristmas.cane.hit": "Candy cane hits",
+  "subtitles.binoschristmas.cane.hit_special": "Turned into a cookie"
 }

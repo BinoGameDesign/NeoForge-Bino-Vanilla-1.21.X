@@ -24,6 +24,7 @@ public final class ClientBridge {
     public static void candyTrail(net.minecraft.world.entity.Entity ball) {
         var em = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_trail", ball.position());
         if (em != null) em.follow(() -> ball.isAlive() ? ball.position().add(0, 0.2, 0) : null);
+        net.minecraft.client.Minecraft.getInstance().getSoundManager().play(new CaneSounds.Flight(ball));   // (07/12) som do percurso
     }
 
     public static void caneAimSeen(int id, boolean on) { CaneClient.aimSeen(id, on); }
