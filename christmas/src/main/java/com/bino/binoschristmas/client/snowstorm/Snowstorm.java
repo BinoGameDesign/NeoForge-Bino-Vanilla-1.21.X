@@ -256,7 +256,13 @@ public final class Snowstorm {
                 Vec3 world = fx.localSpace ? e.origin.add(next) : next;
                 BlockPos bp = BlockPos.containing(world);
                 BlockState st = level.getBlockState(bp);
-                if (!st.getCollisionShape(level, bp).isEmpty()) {
+                // (07/12) testa a forma de verdade (camada de neve so tem um pedacinho; antes o bloco inteiro contava e
+                // as particulas ficavam presas/escondidas). Neve em camada usa o desenho (a de 1 camada nao tem colisao)
+                var shape = st.is(net.minecraft.world.level.block.Blocks.SNOW) ? st.getShape(level, bp) : st.getCollisionShape(level, bp);
+                double lx = world.x - bp.getX(), ly = world.y - bp.getY(), lz = world.z - bp.getZ();
+                boolean inside = false;
+                for (var box : shape.toAabbs()) if (box.minX <= lx && lx <= box.maxX && box.minY <= ly && ly <= box.maxY && box.minZ <= lz && lz <= box.maxZ) { inside = true; break; }
+                if (inside) {
                     if (fx.expireOnContact) return false;
                     double rest = fx.restitution.eval(scope);
                     vel = new Vec3(vel.x * (1 - fx.collisionDrag.eval(scope) * DT), -vel.y * rest, vel.z * (1 - fx.collisionDrag.eval(scope) * DT));
