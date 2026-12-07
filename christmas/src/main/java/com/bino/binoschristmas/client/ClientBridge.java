@@ -26,6 +26,8 @@ public final class ClientBridge {
         if (em != null) em.follow(() -> ball.isAlive() ? ball.position().add(0, 0.2, 0) : null);
     }
 
+    public static void caneAimSeen(int id, boolean on) { CaneClient.aimSeen(id, on); }
+
     public static void candyBurst(double x, double y, double z) {
         com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_burst", new net.minecraft.world.phys.Vec3(x, y + 0.3, z));
     }

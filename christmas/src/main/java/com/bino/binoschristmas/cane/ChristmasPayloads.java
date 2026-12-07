@@ -37,6 +37,21 @@ public final class ChristmasPayloads {
     }
 
     // servidor -> clientes: o jogador id esta (ou nao) descendo de tirolesa (pose dos bracos)
+    // (07/12) carregando a bola doce: cliente -> servidor, e o servidor repassa para quem ve o jogador (braco erguido)
+    public record CaneAim(boolean on) implements CustomPacketPayload {
+        public static final Type<CaneAim> TYPE = new Type<>(BinosChristmas.id("cane_aim"));
+        public static final StreamCodec<ByteBuf, CaneAim> CODEC = StreamCodec.of(
+                (b, m) -> b.writeBoolean(m.on), b -> new CaneAim(b.readBoolean()));
+        @Override public Type<CaneAim> type() { return TYPE; }
+    }
+
+    public record CaneAimSeen(int id, boolean on) implements CustomPacketPayload {
+        public static final Type<CaneAimSeen> TYPE = new Type<>(BinosChristmas.id("cane_aim_seen"));
+        public static final StreamCodec<ByteBuf, CaneAimSeen> CODEC = StreamCodec.of(
+                (b, m) -> { b.writeInt(m.id); b.writeBoolean(m.on); }, b -> new CaneAimSeen(b.readInt(), b.readBoolean()));
+        @Override public Type<CaneAimSeen> type() { return TYPE; }
+    }
+
     public record ZiplineSeen(int id, boolean on) implements CustomPacketPayload {
         public static final Type<ZiplineSeen> TYPE = new Type<>(BinosChristmas.id("zipline_seen"));
         public static final StreamCodec<ByteBuf, ZiplineSeen> CODEC = StreamCodec.of(

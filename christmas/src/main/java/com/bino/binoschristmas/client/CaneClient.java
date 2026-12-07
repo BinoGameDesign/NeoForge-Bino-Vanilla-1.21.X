@@ -95,6 +95,7 @@ public final class CaneClient {
             charging = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_charge", handPoint(p, 1f));
             if (charging != null) charging.follow(() -> aiming && Minecraft.getInstance().player != null ? handPoint(Minecraft.getInstance().player, 1f) : null);
         }
+        if (aiming != sentAim) { sentAim = aiming; PacketDistributor.sendToServer(new com.bino.binoschristmas.cane.ChristmasPayloads.CaneAim(aiming)); }
         if (!aiming) { if (charging != null) { charging.stop(); charging = null; } return; }
         if (aiming) {
             if (charge < CHARGE_TICKS && ++charge == CHARGE_TICKS)
@@ -104,16 +105,22 @@ public final class CaneClient {
 
     private static com.bino.binoschristmas.client.snowstorm.Snowstorm.Emitter charging;
 
-    // (07/12) 1a pessoa: carregando, a bengala sobe e vai para tras (preparando o arremesso); o arremesso e o golpe do jogo
+    // 1a pessoa: na tirolesa a bengala esta no cabo (some da mao). Carregando, a mao fica como esta (pedido do Bino);
+    // nas outras cameras e para os outros jogadores o braco sobe (HumanoidModelZiplineMixin)
     @SubscribeEvent
     public static void onHand(net.neoforged.neoforge.client.event.RenderHandEvent e) {
-        if (ZiplineClient.active()) { e.setCanceled(true); return; }   // na tirolesa a bengala esta no cabo
-        if (!aiming || e.getHand() != InteractionHand.MAIN_HAND) return;
-        float k = Math.min(1f, (charge + e.getPartialTick()) / CHARGE_TICKS);
-        PoseStack ps = e.getPoseStack();
-        ps.translate(0.05f * k, 0.18f * k, 0.12f * k);
-        ps.mulPose(Axis.XP.rotationDegrees(-35f * k));
-        ps.mulPose(Axis.ZP.rotationDegrees(-12f * k));
+        if (ZiplineClient.active()) e.setCanceled(true);
+    }
+
+    // outros jogadores carregando a bola (para o braco erguido)
+    private static final java.util.Set<Integer> AIMING_OTHERS = new java.util.HashSet<>();
+    static void aimSeen(int id, boolean on) { if (on) AIMING_OTHERS.add(id); else AIMING_OTHERS.remove(id); }
+    private static boolean sentAim;
+
+    // braco erguido deste jogador (0 = nada, 1 = todo erguido)
+    public static float raise(net.minecraft.world.entity.player.Player p) {
+        if (p == Minecraft.getInstance().player) return aiming ? chargeLevel() : 0f;
+        return AIMING_OTHERS.contains(p.getId()) ? 1f : 0f;
     }
 
     @SubscribeEvent
@@ -157,7 +164,7 @@ public final class CaneClient {
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { aiming = false; ZiplineClient.reset(); }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { aiming = false; sentAim = false; AIMING_OTHERS.clear(); ZiplineClient.reset(); }
 
     // ------------------------------------------------------------------ mira
 

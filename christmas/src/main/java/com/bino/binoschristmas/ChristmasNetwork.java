@@ -30,6 +30,11 @@ public final class ChristmasNetwork {
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.rudolphSeen(m.id())));
         r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.TrustSync.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.TrustSync.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.trust(m.id(), m.trust())));
+        r.playToServer(com.bino.binoschristmas.cane.ChristmasPayloads.CaneAim.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.CaneAim.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingEntity(ctx.player(),
+                        new com.bino.binoschristmas.cane.ChristmasPayloads.CaneAimSeen(ctx.player().getId(), m.on()))));
+        r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.CaneAimSeen.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.CaneAimSeen.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.caneAimSeen(m.id(), m.on())));
         r.playToClient(ZiplineSeen.TYPE, ZiplineSeen.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.ziplineSeen(m)));
     }
 }

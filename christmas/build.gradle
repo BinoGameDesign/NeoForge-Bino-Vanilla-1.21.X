@@ -19,7 +19,8 @@ java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
 sourceSets.main.resources {
     srcDir('src/generated/resources')
-    exclude("**/*.bbmodel")
+    // .bbmodel soltos ficam fora do jar, MENOS os de assets/<mod>/bbmodel/ (o jogo le esses direto: BBModel)
+    exclude { f -> f.name.endsWith(".bbmodel") && !f.relativePath.pathString.contains("/bbmodel/") }
     exclude("src/generated/**/.cache")
 }
 
