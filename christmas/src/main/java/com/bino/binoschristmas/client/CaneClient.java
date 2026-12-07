@@ -58,6 +58,7 @@ public final class CaneClient {
     private static Vec3 target;
 
     public static boolean aiming() { return aiming; }
+    public static float chargeLevel() { return Math.min(1f, charge / (float) CHARGE_TICKS); }
 
     static boolean holdingCane(LocalPlayer p) { return p != null && p.getMainHandItem().getItem() instanceof CandyCaneItem; }
 
@@ -102,6 +103,18 @@ public final class CaneClient {
     }
 
     private static com.bino.binoschristmas.client.snowstorm.Snowstorm.Emitter charging;
+
+    // (07/12) 1a pessoa: carregando, a bengala sobe e vai para tras (preparando o arremesso); o arremesso e o golpe do jogo
+    @SubscribeEvent
+    public static void onHand(net.neoforged.neoforge.client.event.RenderHandEvent e) {
+        if (ZiplineClient.active()) { e.setCanceled(true); return; }   // na tirolesa a bengala esta no cabo
+        if (!aiming || e.getHand() != InteractionHand.MAIN_HAND) return;
+        float k = Math.min(1f, (charge + e.getPartialTick()) / CHARGE_TICKS);
+        PoseStack ps = e.getPoseStack();
+        ps.translate(0.05f * k, 0.18f * k, 0.12f * k);
+        ps.mulPose(Axis.XP.rotationDegrees(-35f * k));
+        ps.mulPose(Axis.ZP.rotationDegrees(-12f * k));
+    }
 
     @SubscribeEvent
     public static void onTickPost(ClientTickEvent.Post e) { ZiplineClient.tick(Minecraft.getInstance()); }
@@ -164,7 +177,8 @@ public final class CaneClient {
         BlockPos.MutableBlockPos bp = BlockPos.containing(from).mutable();
         for (int i = 0; i < max; i++) {
             BlockState s = level.getBlockState(bp);
-            VoxelShape shape = s.getCollisionShape(level, bp);
+            // (07/12) neve em camada nao tem colisao: usa o desenho dela (senao o circulo ficava escondido embaixo da neve)
+            VoxelShape shape = s.is(net.minecraft.world.level.block.Blocks.SNOW) ? s.getShape(level, bp) : s.getCollisionShape(level, bp);
             if (!shape.isEmpty()) {
                 double top = bp.getY() + shape.max(Direction.Axis.Y);
                 if (top <= from.y + 0.01 || i > 0) return new Vec3(from.x, top, from.z);
@@ -224,17 +238,19 @@ public final class CaneClient {
         ringQuad(vc, pose, target, 0, Math.PI * 2, 0, 0.18, cy, cy, alpha);
         buf.endBatch(rt);
 
-        // bola na ponta da bengala (por enquanto o desenho da bola de neve), crescendo enquanto carrega
+        // (07/12) a bola doce do Bino (bbmodel/candy_ball) na ponta da bengala, crescendo e girando enquanto carrega
         Vec3 hand = handPoint(p, pt);
-        ps.pushPose();
-        ps.translate(hand.x, hand.y, hand.z);
-        ps.mulPose(e.getCamera().rotation());
-        ps.mulPose(Axis.YP.rotationDegrees(180f));
-        float sc = 0.25f + 0.45f * k;
-        ps.scale(sc, sc, sc);
-        mc.getItemRenderer().renderStatic(new ItemStack(Items.SNOWBALL), ItemDisplayContext.GROUND, LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY, ps, buf, p.level(), 0);
-        ps.popPose();
+        var ball = com.bino.binoschristmas.client.bb.BBModel.get("candy_ball");
+        if (ball != null) {
+            ps.pushPose();
+            ps.translate(hand.x, hand.y, hand.z);
+            ps.mulPose(Axis.YP.rotationDegrees(time * 9f));
+            float sc = (0.2f + 0.5f * k) / 16f;
+            ps.scale(sc, sc, sc);
+            ps.translate(-8, -8, -8);
+            ball.render(ps, buf, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+            ps.popPose();
+        }
         buf.endBatch();
         ps.popPose();
     }

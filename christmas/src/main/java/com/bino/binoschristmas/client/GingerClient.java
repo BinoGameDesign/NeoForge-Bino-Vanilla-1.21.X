@@ -107,7 +107,7 @@ public final class GingerClient {
         ps.pushPose();
         float body = Mth.rotLerp(pt, le.yBodyRotO, le.yBodyRot);
         ps.mulPose(Axis.YP.rotationDegrees(180f - body));
-        float s = Math.max(0.55f, le.getBbHeight() / 1.5f);   // o biscoito tem 1,5 bloco de altura no modelo
+        float s = 0.75f;   // (07/12) sempre do mesmo tamanho, qualquer mob (o modelo tem 1,5 bloco; aqui fica ~1,1)
         ps.scale(s, s, s);
         ps.scale(-1f, -1f, 1f);
         ps.translate(0f, -1.501f, 0f);

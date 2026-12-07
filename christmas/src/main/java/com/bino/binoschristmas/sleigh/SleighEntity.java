@@ -47,7 +47,7 @@ import java.util.List;
 //   tesoura no treno: solta as renas
 //   velocidade = numero de renas (sem rena o treno nao anda). Com o Rudolph atrelado ele VOA (04/12, estilo elytra):
 //   no chao, pulo decola; no ar o treno segue o olhar (vira e sobe/desce com o mouse, sem nunca virar de ponta-cabeca),
-//   W acelera, S freia, solto continua embalado; pulo sobe e Ctrl desce; parado no ar fica pairando na mesma altura
+//   W acelera, S e Ctrl freiam (Ctrl aos poucos), solto continua embalado; sobe e desce so pelo olhar; parado no ar paira
 //   batendo no treno: ele e solido (da para subir nele) e empurra quem estiver no caminho; correndo, da um tranco
 // O movimento e feito por quem dirige (como barco e cavalo no jogo), o servidor so confere.
 public class SleighEntity extends Entity {
@@ -307,7 +307,8 @@ public class SleighEntity extends Entity {
         float yaw = getYRot() * Mth.DEG_TO_RAD;
         Vec3 dir = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         double vy = getDeltaMovement().y;
-        boolean takeoff = fly && driver && (inJump || (fwd > 0 && speed > max * 0.5 && inPitch < -20));
+        if (inDown) speed *= 0.95;   // (07/12) Ctrl freia aos poucos
+        boolean takeoff = fly && driver && fwd > 0 && speed > max * 0.5 && inPitch < -20;   // decola correndo e olhando para cima
         if (takeoff) vy = 0.42;   // decola (pulo, ou correndo e olhando para cima)
         else {
             vy = onGround() ? -0.04 : Math.max(vy - 0.08, -1.5);
@@ -332,6 +333,7 @@ public class SleighEntity extends Entity {
             // embalo: W acelera, S freia, solto vai perdendo devagar; mergulhar ganha velocidade, subir perde
             if (fwd > 0) speed += (top - speed) * 0.035;
             else if (fwd < 0) speed *= 0.92;
+            if (inDown) speed *= 0.95;   // (07/12) Ctrl freia aos poucos
             else speed *= 0.996;
             speed += Mth.sin(pitch * Mth.DEG_TO_RAD) * 0.012;
             speed = Mth.clamp(speed, 0, cap);
@@ -344,11 +346,9 @@ public class SleighEntity extends Entity {
         Vec3 dir = new Vec3(-Mth.sin(yaw), 0, Mth.cos(yaw));
         double vy = -Mth.sin(pr) * speed;   // a altitude fica onde esta se nada for apertado
         if (driver) {
-            if (inJump) vy += 0.24;
-            if (inDown) vy -= 0.26;
         } else vy = -0.1;
         Vec3 target = dir.scale(Mth.cos(pr) * speed).add(0, vy, 0);
-        if (driver && speed < 0.05 && !inJump && !inDown) target = target.add(0, Mth.sin(tickCount * 0.08f) * 0.012, 0);   // pairando: sobe e desce de leve
+        if (driver && speed < 0.05) target = target.add(0, Mth.sin(tickCount * 0.08f) * 0.012, 0);   // pairando: sobe e desce de leve
         setDeltaMovement(getDeltaMovement().lerp(target, 0.14));   // fluidez: a velocidade de verdade persegue a desejada
     }
 

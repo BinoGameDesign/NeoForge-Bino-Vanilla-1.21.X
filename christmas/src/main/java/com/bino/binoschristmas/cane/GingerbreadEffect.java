@@ -18,7 +18,8 @@ import net.minecraft.world.phys.Vec3;
 public class GingerbreadEffect extends MobEffect {
     public GingerbreadEffect() {
         super(MobEffectCategory.HARMFUL, 0xB8692E);
-        addAttributeModifier(Attributes.MOVEMENT_SPEED, BinosChristmas.id("gingerbread_slow"), -0.5, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
+        addAttributeModifier(Attributes.MOVEMENT_SPEED, BinosChristmas.id("gingerbread_slow"), -0.75,   // (07/12) bem lentinho
+                AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
         addAttributeModifier(Attributes.JUMP_STRENGTH, BinosChristmas.id("gingerbread_jump"), -0.3, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
     }
 

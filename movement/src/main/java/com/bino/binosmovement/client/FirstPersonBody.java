@@ -93,6 +93,8 @@ public final class FirstPersonBody {
     public static void onPre(RenderPlayerEvent.Pre e) {
         Minecraft mc = Minecraft.getInstance();
         if (e.getEntity() != mc.player || gui > 0 || !active() || e.isCanceled()) return;
+        // (07/12) sombra do shaderpack (Iris): o jogador inteiro, com cabeca e itens (antes a sombra saia sem cabeca)
+        if (irisShadowPass()) return;
         // (01/12) a camera saiu da cabeca (cena do bau, bancada...): o corpo aparece inteiro, com cabeca
         if (mc.gameRenderer.getMainCamera().getPosition().distanceToSqr(mc.player.getEyePosition((float) e.getPartialTick())) > 0.6 * 0.6) return;
         rendering = true;
@@ -112,6 +114,23 @@ public final class FirstPersonBody {
         ps.pushPose();
         pushed = true;
         ps.translate(Mth.sin(yaw) * back, 0, -Mth.cos(yaw) * back);   // para tras de onde voce olha
+    }
+
+    // o Iris esta desenhando a sombra agora? (por reflexao: o Movement nao depende do Iris)
+    private static java.lang.reflect.Method irisShadow;
+    private static Object irisApi;
+    private static boolean irisChecked;
+    static boolean irisShadowPass() {
+        if (!irisChecked) {
+            irisChecked = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = c.getMethod("getInstance").invoke(null);
+                irisShadow = c.getMethod("isRenderingShadowPass");
+            } catch (Throwable t) { irisShadow = null; }
+        }
+        if (irisShadow == null) return false;
+        try { return (boolean) irisShadow.invoke(irisApi); } catch (Throwable t) { return false; }
     }
 
     @SubscribeEvent(priority = EventPriority.HIGHEST)

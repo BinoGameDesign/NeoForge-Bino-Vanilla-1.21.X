@@ -45,6 +45,7 @@ public final class GingerServer {
         Vec3 eye = p.getEyePosition();
         Vec3 target = new Vec3(m.x(), m.y(), m.z());
         if (target.distanceTo(eye) > CandyCaneItem.RANGE + 3) return;   // longe demais: mensagem falsa
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);   // (07/12) todo mundo ve o braco arremessando
         // sai da ponta da bengala (mao direita, um pouco acima)
         Vec3 look = p.getLookAngle();
         Vec3 side = new Vec3(-look.z, 0, look.x).normalize().scale(0.35);

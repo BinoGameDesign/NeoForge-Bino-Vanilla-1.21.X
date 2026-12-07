@@ -17,7 +17,7 @@ public final class SleighClient {
             s.inJump = p.input.jumping;
             s.inPitch = p.getXRot();
             s.inYaw = p.getYRot();
-            s.inDown = Minecraft.getInstance().options.keySprint.isDown();   // Ctrl desce (voando)
+            s.inDown = Minecraft.getInstance().options.keySprint.isDown();   // Ctrl freia aos poucos (07/12)
         };
     }
 }

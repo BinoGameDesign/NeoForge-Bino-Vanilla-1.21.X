@@ -27,7 +27,7 @@ public final class ZiplineClient {
     private ZiplineClient() {}
 
     static final double REACH = 4.5;      // distancia para agarrar o cabo
-    static final double HANG = 2.35;      // dos pes ate o cabo (braco erguido + gancho da bengala)
+    static final double HANG = 2.85;      // dos pes ate o cabo (braco erguido + a bengala pendurada: ZiplineCane). Antes 2,35
     static final double GRAV = 0.055;     // quanto a inclinacao acelera
     static final double MAX_SPEED = 1.3;  // blocos por tick
 

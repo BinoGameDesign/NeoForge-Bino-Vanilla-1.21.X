@@ -34,6 +34,16 @@ public abstract class HumanoidModelZiplineMixin {
             leftArm.xRot = x; leftArm.yRot = 0.2f; leftArm.zRot = -0.05f;
             return;
         }
+        // (07/12) carregando a bola doce: braco da bengala erguido para tras da cabeca (pronto para arremessar)
+        if (p == net.minecraft.client.Minecraft.getInstance().player && com.bino.binoschristmas.client.CaneClient.aiming()) {
+            float k = com.bino.binoschristmas.client.CaneClient.chargeLevel();
+            rightArm.xRot = Mth.lerp(k, rightArm.xRot, -2.7f + Mth.sin(age * 0.3f) * 0.05f);
+            rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.35f);
+            rightArm.zRot = Mth.lerp(k, rightArm.zRot, 0.25f);
+            leftArm.xRot = Mth.lerp(k, leftArm.xRot, -0.9f);
+            leftArm.yRot = Mth.lerp(k, leftArm.yRot, 0.5f);
+            return;
+        }
         if (!ZiplineClient.riding(p)) return;
         rightArm.xRot = (float) -Math.PI + 0.1f;
         rightArm.yRot = 0f;

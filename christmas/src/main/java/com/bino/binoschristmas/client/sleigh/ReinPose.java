@@ -24,7 +24,7 @@ public final class ReinPose {
         float bob = Mth.sin((p.tickCount + pt) * 0.35f) * 0.02f * (float) Math.min(1, s.visualSpeed() * 5);
         if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
             Camera cam = mc.gameRenderer.getMainCamera();
-            Vector3f off = new Vector3f(side * 0.3f, -0.42f + flick * 0.12f + bob, -0.62f);   // na frente da camera, embaixo
+            Vector3f off = new Vector3f(-side * 0.3f, -0.42f + flick * 0.12f + bob, -0.62f);   // na frente da camera, embaixo (side +1 = esquerda, igual ao treno: antes as redeas cruzavam)
             cam.rotation().transform(off);
             return cam.getPosition().add(off.x, off.y, off.z);
         }
