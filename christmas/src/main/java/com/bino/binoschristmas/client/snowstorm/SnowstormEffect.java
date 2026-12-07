@@ -23,6 +23,7 @@ public final class SnowstormEffect {
     public boolean blend = true;          // particles_blend (com transparencia) ou particles_alpha/opaque (recorte)
     public boolean lit;                   // particle_appearance_lighting: escurece com a luz do lugar
     public boolean localSpace;            // particulas andam junto com o emissor
+    public boolean inheritVelocity;       // emitter_local_space.velocity: a particula nasce com a velocidade do emissor
 
     // emissor
     public Expr creation = Molang.ZERO, perUpdate = Molang.ZERO;
@@ -97,7 +98,10 @@ public final class SnowstormEffect {
             JsonObject o = en.getValue().isJsonObject() ? en.getValue().getAsJsonObject() : new JsonObject();
             switch (k) {
                 case "emitter_initialization" -> { fx.creation = Molang.of(o.get("creation_expression"), 0); fx.perUpdate = Molang.of(o.get("per_update_expression"), 0); }
-                case "emitter_local_space" -> fx.localSpace = o.has("position") && o.get("position").getAsBoolean();
+                case "emitter_local_space" -> {
+                    fx.localSpace = o.has("position") && o.get("position").getAsBoolean();
+                    fx.inheritVelocity = o.has("velocity") && o.get("velocity").getAsBoolean();
+                }
                 case "emitter_rate_instant" -> fx.instant = Molang.of(o.get("num_particles"), 10);
                 case "emitter_rate_steady" -> { fx.steadyRate = Molang.of(o.get("spawn_rate"), 1); fx.steadyMax = Molang.of(o.get("max_particles"), 50); }
                 case "emitter_lifetime_once" -> { fx.activeTime = Molang.of(o.get("active_time"), 10); fx.looping = false; }

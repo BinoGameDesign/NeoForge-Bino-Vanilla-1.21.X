@@ -30,6 +30,28 @@ public final class ZiplineCane {
     // cabeca e as maos alcancam (antes ela ficava 0,19 bloco para a esquerda)
     static final float HOOK_X = 5.8f, HOOK_Y = 16.5f, HOOK_Z = 8f;
 
+    // (07/12) brilhinho do especial doce (snowstorm/candy_trail) saindo do gancho enquanto desce
+    private static final java.util.Map<Integer, com.bino.binoschristmas.client.snowstorm.Snowstorm.Emitter> TRAILS = new java.util.HashMap<>();
+
+    @SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.client.event.ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) { TRAILS.clear(); return; }
+        for (Player p : mc.level.players()) {
+            if (!ZiplineClient.riding(p) || !(p.getMainHandItem().getItem() instanceof CandyCaneItem) || TRAILS.containsKey(p.getId())) continue;
+            var em = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_trail", p.position().add(0, ZiplineClient.HANG, 0));
+            if (em == null) continue;
+            int id = p.getId();
+            em.follow(() -> {
+                var l = Minecraft.getInstance().level;
+                if (l != null && l.getEntity(id) instanceof Player q && ZiplineClient.riding(q)) return q.position().add(0, ZiplineClient.HANG, 0);
+                TRAILS.remove(id);
+                return null;
+            });
+            TRAILS.put(id, em);
+        }
+    }
+
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;

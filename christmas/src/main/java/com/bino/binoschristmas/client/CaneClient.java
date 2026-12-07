@@ -98,13 +98,9 @@ public final class CaneClient {
         if (p == null) return;
         if (holdingCane(p)) while (mc.options.keySwapOffhand.consumeClick()) { }
         if (aiming && (!holdingCane(p) || !p.isAlive())) aiming = false;
-        // (04/12) brilho doce carregando na ponta da bengala: particula do Snowstorm (snowstorm/candy_charge.particle.json)
-        if (aiming && (charging == null || !charging.alive())) {
-            charging = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_charge", ballPoint(p, 1f));
-            if (charging != null) charging.follow(() -> aiming && Minecraft.getInstance().player != null ? ballPoint(Minecraft.getInstance().player, 1f) : null);
-        }
+        // (07/12) o brilho de carregar agora e o anel com risquinhos (ChargeRing), arte do Bino
         if (aiming != sentAim) { sentAim = aiming; PacketDistributor.sendToServer(new com.bino.binoschristmas.cane.ChristmasPayloads.CaneAim(aiming)); }
-        if (!aiming) { if (charging != null) { charging.stop(); charging = null; } return; }
+        if (!aiming) return;
         if (aiming) {
             if (charge < CHARGE_TICKS && ++charge == CHARGE_TICKS)
                 p.level().playLocalSound(p.getX(), p.getY(), p.getZ(), SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.7f, 1.8f, false);

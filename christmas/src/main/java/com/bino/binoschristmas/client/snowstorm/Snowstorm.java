@@ -183,6 +183,7 @@ public final class Snowstorm {
             }
             if (dir.lengthSqr() > 1e-9) dir = dir.normalize();
             vel = fx.speedVec != null ? new Vec3(fx.speedVec[0].eval(scope), fx.speedVec[1].eval(scope), fx.speedVec[2].eval(scope)) : dir.scale(fx.speed.eval(scope));
+            if (fx.inheritVelocity) vel = vel.add(e.origin.subtract(e.prevOrigin).scale(1 / DT));   // anda junto com quem soltou
             pos = fx.localSpace ? local : e.origin.add(local);
             prev = pos;
             rot = prevRot = fx.spin.eval(scope);
@@ -331,7 +332,14 @@ public final class Snowstorm {
                 if (right.lengthSquared() < 1e-6) right.set(1, 0, 0);
                 right.normalize();
             }
-            case "direction_x", "direction_y", "direction_z", "lookat_direction" -> {
+            case "direction_x" -> {   // o desenho deitado: a direita da textura aponta para onde a particula vai
+                Vec3 v = p.vel;
+                right = v.lengthSqr() > 1e-8 ? new Vector3f((float) v.x, (float) v.y, (float) v.z).normalize() : camRot.transform(new Vector3f(1, 0, 0));
+                up = new Vector3f(look).cross(right);
+                if (up.lengthSquared() < 1e-6) up.set(0, 1, 0);
+                up.normalize();
+            }
+            case "direction_y", "direction_z", "lookat_direction" -> {
                 Vec3 v = p.vel;
                 up = v.lengthSqr() > 1e-8 ? new Vector3f((float) v.x, (float) v.y, (float) v.z).normalize() : new Vector3f(0, 1, 0);
                 right = new Vector3f(up).cross(look);
