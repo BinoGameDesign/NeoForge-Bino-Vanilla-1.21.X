@@ -96,7 +96,10 @@ public final class GingerClient {
         if (p != null && is(p)) e.setCanceled(true);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOW)
+    // (07/12) prioridade MAXIMA: o biscoito cancela o desenho do mob ANTES dos outros mods mexerem. Antes era LOW, e o
+    // CombatFx (Combat) ja tinha feito pushPose esperando o RenderLivingEvent.Post, que nao vem quando cancela ->
+    // "Pose stack not empty" (crash)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRender(RenderLivingEvent.Pre<?, ?> e) {
         LivingEntity le = e.getEntity();
         if (!is(le) || inScreen) return;   // na tela do inventario o jogador aparece normal
