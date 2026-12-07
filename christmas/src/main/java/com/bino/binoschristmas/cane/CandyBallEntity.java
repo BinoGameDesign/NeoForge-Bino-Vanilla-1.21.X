@@ -58,6 +58,10 @@ public class CandyBallEntity extends ThrowableItemProjectile {
         if (!level().isClientSide && tickCount > 100) burst(position());   // seguranca: nunca fica voando para sempre
     }
 
+    // (07/12) a bola atravessa os mobs: so explode no chao (ou bloco) e afeta a area
+    @Override
+    protected boolean canHitEntity(Entity e) { return false; }
+
     @Override
     protected void onHit(HitResult hit) {
         super.onHit(hit);

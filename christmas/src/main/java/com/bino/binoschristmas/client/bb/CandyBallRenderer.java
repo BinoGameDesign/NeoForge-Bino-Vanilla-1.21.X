@@ -13,7 +13,7 @@ import net.minecraft.world.inventory.InventoryMenu;
 // Bola doce da bengala (04/12): modelo do Bino em bbmodel/candy_ball.bbmodel (Java Block, centro em 8, 8, 8), girando
 // no voo e sempre bem iluminada. Antes era o item bola de neve aumentado.
 public class CandyBallRenderer extends EntityRenderer<CandyBallEntity> {
-    static final float SCALE = 1.1f;   // 16 px do Blockbench = 1,1 bloco
+    static final float SCALE = 0.4f;   // 16 px do Blockbench = 0,4 bloco (07/12: era 1,1, grande demais)
 
     public CandyBallRenderer(EntityRendererProvider.Context ctx) { super(ctx); }
 
@@ -23,7 +23,7 @@ public class CandyBallRenderer extends EntityRenderer<CandyBallEntity> {
         if (m != null) {
             float t = e.tickCount + pt;
             ps.pushPose();
-            ps.translate(0, 0.2, 0);
+            ps.translate(0, 0.1, 0);
             ps.mulPose(Axis.YP.rotationDegrees(t * 17f));
             ps.mulPose(Axis.XP.rotationDegrees(t * 23f));
             ps.scale(SCALE / 16f, SCALE / 16f, SCALE / 16f);

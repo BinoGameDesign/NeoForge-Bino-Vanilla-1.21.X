@@ -92,8 +92,8 @@ public final class CaneClient {
         if (aiming && (!holdingCane(p) || !p.isAlive())) aiming = false;
         // (04/12) brilho doce carregando na ponta da bengala: particula do Snowstorm (snowstorm/candy_charge.particle.json)
         if (aiming && (charging == null || !charging.alive())) {
-            charging = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_charge", handPoint(p, 1f));
-            if (charging != null) charging.follow(() -> aiming && Minecraft.getInstance().player != null ? handPoint(Minecraft.getInstance().player, 1f) : null);
+            charging = com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_charge", ballPoint(p, 1f));
+            if (charging != null) charging.follow(() -> aiming && Minecraft.getInstance().player != null ? ballPoint(Minecraft.getInstance().player, 1f) : null);
         }
         if (aiming != sentAim) { sentAim = aiming; PacketDistributor.sendToServer(new com.bino.binoschristmas.cane.ChristmasPayloads.CaneAim(aiming)); }
         if (!aiming) { if (charging != null) { charging.stop(); charging = null; } return; }
@@ -201,6 +201,20 @@ public final class CaneClient {
     }
 
     // ponta da bengala (onde a bola fica enquanto carrega)
+    // (07/12) onde a bola fica carregando: em 1a pessoa um pouco a frente da mao; nas outras cameras (e para os outros
+    // jogadores) em cima da ponta da bengala, que aponta para cima com o braco erguido
+    public static Vec3 ballPoint(net.minecraft.world.entity.player.Player p, float pt) {
+        Minecraft mc = Minecraft.getInstance();
+        if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
+            Vec3 look = p.getViewVector(pt);
+            Vec3 side = new Vec3(-look.z, 0, look.x).normalize().scale(0.34);
+            return p.getEyePosition(pt).add(look.scale(1.05)).add(side).add(0, -0.08, 0);
+        }
+        float yaw = Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot) * Mth.DEG_TO_RAD;
+        // +x = esquerda no espaco do corpo: a mao direita fica em -x, um pouco para tras da cabeca
+        return p.getPosition(pt).add(new Vec3(-0.38, 2.95, -0.12).yRot(-yaw));
+    }
+
     static Vec3 handPoint(LocalPlayer p, float pt) {
         Vec3 look = p.getViewVector(pt);
         Vec3 side = new Vec3(-look.z, 0, look.x).normalize().scale(0.38);
@@ -246,17 +260,40 @@ public final class CaneClient {
         buf.endBatch(rt);
 
         // (07/12) a bola doce do Bino (bbmodel/candy_ball) na ponta da bengala, crescendo e girando enquanto carrega
-        Vec3 hand = handPoint(p, pt);
+        drawBall(ps, buf, ballPoint(p, pt), k, time);
+        buf.endBatch();
+        ps.popPose();
+    }
+
+    // bola doce pequena (no maximo 0,25 bloco), crescendo e girando
+    static void drawBall(PoseStack ps, MultiBufferSource buf, Vec3 at, float k, float time) {
         var ball = com.bino.binoschristmas.client.bb.BBModel.get("candy_ball");
-        if (ball != null) {
-            ps.pushPose();
-            ps.translate(hand.x, hand.y, hand.z);
-            ps.mulPose(Axis.YP.rotationDegrees(time * 9f));
-            float sc = (0.2f + 0.5f * k) / 16f;
-            ps.scale(sc, sc, sc);
-            ps.translate(-8, -8, -8);
-            ball.render(ps, buf, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            ps.popPose();
+        if (ball == null) return;
+        ps.pushPose();
+        ps.translate(at.x, at.y, at.z);
+        ps.mulPose(Axis.YP.rotationDegrees(time * 9f));
+        float sc = (0.08f + 0.17f * k) / 16f;
+        ps.scale(sc, sc, sc);
+        ps.translate(-8, -8, -8);
+        ball.render(ps, buf, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        ps.popPose();
+    }
+
+    // outros jogadores carregando: a bola em cima da bengala deles
+    @SubscribeEvent
+    public static void onWorldOthers(RenderLevelStageEvent e) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_PARTICLES || AIMING_OTHERS.isEmpty()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null) return;
+        float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 cam = e.getCamera().getPosition();
+        PoseStack ps = e.getPoseStack();
+        ps.pushPose();
+        ps.translate(-cam.x, -cam.y, -cam.z);
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        for (Integer id : AIMING_OTHERS) {
+            if (mc.level.getEntity(id) instanceof net.minecraft.world.entity.player.Player o)
+                drawBall(ps, buf, ballPoint(o, pt), 1f, o.tickCount + pt);
         }
         buf.endBatch();
         ps.popPose();

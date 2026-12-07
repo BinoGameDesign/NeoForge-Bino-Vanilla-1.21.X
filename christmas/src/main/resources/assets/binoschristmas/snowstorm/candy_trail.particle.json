@@ -5,7 +5,7 @@
       "identifier": "binoschristmas:candy_trail",
       "basic_render_parameters": {
         "material": "particles_blend",
-        "texture": "textures/particle/candy"
+        "texture": "textures/particle/candy_trail"
       }
     },
     "components": {
