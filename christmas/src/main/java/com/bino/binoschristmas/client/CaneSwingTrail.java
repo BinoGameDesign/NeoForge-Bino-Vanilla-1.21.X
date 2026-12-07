@@ -49,7 +49,7 @@ public final class CaneSwingTrail {
         if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
             Vec3 look = p.getViewVector(pt);
             Vec3 side = new Vec3(-look.z, 0, look.x).normalize();     // direita da tela
-            Vec3 up = side.cross(look).normalize().scale(-1);
+            Vec3 up = side.cross(look).normalize();                   // cima da tela
             return p.getEyePosition(pt).add(look.scale(1.0 + 0.25 * Mth.sin(s * Mth.PI)))
                     .add(side.scale(0.55 - 1.0 * s)).add(up.scale(0.45 - 0.8 * s));
         }
