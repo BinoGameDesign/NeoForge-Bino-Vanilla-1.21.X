@@ -12,6 +12,7 @@ import net.minecraft.util.Mth;
 // Aqui so: cabeca olhando, qual animacao toca, tamanho da galhada, arreio quando atrelada ao treno.
 public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(BinosChristmas.id("reindeer"), "main");
+    public static final ModelLayerLocation LAYER_MALE = new ModelLayerLocation(BinosChristmas.id("reindeer_male"), "main");   // macho: galhada maior
     private static final float DEG = Mth.DEG_TO_RAD;
     private static final float[] ANTLER = {0f, 0.45f, 0.75f, 1f};   // tamanho por idade (filhote, jovem, adulta, velha)
 

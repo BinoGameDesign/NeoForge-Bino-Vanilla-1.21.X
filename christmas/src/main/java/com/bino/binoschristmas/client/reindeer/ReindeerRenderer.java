@@ -16,17 +16,33 @@ import net.minecraft.util.FastColor;
 // Desenho da rena: pelagem por individuo (marrom, cinza, clara), Rudolph com textura propria e o nariz brilhando por cima
 public class ReindeerRenderer extends MobRenderer<ReindeerEntity, ReindeerModel> {
     static final ResourceLocation[] COATS = {tex("reindeer_brown"), tex("reindeer_grey"), tex("reindeer_pale")};
+    static final ResourceLocation[] COATS_MALE = {tex("reindeer_male_brown"), tex("reindeer_male_grey"), tex("reindeer_male_pale")};
     static final ResourceLocation RUDOLPH = tex("rudolph"), RUDOLPH_GLOW = tex("rudolph_glow");
+    static final ResourceLocation RUDOLPH_MALE = tex("rudolph_male"), RUDOLPH_MALE_GLOW = tex("rudolph_male_glow");
+
+    // femea e macho sao modelos diferentes (o macho tem a galhada maior); cada um com a sua textura
+    final ReindeerModel female, maleModel;
 
     static ResourceLocation tex(String n) { return BinosChristmas.id("textures/entity/reindeer/" + n + ".png"); }
 
     public ReindeerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new ReindeerModel(ctx.bakeLayer(ReindeerModel.LAYER)), 0.6f);
+        female = model;
+        maleModel = new ReindeerModel(ctx.bakeLayer(ReindeerModel.LAYER_MALE));
         addLayer(new NoseGlow(this));
     }
 
     @Override
-    public ResourceLocation getTextureLocation(ReindeerEntity e) { return e.isRudolph() ? RUDOLPH : COATS[e.coat()]; }
+    public ResourceLocation getTextureLocation(ReindeerEntity e) {
+        if (e.male()) return e.isRudolph() ? RUDOLPH_MALE : COATS_MALE[e.coat()];
+        return e.isRudolph() ? RUDOLPH : COATS[e.coat()];
+    }
+
+    @Override
+    public void render(ReindeerEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+        model = e.male() ? maleModel : female;
+        super.render(e, yaw, pt, ps, buf, light);
+    }
 
     // atrelada ao treno: inclina junto com ele (nariz para cima/baixo e de lado nas curvas)
     @Override
@@ -53,7 +69,7 @@ public class ReindeerRenderer extends MobRenderer<ReindeerEntity, ReindeerModel>
             if (!e.isRudolph() || e.isInvisible()) return;
             float g = e.noseGlow(pt);
             int c = FastColor.ARGB32.colorFromFloat(1f, g, g, g);
-            getParentModel().renderToBuffer(ps, buf.getBuffer(RenderType.eyes(RUDOLPH_GLOW)), 0xF00000, OverlayTexture.NO_OVERLAY, c);
+            getParentModel().renderToBuffer(ps, buf.getBuffer(RenderType.eyes(e.male() ? RUDOLPH_MALE_GLOW : RUDOLPH_GLOW)), 0xF00000, OverlayTexture.NO_OVERLAY, c);
         }
     }
 }

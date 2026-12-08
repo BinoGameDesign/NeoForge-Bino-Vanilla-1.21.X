@@ -3,18 +3,23 @@
 #   - a textura dele vira reindeer_brown.png; as outras pelagens saem dela, recolorindo so as partes de pelo
 #     (galhada, cascos, olhos, nariz e arreio ficam iguais);
 #   - rudolph.png = marrom com o nariz vermelho; rudolph_glow.png = so o nariz, para brilhar.
-# Uso: python3 tools/blockbench/christmas/reindeer_update.py <reindeer.bbmodel do Bino>
+# Uso: python3 tools/blockbench/christmas/reindeer_update.py <reindeer.bbmodel do Bino> [femea|macho]
+#   femea (padrao): reindeer.bbmodel + reindeer_<pelagem>.png, rudolph.png, rudolph_glow.png
+#   macho:          reindeer_male.bbmodel + reindeer_male_<pelagem>.png, rudolph_male.png, rudolph_male_glow.png
 # Depois: bbmodel_to_java.py (ver reindeer_rig_tex.py).
 import base64, colorsys, io, json, sys
 from PIL import Image
 
 SRC = sys.argv[1]
+MALE = len(sys.argv) > 2 and sys.argv[2] == "macho"
+NAME = "reindeer_male" if MALE else "reindeer"
+RUD = "rudolph_male" if MALE else "rudolph"
 OUT = "tools/blockbench/christmas/"
 TEX = "christmas/src/main/resources/assets/binoschristmas/textures/entity/reindeer/"
 d = json.load(open(SRC))
 for e in d["elements"]:
     if not e.get("uv_offset"): e["uv_offset"] = [0, 0]
-json.dump(d, open(OUT + "reindeer.bbmodel", "w"))
+json.dump(d, open(OUT + NAME + ".bbmodel", "w"))
 
 src = d["textures"][0]["source"]
 brown = Image.open(io.BytesIO(base64.b64decode(src.split(",")[1]))).convert("RGBA")
@@ -55,7 +60,7 @@ rud = recolor(lambda h, l, s: colorsys.hls_to_rgb(0.0, min(0.75, 0.25 + l * 0.9)
 glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
 for p in NOSE:
     if brown.getpixel(p)[3]: glow.putpixel(p, (255, 90, 80, 255))
-brown.save(TEX + "reindeer_brown.png"); brown.save(OUT + "reindeer.png")
-grey.save(TEX + "reindeer_grey.png"); pale.save(TEX + "reindeer_pale.png")
-rud.save(TEX + "rudolph.png"); glow.save(TEX + "rudolph_glow.png")
+brown.save(TEX + NAME + "_brown.png"); brown.save(OUT + NAME + ".png")
+grey.save(TEX + NAME + "_grey.png"); pale.save(TEX + NAME + "_pale.png")
+rud.save(TEX + RUD + ".png"); glow.save(TEX + RUD + "_glow.png")
 print("ok:", len(FUR), "pixels de pelo,", len(NOSE), "do nariz,", len(d["animations"]), "animacoes")

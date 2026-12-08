@@ -32,6 +32,7 @@ public final class ClientSetup {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(GingerbreadModel.LAYER, GingerbreadModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.client.reindeer.ReindeerModel.LAYER, com.bino.binoschristmas.client.reindeer.ReindeerModelData::createBodyLayer);
+        e.registerLayerDefinition(com.bino.binoschristmas.client.reindeer.ReindeerModel.LAYER_MALE, com.bino.binoschristmas.client.reindeer.ReindeerMaleModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.hat.SantaHatModel.BODY, com.bino.binoschristmas.hat.SantaHatModel::bodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.hat.SantaHatModel.HAT, com.bino.binoschristmas.hat.SantaHatModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.client.sleigh.SleighRenderer.LAYER, com.bino.binoschristmas.client.sleigh.SleighModelData::createBodyLayer);
