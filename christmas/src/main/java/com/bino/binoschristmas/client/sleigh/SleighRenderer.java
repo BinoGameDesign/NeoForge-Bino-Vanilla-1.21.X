@@ -104,7 +104,7 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         final ModelPart root, doorR, doorL, lid;
         Model(ModelPart root) {
             this.root = root;
-            ModelPart body = root.getChild("body");
+            ModelPart body = root.getChild("root").getChild("body");   // a raiz do layer tem o osso "root" do Blockbench
             doorR = body.getChild("door_r"); doorL = body.getChild("door_l"); lid = body.getChild("chest").getChild("chest_lid");
         }
         // mesmos angulos das animacoes do Blockbench (door_open: 100 graus para fora; chest_open: tampa 95 graus)
