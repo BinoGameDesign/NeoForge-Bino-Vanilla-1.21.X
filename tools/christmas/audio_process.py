@@ -1,7 +1,7 @@
 # Trata os sons da bengala doce gravados pelo Bino (tools/christmas/audio_original/*.wav) e grava os .ogg do mod.
 # Rodar da raiz:  python3 tools/christmas/audio_process.py      (precisa de ffmpeg com rubberband e libvorbis)
 # Ideia: limpar a gravacao (corte, ruido, grave de microfone), mudar o tom/timbre para nao parecer boca e somar camadas
-# sintetizadas (pancada grave, estalo, brilho) para dar peso e "magia". sweet e soltar so recebem a limpeza (+voz grossa).
+# sintetizadas (pancada grave, estalo, brilho) para dar peso e "magia". sweet (voz grossa) e percurso so recebem a limpeza.
 import os, subprocess, tempfile
 import numpy as np, scipy.io.wavfile as w
 SRC = "tools/christmas/audio_original/"
@@ -86,12 +86,13 @@ v = voice("carregando.wav", ",rubberband=pitch=1.33:pitchq=quality,chorus=0.6:0.
 n = len(v); t = np.arange(n) / SR
 hum = sum(np.sin(2 * np.pi * f * t) for f in (523.25, 659.25, 783.99)) / 3 * (0.6 + 0.4 * np.sin(2 * np.pi * 5 * t))
 finish(mix((1.0, v, 0), (0.22, hum, 0)), "charge", -18, loop_xfade=1.0, reverb="aecho=0.8:0.6:50|100:0.3|0.2")
-# percurso da bola (loop): "fsss" mais agudo com flanger + chiado brilhante
-v = voice("percurso.wav", ",rubberband=pitch=1.19:pitchq=quality,highpass=f=250,flanger=delay=3:depth=4:speed=0.6:width=80", 30, 45)
-n = len(v); t = np.arange(n) / SR
-air = noise_burst(n / SR, 3000, 10000, 1e9, 4) * (0.7 + 0.3 * np.sin(2 * np.pi * 3 * t))
-finish(mix((1.0, v, 0), (0.25, air, 0)), "flight", -20, loop_xfade=0.8, reverb="aecho=0.7:0.5:30:0.15")
-# soltar: so limpeza (o Bino gostou)
-v = voice("soltar.wav", ",aexciter=amount=1:drive=3", 30, 42)
-finish(v, "throw", -15, reverb="anull")
+# percurso (flight): o Bino gostou do primeiro tratamento, so limpeza + loop (como na primeira versao)
+v = voice("percurso.wav", "", 30, 45)
+finish(v, "flight", -20, loop_xfade=0.8, reverb="anull")
+# soltar (arremesso): um pouco mais agudo com flanger + "vush" de ar subindo + estalinho no comeco
+v = voice("soltar.wav", ",rubberband=pitch=1.12:pitchq=quality,flanger=delay=2:depth=3:speed=1.5,aexciter=amount=1.5:drive=4", 30, 42)
+n = int(SR * 0.45); t = np.arange(n) / SR
+sweep = noise_burst(0.45, 600, 9000, 1e9, 5) * np.sin(np.pi * np.clip(t / 0.45, 0, 1)) ** 2
+finish(mix((1.0, v, 0), (0.45, sweep, 0), (0.35, noise_burst(0.03, 2000, 8000, 0.008, 6), 0), (0.4, thump(220, 110, 0.12, 0.04), 0)),
+       "throw", -15, reverb="aecho=0.7:0.4:22:0.12")
 print("pronto (sweet.ogg nao e mexido aqui)")
