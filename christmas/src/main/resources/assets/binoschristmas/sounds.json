@@ -219,7 +219,12 @@
     "sounds": [
       {
         "name": "binoschristmas:cookie/panic1"
-      },
+      }
+    ]
+  },
+  "cookie.panic_2": {
+    "subtitle": "subtitles.binoschristmas.cookie.panic",
+    "sounds": [
       {
         "name": "binoschristmas:cookie/panic2"
       }

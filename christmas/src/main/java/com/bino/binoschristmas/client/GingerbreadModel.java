@@ -24,7 +24,8 @@ public class GingerbreadModel extends HierarchicalModel<LivingEntity> {
         public float runSpeed = 1f;
         public long jumpEnd;
         public int air, stepIn, talkIn = 40;   // sons: ticks no ar, proximo passo, proxima fala
-        public boolean screamed;
+        public boolean screamed, knocked;
+        public int talk = (int) (Math.random() * 2);   // qual fala vem agora (alterna)
     }
 
     public GingerbreadModel(ModelPart mesh) {

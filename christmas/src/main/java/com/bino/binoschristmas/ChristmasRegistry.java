@@ -118,6 +118,7 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_LAND = sound("cookie.land");
     public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_IDLE = sound("cookie.idle");
     public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_PANIC = sound("cookie.panic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_PANIC_2 = sound("cookie.panic_2");
     public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_FALL = sound("cookie.fall");
     public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_HURT = sound("cookie.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_DEATH = sound("cookie.death");

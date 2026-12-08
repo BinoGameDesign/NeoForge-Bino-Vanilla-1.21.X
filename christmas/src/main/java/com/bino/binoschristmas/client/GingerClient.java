@@ -76,20 +76,23 @@ public final class GingerClient {
             boolean ground = le.onGround() || le.isPassenger() || le.isInWater();
             if (!ground) {
                 a.idle.stop(); a.run.stop();
-                if (vy > 0.05 && !a.jump.isStarted() && !a.fall.isStarted()) { a.jump.start(t); a.jumpEnd = t + 9; say(le, ChristmasRegistry.COOKIE_JUMP.get(), 0.8f); }
+                // levou dano e foi arremessado: nao e pulo (sem som nem animacao de pulo, vai direto pra queda)
+                if (a.air == 0) a.knocked = le.hurtTime > 0;
+                if (vy > 0.05 && !a.knocked && !a.jump.isStarted() && !a.fall.isStarted()) { a.jump.start(t); a.jumpEnd = t + 9; say(le, ChristmasRegistry.COOKIE_JUMP.get(), 0.8f); }
                 if ((!a.jump.isStarted() || t >= a.jumpEnd) && vy <= 0.05) { a.jump.stop(); a.fall.startIfStopped(t); }
                 // caindo de verdade (nao so o fim do pulo): grita uma vez
                 if (a.fall.isStarted() && vy < -0.55 && !a.screamed) { a.screamed = true; say(le, ChristmasRegistry.COOKIE_FALL.get(), 1f); }
                 a.air++;
             } else {
                 if (a.air > 3) say(le, ChristmasRegistry.COOKIE_LAND.get(), 0.8f);   // pousou
-                a.air = 0; a.screamed = false;
+                a.air = 0; a.screamed = false; a.knocked = false;
                 a.jump.stop(); a.fall.stop();
                 boolean moving = hs > 0.02 || le.walkAnimation.speed() > 0.15f;
                 if (moving) {
                     a.idle.stop(); a.run.startIfStopped(t); a.runSpeed = Mth.clamp((float) hs * 7f, 0.7f, 1.6f);
                     if (--a.stepIn <= 0) { a.stepIn = Math.round(5 / a.runSpeed); say(le, ChristmasRegistry.COOKIE_STEP.get(), 0.45f); }
-                    if (--a.talkIn <= 0) { a.talkIn = 70 + le.getRandom().nextInt(90); if (le.getRandom().nextFloat() < 0.6f) say(le, ChristmasRegistry.COOKIE_PANIC.get(), 1f); }
+                    // reveza as falas correndo, uma de cada vez, sem repetir a mesma em seguida
+                    if (--a.talkIn <= 0) { a.talkIn = 90 + le.getRandom().nextInt(70); say(le, (a.talk++ & 1) == 0 ? ChristmasRegistry.COOKIE_PANIC.get() : ChristmasRegistry.COOKIE_PANIC_2.get(), 1f); }
                 } else {
                     a.run.stop(); a.idle.startIfStopped(t);
                     if (--a.talkIn <= 0) { a.talkIn = 120 + le.getRandom().nextInt(160); say(le, ChristmasRegistry.COOKIE_IDLE.get(), 0.9f); }
