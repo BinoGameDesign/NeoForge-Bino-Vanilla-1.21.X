@@ -84,7 +84,7 @@ public class CandyBallEntity extends ThrowableItemProjectile {
         sl.broadcastEntityEvent(this, (byte) 3);   // (04/12) explosao doce: particula do Snowstorm nos clientes (candy_burst)
         sl.playSound(null, at.x, at.y, at.z, com.bino.binoschristmas.ChristmasRegistry.CANE_IMPACT.get(), SoundSource.PLAYERS, 1.6f, 1f);
         // "Sweet!" junto com o titulo, ouvido de longe (volume 3 = ~48 blocos)
-        sl.playSound(null, at.x, at.y + 5, at.z, com.bino.binoschristmas.ChristmasRegistry.CANE_SWEET.get(), SoundSource.PLAYERS, 3f, 1f);
+        GingerServer.sweetLater(sl, at);   // (07/12) com um pequeno atraso
         discard();
     }
 

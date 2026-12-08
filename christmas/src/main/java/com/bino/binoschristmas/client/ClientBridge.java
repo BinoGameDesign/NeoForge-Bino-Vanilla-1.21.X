@@ -31,6 +31,6 @@ public final class ClientBridge {
 
     public static void candyBurst(double x, double y, double z) {
         com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_burst", new net.minecraft.world.phys.Vec3(x, y + 0.3, z));
-        com.bino.binoschristmas.client.snowstorm.Snowstorm.spawn("candy_title", new net.minecraft.world.phys.Vec3(x, y, z));   // "Sweet!" 5 blocos acima
+        com.bino.binoschristmas.client.snowstorm.Snowstorm.spawnLater("candy_title", new net.minecraft.world.phys.Vec3(x, y, z), 14);   // "Sweet!" 5 blocos acima, 0,7 s depois
     }
 }

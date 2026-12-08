@@ -114,5 +114,6 @@
   "subtitles.binoschristmas.cane.impact": "Bola doce explode",
   "subtitles.binoschristmas.cane.sweet": "Sweet!",
   "subtitles.binoschristmas.cane.hit": "Golpe de bengala",
-  "subtitles.binoschristmas.cane.hit_special": "Virou biscoito"
+  "subtitles.binoschristmas.cane.hit_special": "Virou biscoito",
+  "message.binoschristmas.cane_too_high": "Alto demais para o especial doce"
 }

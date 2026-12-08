@@ -232,7 +232,11 @@ public final class CaneClient {
         LocalPlayer p = mc.player;
         if (p == null) return;
         float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
-        target = aimPoint(p, pt);
+        Vec3 aim = aimPoint(p, pt);
+        // (07/12) de muito alto nao da: o chao precisa estar a no maximo MAX_DROP blocos abaixo (sem circulo, sem arremesso)
+        boolean reach = p.getEyeY() - aim.y <= CandyCaneItem.MAX_DROP;
+        target = reach ? aim : null;
+        if (!reach && p.tickCount % 20 == 0) p.displayClientMessage(Component.translatable("message.binoschristmas.cane_too_high"), true);
         Vec3 cam = e.getCamera().getPosition();
         PoseStack ps = e.getPoseStack();
         ps.pushPose();
@@ -246,6 +250,7 @@ public final class CaneClient {
         RenderType rt = RenderType.entityTranslucentEmissive(RING);
         VertexConsumer vc = buf.getBuffer(rt);
         PoseStack.Pose pose = ps.last();
+        if (target != null) {
         int seg = 48;
         double r = CandyCaneItem.RADIUS * (0.6 + 0.4 * k), w = 0.16;
         int alpha = (int) (200 * pulse * (0.4f + 0.6f * k));
@@ -261,6 +266,7 @@ public final class CaneClient {
         // pontinho no meio
         double cy = target.y + 0.03;
         ringQuad(vc, pose, target, 0, Math.PI * 2, 0, 0.18, cy, cy, alpha);
+        }
         buf.endBatch(rt);
 
         // (07/12) a bola doce do Bino (bbmodel/candy_ball) na ponta da bengala, crescendo e girando enquanto carrega

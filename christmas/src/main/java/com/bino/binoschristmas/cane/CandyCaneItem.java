@@ -23,6 +23,7 @@ public class CandyCaneItem extends SwordItem {
 
     public static final int COOLDOWN = 20 * 18;     // 18 s entre uma bola e outra
     public static final double RANGE = 22;          // alcance da mira (blocos)
+    public static final double MAX_DROP = 8;        // (07/12) o chao do alvo pode estar no maximo 8 blocos abaixo dos olhos
     public static final double RADIUS = 3.0;        // raio da area
     public static final int DURATION = 20 * 6;      // 6 s como biscoito
 

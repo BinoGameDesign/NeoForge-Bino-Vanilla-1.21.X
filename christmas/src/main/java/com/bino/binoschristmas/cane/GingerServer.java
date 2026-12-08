@@ -46,6 +46,7 @@ public final class GingerServer {
         Vec3 eye = p.getEyePosition();
         Vec3 target = new Vec3(m.x(), m.y(), m.z());
         if (target.distanceTo(eye) > CandyCaneItem.RANGE + 3) return;   // longe demais: mensagem falsa
+        if (eye.y - target.y > CandyCaneItem.MAX_DROP + 1) return;       // (07/12) alto demais
         p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);   // (07/12) todo mundo ve o braco arremessando
         // sai da ponta da bengala (mao direita, um pouco acima)
         Vec3 look = p.getLookAngle();
@@ -109,6 +110,48 @@ public final class GingerServer {
     @SubscribeEvent
     public static void onPlayerAttack(AttackEntityEvent e) {
         if (ginger(e.getEntity())) e.setCanceled(true);
+    }
+
+    // (07/12) o som do Bino substitui o som de golpe do jogo: guarda quando cada jogador bateu com a bengala e, no
+    // mesmo tick e perto dele, cancela os sons "entity.player.attack.*" (forte, fraco, critico, varredura, sem dano)
+    private static final java.util.Map<java.util.UUID, Long> CANE_SWING = new java.util.HashMap<>();
+
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    public static void onCaneSwing(AttackEntityEvent e) {
+        Player p = e.getEntity();
+        if (!p.level().isClientSide && p.getMainHandItem().getItem() instanceof CandyCaneItem) CANE_SWING.put(p.getUUID(), p.level().getGameTime());
+    }
+
+    @SubscribeEvent
+    public static void onAttackSound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition e) {
+        if (e.getLevel().isClientSide || e.getSound() == null || CANE_SWING.isEmpty()) return;
+        if (!e.getSound().value().getLocation().getPath().startsWith("entity.player.attack.")) return;
+        long now = e.getLevel().getGameTime();
+        for (Player p : e.getLevel().players()) {
+            Long t = CANE_SWING.get(p.getUUID());
+            if (t != null && now - t <= 1 && p.position().distanceToSqr(e.getPosition()) < 36) { e.setCanceled(true); return; }
+        }
+        if (CANE_SWING.size() > 64) CANE_SWING.clear();
+    }
+
+    // (07/12) "Sweet!": o som (e o titulo, no cliente) chegam um pouquinho depois da explosao
+    static final int SWEET_DELAY = 14;   // ticks (0,7 s)
+    private record Pending(net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> dim, Vec3 at, long when) {}
+    private static final java.util.List<Pending> SWEETS = new java.util.ArrayList<>();
+
+    public static void sweetLater(ServerLevel sl, Vec3 at) { SWEETS.add(new Pending(sl.dimension(), at, sl.getGameTime() + SWEET_DELAY)); }
+
+    @SubscribeEvent
+    public static void onServerTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        if (SWEETS.isEmpty()) return;
+        for (var it = SWEETS.iterator(); it.hasNext(); ) {
+            Pending s = it.next();
+            ServerLevel sl = e.getServer().getLevel(s.dim());
+            if (sl == null) { it.remove(); continue; }
+            if (sl.getGameTime() < s.when()) continue;
+            it.remove();
+            sl.playSound(null, s.at().x, s.at().y + 5, s.at().z, ChristmasRegistry.CANE_SWEET.get(), SoundSource.PLAYERS, 3f, 1f);
+        }
     }
 
     // (07/12) som do Bino quando a bengala ACERTA um mob (so quando o golpe entra de verdade, com dano), no mob atingido

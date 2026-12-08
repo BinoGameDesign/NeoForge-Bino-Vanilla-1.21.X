@@ -114,5 +114,6 @@
   "subtitles.binoschristmas.cane.impact": "Candy ball bursts",
   "subtitles.binoschristmas.cane.sweet": "Sweet!",
   "subtitles.binoschristmas.cane.hit": "Candy cane hits",
-  "subtitles.binoschristmas.cane.hit_special": "Turned into a cookie"
+  "subtitles.binoschristmas.cane.hit_special": "Turned into a cookie",
+  "message.binoschristmas.cane_too_high": "Too high for the candy blast"
 }

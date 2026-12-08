@@ -84,6 +84,11 @@ public final class Snowstorm {
         return e;
     }
 
+    // toca daqui a alguns ticks
+    private record Later(String name, Vec3 at, int[] ticks) {}
+    private static final List<Later> LATER = new ArrayList<>();
+    public static void spawnLater(String name, Vec3 at, int ticks) { LATER.add(new Later(name, at, new int[]{ticks})); }
+
     // ------------------------------------------------------------------ emissor
 
     public static final class Emitter {
@@ -283,7 +288,12 @@ public final class Snowstorm {
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.isPaused() || EMITTERS.isEmpty()) return;
+        if (mc.level == null || mc.isPaused()) return;
+        for (Iterator<Later> it = LATER.iterator(); it.hasNext(); ) {
+            Later l = it.next();
+            if (--l.ticks()[0] <= 0) { it.remove(); spawn(l.name(), l.at()); }
+        }
+        if (EMITTERS.isEmpty()) return;
         for (Iterator<Emitter> it = EMITTERS.iterator(); it.hasNext(); ) {
             Emitter em = it.next();
             em.tick(mc.level);
@@ -292,7 +302,7 @@ public final class Snowstorm {
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { EMITTERS.clear(); total = 0; }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { EMITTERS.clear(); LATER.clear(); total = 0; }
 
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {
