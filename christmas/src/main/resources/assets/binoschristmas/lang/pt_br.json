@@ -115,5 +115,14 @@
   "subtitles.binoschristmas.cane.sweet": "Sweet!",
   "subtitles.binoschristmas.cane.hit": "Golpe de bengala",
   "subtitles.binoschristmas.cane.hit_special": "Virou biscoito",
-  "message.binoschristmas.cane_too_high": "Alto demais para o especial doce"
+  "message.binoschristmas.cane_too_high": "Alto demais para o especial doce",
+  "subtitles.binoschristmas.cookie.step": "Passos de biscoito",
+  "subtitles.binoschristmas.cookie.jump": "Biscoito pula",
+  "subtitles.binoschristmas.cookie.land": "Biscoito pousa",
+  "subtitles.binoschristmas.cookie.idle": "Biscoito fala",
+  "subtitles.binoschristmas.cookie.panic": "Biscoito em pânico",
+  "subtitles.binoschristmas.cookie.fall": "Biscoito grita",
+  "subtitles.binoschristmas.cookie.hurt": "Biscoito racha",
+  "subtitles.binoschristmas.cookie.death": "Biscoito esfarela",
+  "subtitles.binoschristmas.cookie.revert": "Biscoito volta ao normal"
 }

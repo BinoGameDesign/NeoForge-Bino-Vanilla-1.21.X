@@ -105,6 +105,16 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> CANE_SWEET = sound("cane.sweet");
     public static final DeferredHolder<SoundEvent, SoundEvent> CANE_HIT = sound("cane.hit");
     public static final DeferredHolder<SoundEvent, SoundEvent> CANE_HIT_SPECIAL = sound("cane.hit_special");
+    // (07/12) biscoito de gengibre: falas do Bino com voz de biscoito (sounds/cookie/*.ogg)
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_STEP = sound("cookie.step");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_JUMP = sound("cookie.jump");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_LAND = sound("cookie.land");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_IDLE = sound("cookie.idle");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_PANIC = sound("cookie.panic");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_FALL = sound("cookie.fall");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_HURT = sound("cookie.hurt");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_DEATH = sound("cookie.death");
+    public static final DeferredHolder<SoundEvent, SoundEvent> COOKIE_REVERT = sound("cookie.revert");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_AMBIENT = sound("reindeer.ambient");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_HURT = sound("reindeer.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_DEATH = sound("reindeer.death");

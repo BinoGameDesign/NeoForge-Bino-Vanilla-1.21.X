@@ -23,6 +23,8 @@ public class GingerbreadModel extends HierarchicalModel<LivingEntity> {
         public final AnimationState idle = new AnimationState(), run = new AnimationState(), jump = new AnimationState(), fall = new AnimationState();
         public float runSpeed = 1f;
         public long jumpEnd;
+        public int air, stepIn, talkIn = 40;   // sons: ticks no ar, proximo passo, proxima fala
+        public boolean screamed;
     }
 
     public GingerbreadModel(ModelPart mesh) {

@@ -172,5 +172,98 @@
         "name": "binoschristmas:cane/hit_special"
       }
     ]
+  },
+  "cookie.step": {
+    "subtitle": "subtitles.binoschristmas.cookie.step",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/step1"
+      },
+      {
+        "name": "binoschristmas:cookie/step2"
+      },
+      {
+        "name": "binoschristmas:cookie/step3"
+      },
+      {
+        "name": "binoschristmas:cookie/step4"
+      }
+    ]
+  },
+  "cookie.jump": {
+    "subtitle": "subtitles.binoschristmas.cookie.jump",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/jump"
+      }
+    ]
+  },
+  "cookie.land": {
+    "subtitle": "subtitles.binoschristmas.cookie.land",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/land"
+      }
+    ]
+  },
+  "cookie.idle": {
+    "subtitle": "subtitles.binoschristmas.cookie.idle",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/idle"
+      }
+    ]
+  },
+  "cookie.panic": {
+    "subtitle": "subtitles.binoschristmas.cookie.panic",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/panic1"
+      },
+      {
+        "name": "binoschristmas:cookie/panic2"
+      }
+    ]
+  },
+  "cookie.fall": {
+    "subtitle": "subtitles.binoschristmas.cookie.fall",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/fall"
+      }
+    ]
+  },
+  "cookie.hurt": {
+    "subtitle": "subtitles.binoschristmas.cookie.hurt",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/hurt1"
+      },
+      {
+        "name": "binoschristmas:cookie/hurt2"
+      }
+    ]
+  },
+  "cookie.death": {
+    "subtitle": "subtitles.binoschristmas.cookie.death",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/death"
+      }
+    ]
+  },
+  "cookie.revert": {
+    "subtitle": "subtitles.binoschristmas.cookie.revert",
+    "sounds": [
+      {
+        "name": "binoschristmas:cookie/revert1"
+      },
+      {
+        "name": "binoschristmas:cookie/revert2"
+      },
+      {
+        "name": "binoschristmas:cookie/revert3"
+      }
+    ]
   }
 }

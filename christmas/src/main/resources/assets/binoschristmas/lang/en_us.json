@@ -115,5 +115,14 @@
   "subtitles.binoschristmas.cane.sweet": "Sweet!",
   "subtitles.binoschristmas.cane.hit": "Candy cane hits",
   "subtitles.binoschristmas.cane.hit_special": "Turned into a cookie",
-  "message.binoschristmas.cane_too_high": "Too high for the candy blast"
+  "message.binoschristmas.cane_too_high": "Too high for the candy blast",
+  "subtitles.binoschristmas.cookie.step": "Cookie steps",
+  "subtitles.binoschristmas.cookie.jump": "Cookie jumps",
+  "subtitles.binoschristmas.cookie.land": "Cookie lands",
+  "subtitles.binoschristmas.cookie.idle": "Cookie chatters",
+  "subtitles.binoschristmas.cookie.panic": "Cookie panics",
+  "subtitles.binoschristmas.cookie.fall": "Cookie screams",
+  "subtitles.binoschristmas.cookie.hurt": "Cookie cracks",
+  "subtitles.binoschristmas.cookie.death": "Cookie crumbles",
+  "subtitles.binoschristmas.cookie.revert": "Cookie turns back"
 }

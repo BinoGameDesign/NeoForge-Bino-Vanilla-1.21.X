@@ -84,6 +84,30 @@ public final class GingerServer {
         PacketDistributor.sendToPlayersTrackingEntityAndSelf(le, new GingerSync(le.getId(), 0));
         ((ServerLevel) le.level()).sendParticles(ParticleTypes.POOF, le.getX(), le.getY() + le.getBbHeight() * 0.5, le.getZ(), 10,
                 le.getBbWidth() * 0.4, le.getBbHeight() * 0.3, le.getBbWidth() * 0.4, 0.02);
+        if (le.isAlive()) le.level().playSound(null, le.getX(), le.getY(), le.getZ(), ChristmasRegistry.COOKIE_REVERT.get(), SoundSource.NEUTRAL, 1f, 1f);
+    }
+
+    // (07/12) biscoito: fala ao apanhar e ao morrer; os sons do proprio mob (gemido, passos, morte) somem enquanto e biscoito
+    @SubscribeEvent
+    public static void onCookieHurt(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
+        LivingEntity le = e.getEntity();
+        if (!le.level().isClientSide && ginger(le) && le.isAlive())
+            le.level().playSound(null, le.getX(), le.getY(), le.getZ(), ChristmasRegistry.COOKIE_HURT.get(), SoundSource.NEUTRAL, 1f, 1f);
+    }
+
+    @SubscribeEvent
+    public static void onCookieDeath(net.neoforged.neoforge.event.entity.living.LivingDeathEvent e) {
+        LivingEntity le = e.getEntity();
+        if (!le.level().isClientSide && ginger(le))
+            le.level().playSound(null, le.getX(), le.getY(), le.getZ(), ChristmasRegistry.COOKIE_DEATH.get(), SoundSource.NEUTRAL, 1.2f, 1f);
+    }
+
+    @SubscribeEvent
+    public static void onCookieOwnSound(net.neoforged.neoforge.event.PlayLevelSoundEvent.AtPosition e) {
+        if (e.getLevel().isClientSide || e.getSound() == null || e.getSound().value().getLocation().getNamespace().equals(BinosChristmas.MOD_ID)) return;
+        Vec3 at = e.getPosition();
+        if (!e.getLevel().getEntitiesOfClass(LivingEntity.class, net.minecraft.world.phys.AABB.ofSize(at, 0.05, 0.05, 0.05), GingerServer::ginger).isEmpty())
+            e.setCanceled(true);
     }
 
     // quem chega perto de um biscoito (ou entra no mundo) precisa saber que ele e biscoito
