@@ -94,7 +94,8 @@ public final class ChristmasRegistry {
             () -> EntityType.Builder.<com.bino.binoschristmas.cookie.GingerbreadManEntity>of(com.bino.binoschristmas.cookie.GingerbreadManEntity::new, MobCategory.CREATURE)
                     .sized(0.6f, 1.1f).eyeHeight(0.95f).clientTrackingRange(8).build("gingerbread_man"));
     public static final DeferredItem<DeferredSpawnEggItem> GINGERBREAD_MAN_SPAWN_EGG = ITEMS.register("gingerbread_man_spawn_egg",
-            () -> new DeferredSpawnEggItem(GINGERBREAD_MAN, 0xB5652B, 0xFFFFFF, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(GINGERBREAD_MAN, 0xFFFFFF, 0xFFFFFF,   // branco: o png ja tem as cores (o jogo pinta o ovo com essas cores)
+                 new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> REINDEER_SPAWN_EGG = ITEMS.register("reindeer_spawn_egg",
             () -> new DeferredSpawnEggItem(REINDEER, 0x80603F, 0xE8E2D4, new Item.Properties()));
