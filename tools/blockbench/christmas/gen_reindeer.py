@@ -1,3 +1,4 @@
+# OBSOLETO (08/12): a rena agora vem da blocagem do Bino via reindeer_rig_tex.py. NAO rode este script (sobrescreve o modelo e as texturas).
 # Christmas+: rena (rascunho do modelo, texturas e animacoes para o Bino refinar no Blockbench).
 # Rodar da raiz do repo:  python3 tools/blockbench/christmas/gen_reindeer.py
 # Saida: tools/blockbench/christmas/reindeer.bbmodel e as texturas do mod (reindeer_brown/grey/pale, rudolph, rudolph_glow).
