@@ -686,7 +686,7 @@ public class ReindeerEntity extends Animal {
         final UUID herd = UUID.randomUUID();
         boolean rudolphDone, migrating;
         int count;
-        public HerdData() { super(0.2f); }
+        public HerdData() { super(0.35f); }   // 35% dos que nascem depois da primeira sao filhotes
     }
 
     @Nullable

@@ -18,8 +18,16 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
 
     private final ModelPart mesh, neck, head, antlerL, antlerR, harness;
 
-    public ReindeerModel(ModelPart mesh) {
+    // base da galhada (onde ela encosta na cabeca), em pixels a partir do pivo do antler_r (o esquerdo e espelhado).
+    // A galhada encolhe em volta do pivo; sem corrigir, ela "descolava" da cabeca quando o pivo fica longe da base
+    // (no macho o pivo do Bino fica ~7 px acima). Medido no .bbmodel: femea (-0,18, 1,02, -0,75), macho (-2,42, 4,91, 4,45)
+    private final float baseX, baseY, baseZ;
+
+    public ReindeerModel(ModelPart mesh) { this(mesh, -0.18f, 1.02f, -0.75f); }
+
+    public ReindeerModel(ModelPart mesh, float baseX, float baseY, float baseZ) {
         this.mesh = mesh;
+        this.baseX = baseX; this.baseY = baseY; this.baseZ = baseZ;
         ModelPart root = mesh.getChild("root");
         ModelPart body = root.getChild("body");
         neck = body.getChild("neck");
@@ -81,7 +89,11 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         float s = ANTLER[Mth.clamp(e.antlerStage(), 0, 3)] * e.antlerScale() * (e.male() ? 1f : 0.7f);
         for (ModelPart a : new ModelPart[]{antlerL, antlerR}) {
             a.visible = s > 0.01f;
-            a.xScale = a.yScale = a.zScale = Math.max(0.01f, s);
+            float k = Math.max(0.01f, s);
+            a.xScale = a.yScale = a.zScale = k;
+            // mantem a base encostada na cabeca: move o pivo na direcao da base o quanto ela encolheu
+            float bx = a == antlerL ? -baseX : baseX;
+            a.x += (1 - k) * bx; a.y += (1 - k) * baseY; a.z += (1 - k) * baseZ;
         }
         harness.visible = e.hitched();
     }

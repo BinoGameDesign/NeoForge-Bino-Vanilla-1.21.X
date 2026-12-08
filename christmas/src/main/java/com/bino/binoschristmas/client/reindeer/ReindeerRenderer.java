@@ -28,7 +28,7 @@ public class ReindeerRenderer extends MobRenderer<ReindeerEntity, ReindeerModel>
     public ReindeerRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new ReindeerModel(ctx.bakeLayer(ReindeerModel.LAYER)), 0.6f);
         female = model;
-        maleModel = new ReindeerModel(ctx.bakeLayer(ReindeerModel.LAYER_MALE));
+        maleModel = new ReindeerModel(ctx.bakeLayer(ReindeerModel.LAYER_MALE), -2.42f, 4.91f, 4.45f);
         addLayer(new NoseGlow(this));
     }
 
