@@ -83,7 +83,11 @@ public class LightsKnotRenderer extends EntityRenderer<LightsKnotEntity> {
             ps.translate(0, 0.15625, 0);
             ps.scale(MODEL_SCALE / 16f, MODEL_SCALE / 16f, MODEL_SCALE / 16f);
             ps.translate(-8, -8, -8);
-            knotModel.render(ps, buf, light, OverlayTexture.NO_OVERLAY);
+            // a parte "bloco" do no usa a textura do bloco onde ele esta preso (cerca, muro, tronco...)
+            net.minecraft.world.level.block.state.BlockState held = level.getBlockState(e.anchor());
+            net.minecraft.client.renderer.texture.TextureAtlasSprite blockTex = held.isAir() ? null
+                    : net.minecraft.client.Minecraft.getInstance().getBlockRenderer().getBlockModel(held).getParticleIcon(net.neoforged.neoforge.client.model.data.ModelData.EMPTY);
+            knotModel.render(ps, buf, light, OverlayTexture.NO_OVERLAY, i -> -1, null, blockTex);
             ps.popPose();
         }
         bulbs.clear();

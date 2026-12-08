@@ -45,6 +45,7 @@ public class LightsKnotEntity extends Entity {
 
     private static final EntityDataAccessor<CompoundTag> LINKS = SynchedEntityData.defineId(LightsKnotEntity.class, EntityDataSerializers.COMPOUND_TAG);
     private static final EntityDataAccessor<Integer> HOLDER = SynchedEntityData.defineId(LightsKnotEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<BlockPos> ANCHOR = SynchedEntityData.defineId(LightsKnotEntity.class, EntityDataSerializers.BLOCK_POS);   // o cliente precisa saber o bloco (textura do "bloco" do no)
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(LightsKnotEntity.class, EntityDataSerializers.INT);
 
     public record Link(UUID id, Vec3 to, int color) {}
@@ -71,6 +72,7 @@ public class LightsKnotEntity extends Entity {
     public static LightsKnotEntity create(Level level, BlockPos anchor, Direction face) {
         LightsKnotEntity k = new LightsKnotEntity(ChristmasRegistry.LIGHTS_KNOT.get(), level);
         k.anchor = anchor.immutable();
+        k.entityData.set(ANCHOR, k.anchor);
         k.face = face;
         Vec3 p = attachPoint(anchor, face);
         k.setPos(p.x, p.y - HALF, p.z);
@@ -90,7 +92,7 @@ public class LightsKnotEntity extends Entity {
     }
 
     public Vec3 attach() { return position().add(0, HALF, 0); }
-    public BlockPos anchor() { return anchor; }
+    public BlockPos anchor() { return level().isClientSide ? entityData.get(ANCHOR) : anchor; }
     public Direction face() { return face; }
     public List<Link> links() { return out; }
     public boolean hasIncoming() { return !in.isEmpty(); }
@@ -104,6 +106,7 @@ public class LightsKnotEntity extends Entity {
         b.define(LINKS, new CompoundTag());
         b.define(HOLDER, -1);
         b.define(MODE, 0);
+        b.define(ANCHOR, BlockPos.ZERO);
     }
 
     // ------------------------------------------------------------------ cabos
@@ -317,6 +320,7 @@ public class LightsKnotEntity extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         anchor = new BlockPos(tag.getInt("AX"), tag.getInt("AY"), tag.getInt("AZ"));
+        entityData.set(ANCHOR, anchor);
         face = tag.contains("Face") ? Direction.from3DDataValue(tag.getInt("Face")) : null;
         entityData.set(MODE, tag.getInt("Mode") % MODES);
         out.clear();

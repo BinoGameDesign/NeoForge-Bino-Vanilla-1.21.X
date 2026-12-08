@@ -12,6 +12,8 @@ import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.TextureAtlas;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.packs.resources.Resource;
 import org.joml.Matrix3f;
@@ -34,9 +36,9 @@ import java.util.function.IntUnaryOperator;
 // Faces com "tint" pegam a cor que quem desenha passar (ex.: a cor da lampada). Recarrega com F3+T.
 public final class BBModel {
     record Face(int dir, float u0, float v0, float u1, float v1, int tex, int tint, int rot) {}
-    record Cube(Vector3f from, Vector3f to, Vector3f origin, Vector3f rot, Face[] faces) {}
+    record Cube(Vector3f from, Vector3f to, Vector3f origin, Vector3f rot, Face[] faces, boolean block) {}
     static final class Group {
-        String name; Vector3f origin = new Vector3f(), rot = new Vector3f();
+        String name; boolean block; Vector3f origin = new Vector3f(), rot = new Vector3f();
         final List<Object> children = new ArrayList<>();
     }
 
@@ -114,16 +116,25 @@ public final class BBModel {
                 faces[d] = new Face(d, uv.get(0).getAsFloat() / ts[0], uv.get(1).getAsFloat() / ts[1], uv.get(2).getAsFloat() / ts[0], uv.get(3).getAsFloat() / ts[1],
                         tex, f.has("tint") ? f.get("tint").getAsInt() : -1, f.has("rotation") ? f.get("rotation").getAsInt() : 0);
             }
-            cubes.put(e.get("uuid").getAsString(), new Cube(from, to, vec(e, "origin", 0), vec(e, "rotation", 0), faces));
+            boolean block = e.has("name") && isBlockName(e.get("name").getAsString());
+            cubes.put(e.get("uuid").getAsString(), new Cube(from, to, vec(e, "origin", 0), vec(e, "rotation", 0), faces, block));
         }
         Map<String, JsonObject> groups = new HashMap<>();
         if (j.has("groups")) for (JsonElement g : j.getAsJsonArray("groups")) groups.put(g.getAsJsonObject().get("uuid").getAsString(), g.getAsJsonObject());
-        for (JsonElement o : j.getAsJsonArray("outliner")) node(o, m.roots, cubes, groups);
+        for (JsonElement o : j.getAsJsonArray("outliner")) node(o, m.roots, cubes, groups, false);
         return m;
     }
 
-    private static void node(JsonElement o, List<Object> out, Map<String, Cube> cubes, Map<String, JsonObject> groups) {
-        if (o.isJsonPrimitive()) { Cube c = cubes.get(o.getAsString()); if (c != null) out.add(c); return; }
+    // parte chamada "bloco" (ou "bloco_..."): pega a textura do bloco onde a coisa esta presa (ex.: a cerca)
+    static boolean isBlockName(String n) { n = n.toLowerCase(); return n.equals("bloco") || n.startsWith("bloco_") || n.startsWith("bloco ");
+    }
+
+    private static void node(JsonElement o, List<Object> out, Map<String, Cube> cubes, Map<String, JsonObject> groups, boolean inBlock) {
+        if (o.isJsonPrimitive()) {
+            Cube c = cubes.get(o.getAsString());
+            if (c != null) out.add(inBlock && !c.block() ? new Cube(c.from(), c.to(), c.origin(), c.rot(), c.faces(), true) : c);
+            return;
+        }
         JsonObject n = o.getAsJsonObject();
         Group g = new Group();
         JsonObject def = groups.getOrDefault(n.get("uuid").getAsString(), n);   // formato novo: dados do grupo em "groups"
@@ -131,7 +142,8 @@ public final class BBModel {
         g.name = def.has("name") ? def.get("name").getAsString() : "";
         g.origin = vec(def, "origin", 0);
         g.rot = vec(def, "rotation", 0);
-        if (n.has("children")) for (JsonElement c : n.getAsJsonArray("children")) node(c, g.children, cubes, groups);
+        g.block = inBlock || isBlockName(g.name);
+        if (n.has("children")) for (JsonElement c : n.getAsJsonArray("children")) node(c, g.children, cubes, groups, g.block);
         out.add(g);
     }
 
@@ -142,6 +154,12 @@ public final class BBModel {
 
     // desenha em "pixels" do Blockbench: quem chama ja escalou (1/16 = um bloco). Entidade: centro no meio do bloco
     public void render(PoseStack ps, MultiBufferSource buf, int light, int overlay, IntUnaryOperator tint, Bones bones) {
+        render(ps, buf, light, overlay, tint, bones, null);
+    }
+
+    // blockSprite: textura usada nas partes "bloco" (null = usa a textura do proprio .bbmodel)
+    public void render(PoseStack ps, MultiBufferSource buf, int light, int overlay, IntUnaryOperator tint, Bones bones, TextureAtlasSprite blockSprite) {
+        sprite = blockSprite;
         for (int t = 0; t < textures.size(); t++) {
             VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(textures.get(t)));
             ps.pushPose();
@@ -149,7 +167,18 @@ public final class BBModel {
             for (Object o : roots) draw(o, t, ps, vc, light, overlay, tint, bones);
             ps.popPose();
         }
+        if (blockSprite != null) {   // as partes "bloco", no atlas de blocos, com a textura do bloco
+            VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(TextureAtlas.LOCATION_BLOCKS));
+            ps.pushPose();
+            if (entity) ps.translate(8, 0, 8);
+            for (Object o : roots) draw(o, BLOCK_PASS, ps, vc, light, overlay, tint, bones);
+            ps.popPose();
+        }
+        sprite = null;
     }
+
+    private static final int BLOCK_PASS = -100;
+    private TextureAtlasSprite sprite;
 
     public void render(PoseStack ps, MultiBufferSource buf, int light, int overlay) { render(ps, buf, light, overlay, i -> -1, null); }
 
@@ -183,7 +212,9 @@ public final class BBModel {
         Matrix3f nrm = ps.last().normal();
         float x0 = c.from.x, y0 = c.from.y, z0 = c.from.z, x1 = c.to.x, y1 = c.to.y, z1 = c.to.z;
         for (Face f : c.faces) {
-            if (f == null || f.tex != tex) continue;
+            if (f == null) continue;
+            boolean asBlock = sprite != null && c.block();
+            if (asBlock ? tex != BLOCK_PASS : f.tex != tex) continue;
             float[][] p = switch (f.dir) {   // cantos: cima-esq, cima-dir, baixo-dir, baixo-esq (olhando a face de fora)
                 case 0 -> new float[][]{{x1, y1, z0}, {x0, y1, z0}, {x0, y0, z0}, {x1, y0, z0}};   // norte
                 case 1 -> new float[][]{{x0, y1, z1}, {x1, y1, z1}, {x1, y0, z1}, {x0, y0, z1}};   // sul
@@ -202,7 +233,8 @@ public final class BBModel {
             int col = f.tint >= 0 ? tint.applyAsInt(f.tint) : -1;
             for (int i = 0; i < 4; i++) {
                 float[] q = uv[(i + 4 - shift) % 4];
-                vc.addVertex(mat, p[i][0], p[i][1], p[i][2]).setColor(col).setUv(q[0], q[1]).setOverlay(overlay).setLight(light).setNormal(n.x, n.y, n.z);
+                float qu = asBlock ? sprite.getU(q[0]) : q[0], qv = asBlock ? sprite.getV(q[1]) : q[1];
+                vc.addVertex(mat, p[i][0], p[i][1], p[i][2]).setColor(col).setUv(qu, qv).setOverlay(overlay).setLight(light).setNormal(n.x, n.y, n.z);
             }
         }
         ps.popPose();
