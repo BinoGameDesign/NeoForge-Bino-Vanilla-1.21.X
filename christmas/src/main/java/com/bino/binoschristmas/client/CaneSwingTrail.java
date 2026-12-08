@@ -19,7 +19,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
 
-// (07/12) Golpe com a bengala doce: brilhinhos (snowstorm/candy_trail) acompanham o golpe. Cada golpe solta 3 pontos de
+// (07/12) Golpe com a bengala doce: brilhinhos (snowstorm/candy_swing: pequenos e virados para quem olha) acompanham o golpe. Cada golpe solta 3 pontos de
 // brilho em lugares sorteados ao longo da bengala (da mao ate a ponta), seguindo o arco de cima-direita para
 // baixo-esquerda por ~0,4 s.
 //  - eu: pelo clique de ataque (mesmo que o Combat cancele o clique e faca o golpe dele)
@@ -62,7 +62,7 @@ public final class CaneSwingTrail {
         for (int i = 0; i < POINTS; i++) {
             float along = 0.35f + R.nextFloat() * 0.65f;   // 0 = mao, 1 = ponta
             float jitter = (R.nextFloat() - 0.5f) * 0.2f;
-            Snowstorm.Emitter em = Snowstorm.spawn("candy_trail", point(p, 0f, along, jitter));
+            Snowstorm.Emitter em = Snowstorm.spawn("candy_swing", point(p, 0f, along, jitter));
             if (em == null) return;
             em.follow(() -> {
                 var l = Minecraft.getInstance().level;
