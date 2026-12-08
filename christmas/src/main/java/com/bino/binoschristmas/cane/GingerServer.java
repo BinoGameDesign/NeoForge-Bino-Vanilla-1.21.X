@@ -108,12 +108,16 @@ public final class GingerServer {
 
     @SubscribeEvent
     public static void onPlayerAttack(AttackEntityEvent e) {
-        if (ginger(e.getEntity())) { e.setCanceled(true); return; }
-        // (07/12) golpe com a bengala: som do Bino (com um tiquinho de variacao de tom)
-        Player p = e.getEntity();
-        if (!p.level().isClientSide && p.getMainHandItem().getItem() instanceof CandyCaneItem && e.getTarget() instanceof LivingEntity t)
-            p.level().playSound(null, t.getX(), t.getY() + t.getBbHeight() * 0.5, t.getZ(), ChristmasRegistry.CANE_HIT.get(), SoundSource.PLAYERS,
-                    0.9f, 0.92f + p.getRandom().nextFloat() * 0.16f);
+        if (ginger(e.getEntity())) e.setCanceled(true);
+    }
+
+    // (07/12) som do Bino quando a bengala ACERTA um mob (so quando o golpe entra de verdade, com dano), no mob atingido
+    @SubscribeEvent
+    public static void onCaneHit(net.neoforged.neoforge.event.entity.living.LivingDamageEvent.Post e) {
+        LivingEntity t = e.getEntity();
+        if (t.level().isClientSide || !(e.getSource().getDirectEntity() instanceof Player p) || !(p.getMainHandItem().getItem() instanceof CandyCaneItem)) return;
+        t.level().playSound(null, t.getX(), t.getY() + t.getBbHeight() * 0.5, t.getZ(), ChristmasRegistry.CANE_HIT.get(), SoundSource.PLAYERS,
+                0.9f, 0.92f + p.getRandom().nextFloat() * 0.16f);
     }
 
     // (04/12) biscoito nao usa NENHUM item (comer, beber, colocar bloco, arco, bengala...). Portas e baus ainda abrem
