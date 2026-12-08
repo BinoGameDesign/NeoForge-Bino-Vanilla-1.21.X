@@ -1,3 +1,4 @@
+# OBSOLETO (08/12): o treno ja foi gerado; nao rode (sobrescreve o sleigh.bbmodel e a textura). Para arrumar o UV use tools/blockbench/box_uv_fix.py.
 # Christmas+: treno (rascunho para o Bino refinar no Blockbench). Rodar da raiz do repo:
 #   python3 tools/blockbench/christmas/gen_sleigh.py
 # Depois de editar:  python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/sleigh.bbmodel com.bino.binoschristmas.client.sleigh Sleigh christmas/src/main/java/com/bino/binoschristmas/client/sleigh
