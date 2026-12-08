@@ -21,6 +21,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(ChristmasRegistry.LIGHTS_KNOT.get(), LightsKnotRenderer::new);
         // bola de biscoito: por enquanto a bola de neve, 2x maior e brilhando
         e.registerEntityRenderer(ChristmasRegistry.CANDY_BALL.get(), com.bino.binoschristmas.client.bb.CandyBallRenderer::new);
+        e.registerEntityRenderer(ChristmasRegistry.GINGERBREAD_MAN.get(), GingerClient.MobRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.REINDEER.get(), com.bino.binoschristmas.client.reindeer.ReindeerRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.SLEIGH.get(), com.bino.binoschristmas.client.sleigh.SleighRenderer::new);
         com.bino.binoschristmas.client.sleigh.SleighClient.install();

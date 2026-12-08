@@ -124,5 +124,7 @@
   "subtitles.binoschristmas.cookie.fall": "Cookie screams",
   "subtitles.binoschristmas.cookie.hurt": "Cookie cracks",
   "subtitles.binoschristmas.cookie.death": "Cookie crumbles",
-  "subtitles.binoschristmas.cookie.revert": "Cookie turns back"
+  "subtitles.binoschristmas.cookie.revert": "Cookie turns back",
+  "entity.binoschristmas.gingerbread_man": "Gingerbread Man",
+  "item.binoschristmas.gingerbread_man_spawn_egg": "Gingerbread Man Spawn Egg"
 }

@@ -89,6 +89,13 @@ public final class ChristmasRegistry {
             () -> EntityType.Builder.<SleighEntity>of(SleighEntity::new, MobCategory.MISC)
                     .sized(2.5f, 1.3f).clientTrackingRange(10).build("sleigh"));   // modelo 1,6x (SleighEntity.SCALE), 1,3x mais largo
 
+    // (07/12) biscoito de gengibre como mob (so pelo ovo)
+    public static final DeferredHolder<EntityType<?>, EntityType<com.bino.binoschristmas.cookie.GingerbreadManEntity>> GINGERBREAD_MAN = ENTITIES.register("gingerbread_man",
+            () -> EntityType.Builder.<com.bino.binoschristmas.cookie.GingerbreadManEntity>of(com.bino.binoschristmas.cookie.GingerbreadManEntity::new, MobCategory.CREATURE)
+                    .sized(0.6f, 1.1f).eyeHeight(0.95f).clientTrackingRange(8).build("gingerbread_man"));
+    public static final DeferredItem<DeferredSpawnEggItem> GINGERBREAD_MAN_SPAWN_EGG = ITEMS.register("gingerbread_man_spawn_egg",
+            () -> new DeferredSpawnEggItem(GINGERBREAD_MAN, 0xB5652B, 0xFFFFFF, new Item.Properties()));
+
     public static final DeferredItem<DeferredSpawnEggItem> REINDEER_SPAWN_EGG = ITEMS.register("reindeer_spawn_egg",
             () -> new DeferredSpawnEggItem(REINDEER, 0x80603F, 0xE8E2D4, new Item.Properties()));
     public static final DeferredItem<RudolphEggItem> RUDOLPH_SPAWN_EGG = ITEMS.register("rudolph_spawn_egg",
@@ -174,6 +181,7 @@ public final class ChristmasRegistry {
                 out.accept(CHRISTMAS_LEAVES_ITEM.get());
                 out.accept(CHRISTMAS_STAR_ITEM.get());
                 out.accept(REINDEER_SPAWN_EGG.get());
+                out.accept(GINGERBREAD_MAN_SPAWN_EGG.get());
                 out.accept(RUDOLPH_SPAWN_EGG.get());
             }).build());
 
@@ -194,6 +202,7 @@ public final class ChristmasRegistry {
 
     private static void attributes(EntityAttributeCreationEvent e) {
         e.put(REINDEER.get(), ReindeerEntity.createAttributes().build());
+        e.put(GINGERBREAD_MAN.get(), com.bino.binoschristmas.cookie.GingerbreadManEntity.createAttributes().build());
     }
 
     private static void spawnRules(RegisterSpawnPlacementsEvent e) {

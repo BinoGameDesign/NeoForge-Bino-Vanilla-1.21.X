@@ -49,6 +49,7 @@ public final class GingerClient {
     }
 
     public static boolean is(Entity e) {
+        if (e instanceof com.bino.binoschristmas.cookie.GingerbreadManEntity) return true;   // o mob biscoito (ovo)
         Long t = UNTIL.get(e.getId());
         if (t == null) return false;
         if (t < e.level().getGameTime()) { UNTIL.remove(e.getId()); ANIMS.remove(e.getId()); return false; }
@@ -62,8 +63,11 @@ public final class GingerClient {
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null || mc.isPaused() || UNTIL.isEmpty()) return;
-        for (Integer id : UNTIL.keySet().toArray(new Integer[0])) {
+        if (mc.level == null || mc.isPaused() || mc.player == null) return;
+        java.util.Set<Integer> ids = new java.util.HashSet<>(UNTIL.keySet());
+        for (var m : mc.level.getEntitiesOfClass(com.bino.binoschristmas.cookie.GingerbreadManEntity.class, mc.player.getBoundingBox().inflate(64))) ids.add(m.getId());
+        if (ids.isEmpty()) return;
+        for (Integer id : ids) {
             if (!(mc.level.getEntity(id) instanceof LivingEntity le) || !is(le)) continue;
             GingerbreadModel.Anim a = ANIMS.computeIfAbsent(id, k -> new GingerbreadModel.Anim());
             int t = le.tickCount;
@@ -92,7 +96,7 @@ public final class GingerClient {
                 }
             }
         }
-        if (ANIMS.size() > UNTIL.size() + 16) ANIMS.keySet().retainAll(UNTIL.keySet());
+        if (ANIMS.size() > ids.size() + 16) ANIMS.keySet().retainAll(ids);
     }
 
     // fala/barulho do biscoito, so para este cliente (cada um calcula para os biscoitos que ve)
@@ -130,9 +134,25 @@ public final class GingerClient {
         LivingEntity le = e.getEntity();
         if (!is(le) || inScreen) return;   // na tela do inventario o jogador aparece normal
         e.setCanceled(true);
+        draw(le, e.getPoseStack(), e.getMultiBufferSource(), e.getPackedLight(), e.getPartialTick());
+    }
+
+    // o mob biscoito (ovo) usa o mesmo desenho
+    public static final class MobRenderer extends net.minecraft.client.renderer.entity.EntityRenderer<com.bino.binoschristmas.cookie.GingerbreadManEntity> {
+        public MobRenderer(net.minecraft.client.renderer.entity.EntityRendererProvider.Context ctx) { super(ctx); shadowRadius = 0.35f; }
+
+        @Override
+        public void render(com.bino.binoschristmas.cookie.GingerbreadManEntity e, float yaw, float pt, PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
+            draw(e, ps, buf, light, pt);
+            super.render(e, yaw, pt, ps, buf, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(com.bino.binoschristmas.cookie.GingerbreadManEntity e) { return TEX; }
+    }
+
+    static void draw(LivingEntity le, PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buf, int light, float pt) {
         if (model == null) model = new GingerbreadModel(Minecraft.getInstance().getEntityModels().bakeLayer(GingerbreadModel.LAYER));
-        float pt = e.getPartialTick();
-        PoseStack ps = e.getPoseStack();
         ps.pushPose();
         float body = Mth.rotLerp(pt, le.yBodyRotO, le.yBodyRot);
         ps.mulPose(Axis.YP.rotationDegrees(180f - body));
@@ -144,7 +164,7 @@ public final class GingerClient {
         if (!a.idle.isStarted() && !a.run.isStarted() && !a.jump.isStarted() && !a.fall.isStarted()) a.idle.start(le.tickCount);
         float headYaw = Mth.wrapDegrees(Mth.rotLerp(pt, le.yHeadRotO, le.yHeadRot) - body);
         model.pose(a, le.tickCount + pt, headYaw, le.getViewXRot(pt));
-        model.renderToBuffer(ps, e.getMultiBufferSource().getBuffer(model.renderType(TEX)), e.getPackedLight(),
+        model.renderToBuffer(ps, buf.getBuffer(model.renderType(TEX)), light,
                 LivingEntityRenderer.getOverlayCoords(le, 0f), -1);
         ps.popPose();
     }
