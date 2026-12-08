@@ -58,15 +58,16 @@ public class SleighEntity extends Entity {
     public static final float WIDE = 1.3f;
     static final double HALF_W = 9.5 / 16 * SCALE * WIDE, FRONT = 21.5 / 16 * SCALE, BACK = 19.5 / 16 * SCALE;   // casco (blocos)
     // guia das redeas: em cima do painel da frente (as redeas passam por aqui e nao atravessam o treno)
-    public static final Vec3 REIN_GUIDE = new Vec3(0.22, 16.4 / 16 * SCALE, 15 / 16.0 * SCALE);
+    public static final Vec3 REIN_GUIDE = new Vec3(0.22, 13.4 / 16 * SCALE, 11 / 16.0 * SCALE);   // (08/12) painel do treno novo do Bino
     static final float MAX_PITCH = 40f, MAX_BANK = 32f;
     static final double[] SPEED = {0, 0.16, 0.22, 0.27, 0.31, 0.35};   // blocos por tick por numero de renas
-    // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo: frente z -8..-2 px, tras z 4..10 px
-    static final Vec3[] SEATS = {new Vec3(0.55, 1.0, 0.5), new Vec3(-0.55, 1.0, 0.5), new Vec3(0.55, 1.0, -0.7), new Vec3(-0.55, 1.0, -0.7)};
+    // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo novo: frente z -8..-2 px, tras z 2..9 px
+    static final Vec3[] SEATS = {new Vec3(0.55, 1.0, 0.5), new Vec3(-0.55, 1.0, 0.5), new Vec3(0.55, 1.0, -0.55), new Vec3(-0.55, 1.0, -0.55)};
     // renas: fileiras de 2 na frente do treno (a 1a fileira a 2,6 blocos, cada fileira 1,6 bloco mais longe)
     static final double HITCH_Z = 3.7, ROW = 1.6;
     public static final Vec3 POLE_TIP = new Vec3(0, 0.53, 2.98);
 
+    private static final EntityDataAccessor<Integer> VIEWERS = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.INT);   // quantos estao com o bau aberto
     private static final EntityDataAccessor<Integer> HURT = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> DAMAGE = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.FLOAT);
     private static final EntityDataAccessor<Boolean> FLYING = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.BOOLEAN);
@@ -74,7 +75,35 @@ public class SleighEntity extends Entity {
     // cliente: le o teclado de quem dirige (ligado pelo ClientSetup; no servidor nao faz nada)
     public static java.util.function.Consumer<SleighEntity> clientInput = s -> {};
 
-    private final SimpleContainer chest = new SimpleContainer(9);
+    private final SimpleContainer chest = new SimpleContainer(9) {
+        // tampa do bau: aberta enquanto alguem estiver com o bau aberto
+        @Override public void startOpen(Player p) { if (!p.isSpectator()) entityData.set(VIEWERS, entityData.get(VIEWERS) + 1); }
+        @Override public void stopOpen(Player p) { if (!p.isSpectator()) entityData.set(VIEWERS, Math.max(0, entityData.get(VIEWERS) - 1)); }
+    };
+
+    // ------------------------------------------------------------------ portinhas e tampa do bau (cliente)
+    // portas: abrem quando alguem entra ou sai e fecham sozinhas; tampa: aberta enquanto o bau estiver aberto
+    private float door, doorO, lid, lidO;
+    private int doorTimer, lastRiders = -1;
+    public float door(float pt) { return ease(Mth.lerp(pt, doorO, door)); }
+    public float lid(float pt) { return ease(Mth.lerp(pt, lidO, lid)); }
+    private static float ease(float t) { return t * t * (3 - 2 * t); }
+    private void animateParts() {
+        int riders = (int) getPassengers().stream().filter(p -> p instanceof Player).count();
+        if (lastRiders >= 0 && riders != lastRiders) {
+            if (doorTimer <= 0) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+            doorTimer = 26;
+        }
+        lastRiders = riders;
+        boolean wasOpen = door > 0.5f;
+        if (doorTimer > 0) doorTimer--;
+        doorO = door; door = Mth.approach(door, doorTimer > 0 ? 1f : 0f, doorTimer > 0 ? 0.2f : 0.12f);
+        if (wasOpen && door <= 0.5f && doorTimer == 0) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+        boolean open = entityData.get(VIEWERS) > 0;
+        if (open && lid == 0f) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
+        if (!open && lid >= 1f) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
+        lidO = lid; lid = Mth.approach(lid, open ? 1f : 0f, 0.1f);
+    }
     public float inForward, inTurn, inPitch, inYaw;
     public boolean inJump, inDown;
     private double speed;
@@ -92,6 +121,7 @@ public class SleighEntity extends Entity {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(HURT, 0);
+        b.define(VIEWERS, 0);
         b.define(DAMAGE, 0f);
         b.define(FLYING, false);
     }
@@ -263,6 +293,7 @@ public class SleighEntity extends Entity {
         if (entityData.get(HURT) > 0) entityData.set(HURT, entityData.get(HURT) - 1);
         if (entityData.get(DAMAGE) > 0) entityData.set(DAMAGE, Math.max(0, entityData.get(DAMAGE) - 1));
         super.tick();
+        if (level().isClientSide) animateParts();
         if (isControlledByLocalInstance()) {
             lerpSteps = 0;
             syncPacketPositionCodec(getX(), getY(), getZ());

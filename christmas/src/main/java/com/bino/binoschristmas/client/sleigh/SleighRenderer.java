@@ -47,6 +47,7 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         ps.scale(SleighEntity.SCALE * SleighEntity.WIDE, SleighEntity.SCALE, SleighEntity.SCALE);
         ps.scale(-1f, -1f, 1f);
         ps.translate(0f, -1.501f, 0f);
+        model.pose(e.door(pt), e.lid(pt));
         model.renderToBuffer(ps, buf.getBuffer(model.renderType(TEX)), light, OverlayTexture.NO_OVERLAY, -1);
         ps.popPose();
 
@@ -100,8 +101,18 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
     }
 
     static class Model extends EntityModel<SleighEntity> {
-        final ModelPart root;
-        Model(ModelPart root) { this.root = root; }
+        final ModelPart root, doorR, doorL, lid;
+        Model(ModelPart root) {
+            this.root = root;
+            ModelPart body = root.getChild("body");
+            doorR = body.getChild("door_r"); doorL = body.getChild("door_l"); lid = body.getChild("chest").getChild("chest_lid");
+        }
+        // mesmos angulos das animacoes do Blockbench (door_open: 100 graus para fora; chest_open: tampa 95 graus)
+        void pose(float door, float lidOpen) {
+            doorR.yRot = door * 100f * Mth.DEG_TO_RAD;
+            doorL.yRot = -door * 100f * Mth.DEG_TO_RAD;
+            lid.xRot = lidOpen * 95f * Mth.DEG_TO_RAD;
+        }
         @Override public void setupAnim(SleighEntity e, float a, float b, float c, float d, float f) { }
         @Override public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, int color) { root.render(ps, vc, light, overlay, color); }
     }
