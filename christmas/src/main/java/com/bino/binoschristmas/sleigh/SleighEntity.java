@@ -62,7 +62,14 @@ public class SleighEntity extends Entity {
     static final float MAX_PITCH = 40f, MAX_BANK = 32f;
     static final double[] SPEED = {0, 0.16, 0.22, 0.27, 0.31, 0.35};   // blocos por tick por numero de renas
     // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo novo: frente z -8..-2 px, tras z 2..9 px
-    static final Vec3[] SEATS = {new Vec3(0.55, 1.0, 0.5), new Vec3(-0.55, 1.0, 0.5), new Vec3(0.55, 1.0, -0.55), new Vec3(-0.55, 1.0, -0.55)};
+    // (09/12) 0 = frente direita (quem DIRIGE), 1 = frente esquerda, 2 = tras direita, 3 = tras esquerda.
+    // No espaco do treno +X e a ESQUERDA de quem olha para a frente. O jogador senta no banco livre mais perto do clique.
+    static final Vec3[] SEATS = {new Vec3(-0.55, 1.0, 0.5), new Vec3(0.55, 1.0, 0.5), new Vec3(-0.55, 1.0, -0.55), new Vec3(0.55, 1.0, -0.55)};
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Integer>[] SEAT_IDS = new EntityDataAccessor[4];   // id da entidade sentada + 1 (0 = vazio)
+    static { for (int i = 0; i < 4; i++) SEAT_IDS[i] = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.INT); }
+    private Vec3 lastClick;          // onde o jogador clicou (espaco do treno), para escolher o banco
+    private java.util.UUID lastClicker;
     // renas: fileiras de 2 na frente do treno (a 1a fileira a 2,6 blocos, cada fileira 1,6 bloco mais longe)
     static final double HITCH_Z = 3.7, ROW = 1.6;
     public static final Vec3 POLE_TIP = new Vec3(0, 0.53, 2.98);
@@ -94,7 +101,7 @@ public class SleighEntity extends Entity {
     private final int[] doorTicks = {100, 100}, doorTimer = new int[2];
     private boolean lidOpen;
     private int lidTicks = 100;
-    private java.util.List<java.util.UUID> lastSeats = null;
+    private final int[] lastSeats = {-1, -1, -1, -1};
     /** angulo da porta (0 = direita, 1 = esquerda; graus do Blockbench da porta direita, a esquerda e espelhada no desenho) */
     public float door(int side, float pt) {
         float t = (doorTicks[side] + pt) / 20f;
@@ -111,13 +118,12 @@ public class SleighEntity extends Entity {
         return as[as.length - 1];
     }
     private void animateParts() {
-        java.util.List<java.util.UUID> seats = players().stream().map(Entity::getUUID).toList();
-        if (lastSeats != null && !seats.equals(lastSeats)) {
-            // quem entrou (pelo banco novo) e quem saiu (pelo banco onde estava)
-            for (int i = 0; i < seats.size(); i++) if (!lastSeats.contains(seats.get(i))) openDoor(i);
-            for (int i = 0; i < lastSeats.size(); i++) if (!seats.contains(lastSeats.get(i))) openDoor(i);
+        // quem entrou ou saiu de um banco de tras abre a porta daquele lado
+        for (int i = 2; i < 4; i++) {
+            int now = entityData.get(SEAT_IDS[i]);
+            if (lastSeats[i] != -1 && now != lastSeats[i]) openDoor(i);
+            lastSeats[i] = now;
         }
-        lastSeats = seats;
         for (int side = 0; side < 2; side++) {
             if (doorTimer[side] > 0 && --doorTimer[side] == 0 && doorOpen[side]) {
                 doorOpen[side] = false; doorTicks[side] = 0;
@@ -134,8 +140,7 @@ public class SleighEntity extends Entity {
     }
 
     private void openDoor(int seat) {
-        if (seat < 2 || seat > 3) return;              // bancos da frente: sem porta
-        int side = seat == 2 ? 0 : 1;                  // SEATS[2] = +x = porta direita; SEATS[3] = -x = esquerda
+        int side = seat == 3 ? 0 : 1;                  // banco 3 (+X) fica do lado da peca door_r do modelo; banco 2 (-X) da door_l
         if (!doorOpen[side]) {
             doorOpen[side] = true; doorTicks[side] = 0;
             level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
@@ -160,6 +165,7 @@ public class SleighEntity extends Entity {
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         b.define(HURT, 0);
         b.define(VIEWERS, 0);
+        for (EntityDataAccessor<Integer> a : SEAT_IDS) b.define(a, 0);
         b.define(DAMAGE, 0f);
         b.define(FLYING, false);
     }
@@ -220,11 +226,46 @@ public class SleighEntity extends Entity {
         return false;
     }
 
+    /** banco do jogador (0..3) ou -1 */
+    public int seatOf(Entity e) {
+        for (int i = 0; i < 4; i++) if (entityData.get(SEAT_IDS[i]) == e.getId() + 1) return i;
+        return -1;
+    }
+    @Nullable
+    private Entity inSeat(int i) {
+        int id = entityData.get(SEAT_IDS[i]) - 1;
+        if (id < 0) return null;
+        Entity e = level().getEntity(id);
+        return e != null && e.getVehicle() == this ? e : null;
+    }
+
+    @Override
+    protected void addPassenger(Entity e) {
+        super.addPassenger(e);
+        if (!(e instanceof Player) || level().isClientSide || seatOf(e) >= 0) return;
+        // banco livre mais perto de onde o jogador clicou (sem clique: mais perto dele)
+        Vec3 at = lastClick != null && e.getUUID().equals(lastClicker) ? lastClick
+                : e.position().subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD);
+        int best = -1; double bd = Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {
+            if (inSeat(i) != null) continue;
+            double dd = Math.pow(SEATS[i].x - at.x, 2) + Math.pow(SEATS[i].z - at.z, 2);
+            if (dd < bd) { bd = dd; best = i; }
+        }
+        if (best >= 0) entityData.set(SEAT_IDS[best], e.getId() + 1);
+        lastClick = null;
+    }
+
+    @Override
+    protected void removePassenger(Entity e) {
+        super.removePassenger(e);
+        if (!level().isClientSide) { int i = seatOf(e); if (i >= 0) entityData.set(SEAT_IDS[i], 0); }
+    }
+
     @Nullable
     @Override
     public LivingEntity getControllingPassenger() {
-        for (Entity e : getPassengers()) if (e instanceof Player p) return p;   // o primeiro a sentar dirige
-        return null;
+        return inSeat(0) instanceof Player p ? p : null;   // quem esta na frente direita dirige
     }
 
     Vec3 localOffset(Entity e) {
@@ -239,8 +280,8 @@ public class SleighEntity extends Entity {
             int rows = n / 2, row = rows - 1 - i / 2;   // as primeiras da lista ficam mais na frente
             return new Vec3(i % 2 == 0 ? 0.55 : -0.55, 0, HITCH_Z + ROW * row);
         }
-        int i = players().indexOf(e);
-        return SEATS[Mth.clamp(i, 0, 3)];
+        int i = seatOf(e);
+        return SEATS[i >= 0 ? i : 3];
     }
 
     // gira um ponto do espaco do treno (x = esquerda, y = cima, z = frente) para o mundo: inclinacao de lado, de frente e o rumo
@@ -277,6 +318,14 @@ public class SleighEntity extends Entity {
     }
 
     // ------------------------------------------------------------------ clique
+
+    // o jogo chama isto antes do interact, com o ponto do clique (relativo ao treno): guarda para escolher o banco
+    @Override
+    public InteractionResult interactAt(Player player, Vec3 hit, InteractionHand hand) {
+        lastClick = hit.yRot(getYRot() * Mth.DEG_TO_RAD);   // mundo -> espaco do treno
+        lastClicker = player.getUUID();
+        return InteractionResult.PASS;
+    }
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
