@@ -327,6 +327,8 @@ public class SleighEntity extends Entity {
         float bankTarget = flying() ? Mth.clamp(turned * 7f, -MAX_BANK, MAX_BANK) : 0f;
         bank += (bankTarget - bank) * 0.12f;
         if (!level().isClientSide) ram();
+        // (08/12) passando por cima de uma chamine ligada: ela puxa o primeiro presente do bau
+        if (!level().isClientSide && tickCount % 2 == 0) com.bino.binoschristmas.chimney.Chimney.sleighPass(level(), blockPosition(), chest);
 
         if (!isControlledByLocalInstance()) { double sf = waterSurface(); floating = !Double.isNaN(sf) && sf > getY() - 0.1; }
         if (!level().isClientSide) entityData.set(FLYING, canFly() && !onGround() && !floating);

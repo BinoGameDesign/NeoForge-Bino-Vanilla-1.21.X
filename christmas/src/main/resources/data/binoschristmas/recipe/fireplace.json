@@ -1,0 +1,21 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "BBB",
+  "B B",
+  "BCB"
+ ],
+ "key": {
+  "B": {
+   "item": "minecraft:bricks"
+  },
+  "C": {
+   "item": "minecraft:campfire"
+  }
+ },
+ "result": {
+  "id": "binoschristmas:fireplace",
+  "count": 1
+ }
+}

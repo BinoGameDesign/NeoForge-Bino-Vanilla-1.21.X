@@ -126,5 +126,11 @@
   "subtitles.binoschristmas.cookie.death": "Biscoito esfarela",
   "subtitles.binoschristmas.cookie.revert": "Biscoito volta ao normal",
   "entity.binoschristmas.gingerbread_man": "Biscoito de Gengibre",
-  "item.binoschristmas.gingerbread_man_spawn_egg": "Ovo Gerador de Biscoito de Gengibre"
+  "item.binoschristmas.gingerbread_man_spawn_egg": "Ovo Gerador de Biscoito de Gengibre",
+  "block.binoschristmas.fireplace": "Lareira",
+  "block.binoschristmas.chimney_pipe": "Tubo de Chaminé",
+  "block.binoschristmas.chimney_top": "Topo de Chaminé",
+  "block.binoschristmas.fireplace.fuel": "Lenha: %s min",
+  "block.binoschristmas.fireplace.empty": "Sem lenha (use tábuas)",
+  "block.binoschristmas.chimney_top.broken": "Esta chaminé não está ligada a uma lareira"
 }

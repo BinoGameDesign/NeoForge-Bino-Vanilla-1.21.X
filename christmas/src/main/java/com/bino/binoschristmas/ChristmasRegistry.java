@@ -163,6 +163,24 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<PresentBlockEntity>> PRESENT_BE = BLOCK_ENTITIES.register("present",
             () -> BlockEntityType.Builder.of(PresentBlockEntity::new, PRESENT.get()).build(null));
 
+    // ------------------------------------------------------------------ chamine (08/12): lareira + tubos + topo
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.chimney.FireplaceBlock> FIREPLACE = BLOCKS.register("fireplace",
+            () -> new com.bino.binoschristmas.chimney.FireplaceBlock(BlockBehaviour.Properties.of().strength(2f, 6f).requiresCorrectToolForDrops()
+                    .sound(SoundType.STONE).noOcclusion().lightLevel(s -> s.getValue(com.bino.binoschristmas.chimney.FireplaceBlock.LIT) ? 13 : 0)));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.chimney.ChimneyPipeBlock> CHIMNEY_PIPE = BLOCKS.register("chimney_pipe",
+            () -> new com.bino.binoschristmas.chimney.ChimneyPipeBlock(BlockBehaviour.Properties.of().strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion()));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.chimney.ChimneyTopBlock> CHIMNEY_TOP = BLOCKS.register("chimney_top",
+            () -> new com.bino.binoschristmas.chimney.ChimneyTopBlock(BlockBehaviour.Properties.of().strength(2f, 6f).requiresCorrectToolForDrops().sound(SoundType.STONE).noOcclusion()));
+    public static final DeferredItem<BlockItem> FIREPLACE_ITEM = ITEMS.registerSimpleBlockItem("fireplace", FIREPLACE);
+    public static final DeferredItem<BlockItem> CHIMNEY_PIPE_ITEM = ITEMS.registerSimpleBlockItem("chimney_pipe", CHIMNEY_PIPE);
+    public static final DeferredItem<BlockItem> CHIMNEY_TOP_ITEM = ITEMS.registerSimpleBlockItem("chimney_top", CHIMNEY_TOP);
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bino.binoschristmas.chimney.FireplaceBlockEntity>> FIREPLACE_BE = BLOCK_ENTITIES.register("fireplace",
+            () -> BlockEntityType.Builder.of(com.bino.binoschristmas.chimney.FireplaceBlockEntity::new, FIREPLACE.get()).build(null));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bino.binoschristmas.chimney.ChimneyTopBlockEntity>> CHIMNEY_TOP_BE = BLOCK_ENTITIES.register("chimney_top",
+            () -> BlockEntityType.Builder.of(com.bino.binoschristmas.chimney.ChimneyTopBlockEntity::new, CHIMNEY_TOP.get()).build(null));
+
     // tear da caixa de presente
     public static final DeferredHolder<net.minecraft.world.inventory.MenuType<?>, net.minecraft.world.inventory.MenuType<com.bino.binoschristmas.present.PresentLoomMenu>> PRESENT_LOOM =
             MENUS.register("present_loom", () -> new net.minecraft.world.inventory.MenuType<>(com.bino.binoschristmas.present.PresentLoomMenu::new, net.minecraft.world.flag.FeatureFlags.DEFAULT_FLAGS));
@@ -182,6 +200,9 @@ public final class ChristmasRegistry {
                 out.accept(PRESENT_ITEM.get());
                 out.accept(CHRISTMAS_LEAVES_ITEM.get());
                 out.accept(CHRISTMAS_STAR_ITEM.get());
+                out.accept(FIREPLACE_ITEM.get());
+                out.accept(CHIMNEY_PIPE_ITEM.get());
+                out.accept(CHIMNEY_TOP_ITEM.get());
                 out.accept(REINDEER_SPAWN_EGG.get());
                 out.accept(GINGERBREAD_MAN_SPAWN_EGG.get());
                 out.accept(RUDOLPH_SPAWN_EGG.get());

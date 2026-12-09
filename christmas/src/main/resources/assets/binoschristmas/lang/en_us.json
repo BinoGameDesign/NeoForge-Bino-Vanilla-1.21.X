@@ -126,5 +126,11 @@
   "subtitles.binoschristmas.cookie.death": "Cookie crumbles",
   "subtitles.binoschristmas.cookie.revert": "Cookie turns back",
   "entity.binoschristmas.gingerbread_man": "Gingerbread Man",
-  "item.binoschristmas.gingerbread_man_spawn_egg": "Gingerbread Man Spawn Egg"
+  "item.binoschristmas.gingerbread_man_spawn_egg": "Gingerbread Man Spawn Egg",
+  "block.binoschristmas.fireplace": "Fireplace",
+  "block.binoschristmas.chimney_pipe": "Chimney Pipe",
+  "block.binoschristmas.chimney_top": "Chimney Top",
+  "block.binoschristmas.fireplace.fuel": "Firewood: %s min",
+  "block.binoschristmas.fireplace.empty": "No firewood (use planks)",
+  "block.binoschristmas.chimney_top.broken": "This chimney isn't connected to a fireplace"
 }

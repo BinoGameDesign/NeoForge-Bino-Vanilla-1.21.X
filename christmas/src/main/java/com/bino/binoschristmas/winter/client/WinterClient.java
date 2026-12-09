@@ -42,6 +42,9 @@ public final class WinterClient {
     static Vec3 wind = Vec3.ZERO;
     static float windStrength;
     private static float heatNear;
+    // blocos que esquentam quando acesos (ex.: a lareira do Christmas+): tag <mod>:heat_sources
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> HEAT_SOURCES =
+            net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.BLOCK, Winter.id("heat_sources"));
     private static int teethTimer;
     private static WindSound windSound;
 
@@ -140,6 +143,8 @@ public final class WinterClient {
         for (BlockPos q : BlockPos.betweenClosed(c.offset(-4, -2, -4), c.offset(4, 2, 4))) {
             BlockState s = level.getBlockState(q);
             if (s.is(BlockTags.CAMPFIRES) && s.getValue(CampfireBlock.LIT)) h = Math.max(h, 1f);
+            else if (s.is(HEAT_SOURCES) && (!s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    || s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))) h = Math.max(h, 1f);   // lareira do Christmas+ (tag)
             else if (s.is(Blocks.LAVA) || s.is(BlockTags.FIRE)) h = Math.max(h, 0.8f);
             else if (s.is(Blocks.MAGMA_BLOCK)) h = Math.max(h, 0.3f);
             else if (s.is(Blocks.TORCH) || s.is(Blocks.WALL_TORCH) || s.is(Blocks.LANTERN)) h = Math.max(h, 0.15f);

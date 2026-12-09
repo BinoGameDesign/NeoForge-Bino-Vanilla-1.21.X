@@ -114,6 +114,10 @@ public final class Temperature {
     }
 
     // fogueira, lava, fogo, fornalha e tocha aquecem; gelo e neve em po esfriam (o mais forte de cada lado vale)
+    // blocos de outros mods que esquentam quando acesos (ex.: lareira do Christmas+): tag binosvanillaplus:heat_sources
+    private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> HEAT_SOURCES = net.minecraft.tags.TagKey.create(
+            net.minecraft.core.registries.Registries.BLOCK, ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "heat_sources"));
+
     private static float sources(Level level, BlockPos at) {
         float heat = 0f, cold = 0f;
         for (BlockPos b : BlockPos.betweenClosed(at.offset(-4, -2, -4), at.offset(4, 2, 4))) {
@@ -122,6 +126,8 @@ public final class Temperature {
             double d = Math.sqrt(b.distSqr(at));
             float h = 0f, c = 0f;
             if (s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT)) h = fall(7f, d, 4.5);
+            else if (s.is(HEAT_SOURCES) && (!s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    || s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT))) h = fall(9f, d, 5.5);   // lareira do Christmas+ (tag)
             else if (s.is(Blocks.FIRE) || s.is(Blocks.SOUL_FIRE)) h = fall(5f, d, 3.5);
             else if (s.getFluidState().is(FluidTags.LAVA)) h = fall(10f, d, 4.5);
             else if (s.getBlock() instanceof AbstractFurnaceBlock && s.getValue(AbstractFurnaceBlock.LIT)) h = fall(4f, d, 3.5);
