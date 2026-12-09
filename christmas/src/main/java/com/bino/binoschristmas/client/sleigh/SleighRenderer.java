@@ -47,7 +47,7 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         ps.scale(SleighEntity.SCALE * SleighEntity.WIDE, SleighEntity.SCALE, SleighEntity.SCALE);
         ps.scale(-1f, -1f, 1f);
         ps.translate(0f, -1.501f, 0f);
-        model.pose(e.door(pt), e.lid(pt));
+        model.pose(e.door(0, pt), e.door(1, pt), e.lid(pt));
         model.renderToBuffer(ps, buf.getBuffer(model.renderType(TEX)), light, OverlayTexture.NO_OVERLAY, -1);
         ps.popPose();
 
@@ -108,9 +108,9 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
             doorR = body.getChild("door_r"); doorL = body.getChild("door_l"); lid = body.getChild("chest").getChild("chest_lid");
         }
         // angulos em graus do Blockbench (as animacoes do Bino); no jogo X e Y vem com o sinal trocado
-        void pose(float door, float lidDeg) {
-            doorR.yRot = -door * Mth.DEG_TO_RAD;
-            doorL.yRot = door * Mth.DEG_TO_RAD;    // espelho
+        void pose(float doorRight, float doorLeft, float lidDeg) {
+            doorR.yRot = -doorRight * Mth.DEG_TO_RAD;
+            doorL.yRot = doorLeft * Mth.DEG_TO_RAD;    // espelho
             lid.xRot = -lidDeg * Mth.DEG_TO_RAD;
         }
         @Override public void setupAnim(SleighEntity e, float a, float b, float c, float d, float f) { }

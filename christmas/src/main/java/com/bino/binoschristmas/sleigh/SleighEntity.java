@@ -88,10 +88,18 @@ public class SleighEntity extends Entity {
     static final float[] DOOR_CLOSE_T = {0, 0.3f, 0.4f}, DOOR_CLOSE_A = {125f, -2.68f, 0};
     static final float[] LID_OPEN_T = {0, 0.35f, 0.4f, 0.45f, 0.5f}, LID_OPEN_A = {0, -63.85f, -68.85f, -63.85f, -53.06f};
     static final float[] LID_CLOSE_T = {0, 0.3f, 0.35f},  LID_CLOSE_A = {-53.06f, 4f, 0};
-    private boolean doorOpen, lidOpen;
-    private int doorTicks = 100, lidTicks = 100, doorTimer, lastRiders = -1;
-    /** angulo da porta direita (graus do Blockbench) */
-    public float door(float pt) { float t = (doorTicks + pt) / 20f; return doorOpen ? sample(DOOR_OPEN_T, DOOR_OPEN_A, t) : sample(DOOR_CLOSE_T, DOOR_CLOSE_A, t); }
+    // (09/12) cada porta abre sozinha, so para quem entra ou sai dos bancos de TRAS (o banco de tras do lado +x e a
+    // porta direita, door_r; o do lado -x e a esquerda). Nos bancos da frente ninguem passa pela porta.
+    private final boolean[] doorOpen = new boolean[2];
+    private final int[] doorTicks = {100, 100}, doorTimer = new int[2];
+    private boolean lidOpen;
+    private int lidTicks = 100;
+    private java.util.List<java.util.UUID> lastSeats = null;
+    /** angulo da porta (0 = direita, 1 = esquerda; graus do Blockbench da porta direita, a esquerda e espelhada no desenho) */
+    public float door(int side, float pt) {
+        float t = (doorTicks[side] + pt) / 20f;
+        return doorOpen[side] ? sample(DOOR_OPEN_T, DOOR_OPEN_A, t) : sample(DOOR_CLOSE_T, DOOR_CLOSE_A, t);
+    }
     /** angulo da tampa (graus do Blockbench) */
     public float lid(float pt) { float t = (lidTicks + pt) / 20f; return lidOpen ? sample(LID_OPEN_T, LID_OPEN_A, t) : sample(LID_CLOSE_T, LID_CLOSE_A, t); }
     private static float sample(float[] ts, float[] as, float t) {
@@ -103,23 +111,36 @@ public class SleighEntity extends Entity {
         return as[as.length - 1];
     }
     private void animateParts() {
-        int riders = (int) getPassengers().stream().filter(p -> p instanceof Player).count();
-        if (lastRiders >= 0 && riders != lastRiders) {
-            if (!doorOpen) { doorOpen = true; doorTicks = 0; level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false); }
-            doorTimer = 26;
+        java.util.List<java.util.UUID> seats = players().stream().map(Entity::getUUID).toList();
+        if (lastSeats != null && !seats.equals(lastSeats)) {
+            // quem entrou (pelo banco novo) e quem saiu (pelo banco onde estava)
+            for (int i = 0; i < seats.size(); i++) if (!lastSeats.contains(seats.get(i))) openDoor(i);
+            for (int i = 0; i < lastSeats.size(); i++) if (!seats.contains(lastSeats.get(i))) openDoor(i);
         }
-        lastRiders = riders;
-        if (doorTimer > 0 && --doorTimer == 0 && doorOpen) {
-            doorOpen = false; doorTicks = 0;
-            level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+        lastSeats = seats;
+        for (int side = 0; side < 2; side++) {
+            if (doorTimer[side] > 0 && --doorTimer[side] == 0 && doorOpen[side]) {
+                doorOpen[side] = false; doorTicks[side] = 0;
+                level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+            }
+            if (doorTicks[side] < 100) doorTicks[side]++;
         }
         boolean open = entityData.get(VIEWERS) > 0;
         if (open != lidOpen) {
             lidOpen = open; lidTicks = 0;
             level().playLocalSound(getX(), getY(), getZ(), open ? net.minecraft.sounds.SoundEvents.CHEST_OPEN : net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
         }
-        if (doorTicks < 100) doorTicks++;
         if (lidTicks < 100) lidTicks++;
+    }
+
+    private void openDoor(int seat) {
+        if (seat < 2 || seat > 3) return;              // bancos da frente: sem porta
+        int side = seat == 2 ? 0 : 1;                  // SEATS[2] = +x = porta direita; SEATS[3] = -x = esquerda
+        if (!doorOpen[side]) {
+            doorOpen[side] = true; doorTicks[side] = 0;
+            level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+        }
+        doorTimer[side] = 26;
     }
     public float inForward, inTurn, inPitch, inYaw;
     public boolean inJump, inDown;
