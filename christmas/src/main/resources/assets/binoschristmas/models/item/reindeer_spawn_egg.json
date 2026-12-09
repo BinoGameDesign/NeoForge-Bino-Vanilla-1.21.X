@@ -1,1 +1,1 @@
-{ "parent": "minecraft:item/template_spawn_egg" }
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "binoschristmas:item/reindeer_spawn_egg" } }

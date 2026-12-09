@@ -98,7 +98,7 @@ public final class ChristmasRegistry {
                  new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> REINDEER_SPAWN_EGG = ITEMS.register("reindeer_spawn_egg",
-            () -> new DeferredSpawnEggItem(REINDEER, 0x80603F, 0xE8E2D4, new Item.Properties()));
+            () -> new DeferredSpawnEggItem(REINDEER, 0xFFFFFF, 0xFFFFFF, new Item.Properties())   // branco: as cores vem do png);
     public static final DeferredItem<RudolphEggItem> RUDOLPH_SPAWN_EGG = ITEMS.register("rudolph_spawn_egg",
             () -> new RudolphEggItem(new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC)));
     public static final DeferredItem<SleighItem> SLEIGH_ITEM = ITEMS.register("sleigh",
