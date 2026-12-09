@@ -65,15 +65,22 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         // (04/12) antes iam reto e atravessavam o treno
         if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && !e.reindeer().isEmpty()) {
             float flick = e.flick(pt);
+            // (09/12) cada mao leva as redeas das renas do seu lado (mao esquerda = coluna +X; a rena sozinha do meio
+            // recebe das duas), passando por uma guia no painel bem na frente de quem dirige. Antes as duas maos iam
+            // para todas as renas e as tiras se cruzavam.
+            double seatX = e.localOffset(driver).x;
+            Vec3 g = SleighEntity.REIN_GUIDE;
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
-                Vec3 g = SleighEntity.REIN_GUIDE;
-                Vec3 guide = origin.add(e.rot(new Vec3(side * g.x, g.y, g.z), pt));
+                Vec3 guide = origin.add(e.rot(new Vec3(seatX + side * g.x, g.y, g.z), pt));
                 strap(vc, pose, new Catenary(hand, guide, 1.004 - flick * 0.003), origin, light, 0.018);
                 for (ReindeerEntity r : e.reindeer()) {
-                    float s = r.isBaby() ? 0.55f : 1f;
-                    Vec3 head = r.getPosition(pt).add(e.rot(new Vec3(side * 0.12 * s, 1.45 * s, 0.85 * s), pt));
-                    strap(vc, pose, new Catenary(guide, head, 1.015 - flick * 0.01), origin, light, 0.018);
+                    double rx = e.localOffset(r).x;
+                    if (rx * side < -0.01) continue;   // rena do outro lado
+                    float s = (r.isBaby() ? 0.55f : r.male() ? 1.04f : 0.96f);
+                    // argola do cabresto, do lado de fora do focinho (medido no modelo: 1,54 de altura, 1,0 para a frente)
+                    Vec3 bit = r.getPosition(pt).add(e.rot(new Vec3(side * 0.14 * s, 1.53 * s, 1.0 * s), pt));
+                    strap(vc, pose, new Catenary(guide, bit, 1.015 - flick * 0.01), origin, light, 0.018);
                 }
             }
         }

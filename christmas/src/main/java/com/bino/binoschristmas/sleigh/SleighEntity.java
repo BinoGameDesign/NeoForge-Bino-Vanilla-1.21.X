@@ -58,7 +58,7 @@ public class SleighEntity extends Entity {
     public static final float WIDE = 1.3f;
     static final double HALF_W = 9.5 / 16 * SCALE * WIDE, FRONT = 21.5 / 16 * SCALE, BACK = 19.5 / 16 * SCALE;   // casco (blocos)
     // guia das redeas: em cima do painel da frente (as redeas passam por aqui e nao atravessam o treno)
-    public static final Vec3 REIN_GUIDE = new Vec3(0.22, 13.4 / 16 * SCALE, 11 / 16.0 * SCALE);   // (08/12) painel do treno novo do Bino
+    public static final Vec3 REIN_GUIDE = new Vec3(0.16, 13.4 / 16 * SCALE, 11 / 16.0 * SCALE);   // x = meia distancia entre as duas guias, em volta de quem dirige
     static final float MAX_PITCH = 40f, MAX_BANK = 32f;
     static final double[] SPEED = {0, 0.16, 0.22, 0.27, 0.31, 0.35};   // blocos por tick por numero de renas
     // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo novo: frente z -8..-2 px, tras z 2..9 px
@@ -268,7 +268,7 @@ public class SleighEntity extends Entity {
         return inSeat(0) instanceof Player p ? p : null;   // quem esta na frente direita dirige
     }
 
-    Vec3 localOffset(Entity e) {
+    public Vec3 localOffset(Entity e) {
         if (e instanceof ReindeerEntity r) {
             List<ReindeerEntity> list = reindeer();
             int n = list.size(), i = Math.max(0, list.indexOf(r));
@@ -331,7 +331,10 @@ public class SleighEntity extends Entity {
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
         boolean client = level().isClientSide;
-        if (player.isSecondaryUseActive() && !stack.is(Items.SHEARS)) {   // bau
+        // bau: clique na traseira do treno (onde o bau fica; agachado tambem abre de qualquer lugar)
+        boolean back = lastClick != null && player.getUUID().equals(lastClicker) && lastClick.z < -0.95;
+        if ((back || player.isSecondaryUseActive()) && !stack.is(Items.SHEARS)) {   // bau
+            lastClick = null;
             if (!client) player.openMenu(new SimpleMenuProvider((id, inv, p) -> new ChestMenu(MenuType.GENERIC_9x1, id, inv, chest, 1),
                     Component.translatable("container.binoschristmas.sleigh")));
             return InteractionResult.sidedSuccess(client);

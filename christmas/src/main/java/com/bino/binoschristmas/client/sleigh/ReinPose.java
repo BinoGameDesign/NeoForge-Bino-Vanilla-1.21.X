@@ -28,7 +28,10 @@ public final class ReinPose {
             cam.rotation().transform(off);
             return cam.getPosition().add(off.x, off.y, off.z);
         }
-        Vec3 local = new Vec3(side * 0.3, 1.02 + flick * 0.15 + bob, 0.5 + flick * 0.08);
+        // mao do modelo: ombro a 22 px do pe e 5 px do centro; braco de 10 px girado para a frente (-0,95 rad, como no
+        // HumanoidModelZiplineMixin) e 0,2 rad para dentro
+        float a = 0.95f + flick * 0.55f;
+        Vec3 local = new Vec3(side * (5 - 10 * Mth.sin(a) * 0.2f) / 16.0, (22 - 10 * Mth.cos(a)) / 16.0 + bob, 10 * Mth.sin(a) / 16.0);
         return p.getPosition(pt).add(local.yRot(-Mth.rotLerp(pt, s.yRotO, s.getYRot()) * Mth.DEG_TO_RAD));
     }
 }
