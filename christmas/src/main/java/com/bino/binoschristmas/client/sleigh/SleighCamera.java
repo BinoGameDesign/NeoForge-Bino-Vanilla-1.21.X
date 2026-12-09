@@ -25,6 +25,17 @@ public final class SleighCamera {
         if (p != null && p.getVehicle() instanceof SleighEntity s && s.flying()) target = s.bank((float) e.getPartialTick()) * 0.45f;
         roll += (target - roll) * 0.1f;
         if (Math.abs(roll) > 0.01f) e.setRoll(e.getRoll() + roll);   // mesmo lado da elytra do Cinema+
+        // (08/12) no chao, em 1a pessoa: a camera treme de leve com o trenó andando (mais rapido = mais tremido)
+        if (p != null && p.getVehicle() instanceof SleighEntity s && s.onGround() && !s.floating()
+                && Minecraft.getInstance().options.getCameraType().isFirstPerson()) {
+            float v = (float) s.visualSpeed();
+            float amp = Mth.clamp((v - 0.03f) * 2.2f, 0f, 0.55f);   // graus
+            if (amp > 0) {
+                float t = (s.tickCount + (float) e.getPartialTick()) * 1.9f;
+                e.setPitch(e.getPitch() + amp * (Mth.sin(t * 1.7f) * 0.6f + Mth.sin(t * 3.9f + 1.3f) * 0.4f));
+                e.setRoll(e.getRoll() + amp * 0.7f * (Mth.sin(t * 1.3f + 0.4f) * 0.7f + Mth.sin(t * 4.6f) * 0.3f));
+            }
+        }
     }
 
     @SubscribeEvent

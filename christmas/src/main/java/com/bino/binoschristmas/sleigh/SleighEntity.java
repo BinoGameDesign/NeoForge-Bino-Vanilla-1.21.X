@@ -129,7 +129,23 @@ public class SleighEntity extends Entity {
     public int hurtTime() { return entityData.get(HURT); }
 
     // voando (com o Rudolph e fora do chao). Quem dirige sabe na hora; os outros recebem do servidor
-    public boolean flying() { return isControlledByLocalInstance() ? canFly() && !onGround() : entityData.get(FLYING); }
+    public boolean flying() { return isControlledByLocalInstance() ? canFly() && !onGround() && !floating : entityData.get(FLYING); }
+
+    // ------------------------------------------------------------------ boiar (08/12): na agua o treno flutua como um barco
+    private boolean floating;
+    public boolean floating() { return floating; }
+    /** altura da superficie da agua que encosta no treno, ou NaN se nao tem agua */
+    private double waterSurface() {
+        net.minecraft.core.BlockPos.MutableBlockPos p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        double top = Double.NaN;
+        int x = Mth.floor(getX()), z = Mth.floor(getZ());
+        for (int y = Mth.floor(getY() - 0.3); y <= Mth.floor(getY() + 1.2); y++) {
+            p.set(x, y, z);
+            net.minecraft.world.level.material.FluidState f = level().getFluidState(p);
+            if (f.is(net.minecraft.tags.FluidTags.WATER)) top = y + f.getHeight(level(), p);
+        }
+        return top;
+    }
 
     // estalo das redeas (cliente): quando o treno arranca ou acelera, quem dirige sacode as redeas
     public long flickAt = -100;
@@ -312,8 +328,9 @@ public class SleighEntity extends Entity {
         bank += (bankTarget - bank) * 0.12f;
         if (!level().isClientSide) ram();
 
-        if (!level().isClientSide) entityData.set(FLYING, canFly() && !onGround());
-        if (!level().isClientSide && canFly() && !onGround()) {   // o servidor nao expulsa ninguem por "voar"
+        if (!isControlledByLocalInstance()) { double sf = waterSurface(); floating = !Double.isNaN(sf) && sf > getY() - 0.1; }
+        if (!level().isClientSide) entityData.set(FLYING, canFly() && !onGround() && !floating);
+        if (!level().isClientSide && canFly() && !onGround() && !floating) {   // o servidor nao expulsa ninguem por "voar"
             for (Player p : players()) if (p instanceof ServerPlayer sp) {
                 ((ServerGamePacketListenerAccessor) sp.connection).binoschristmas$setAboveGroundVehicleTickCount(0);
                 ((ServerGamePacketListenerAccessor) sp.connection).binoschristmas$setAboveGroundTickCount(0);
@@ -328,11 +345,13 @@ public class SleighEntity extends Entity {
         boolean driver = getControllingPassenger() != null;
         float fwd = n == 0 ? 0 : inForward, turn = n == 0 ? 0 : inTurn;
         double max = SPEED[Math.min(n, 5)];
-        if (fly && !onGround()) { flyTick(fwd, max, driver); return; }
+        double surf = waterSurface();
+        floating = !Double.isNaN(surf) && surf > getY() - 0.1;
+        if (fly && !onGround() && !floating) { flyTick(fwd, max, driver); return; }
         // ---- no chao (ou sem o Rudolph): A/D vira, W/S acelera; o nariz volta a ficar reto
         setXRot(getXRot() * 0.8f);
         if (turn != 0) setYRot(getYRot() - turn * (3.6f - (float) Math.min(1.5, Math.abs(speed) * 3)));
-        max *= surface();
+        max *= floating ? 0.7 : surface();
         double target = fwd > 0 ? max : fwd < 0 ? -max * 0.25 : 0;
         speed += (target - speed) * (fwd != 0 ? 0.05 : onGround() || !fly ? 0.06 : 0.02);
         float yaw = getYRot() * Mth.DEG_TO_RAD;
@@ -341,7 +360,11 @@ public class SleighEntity extends Entity {
         if (inDown) speed *= 0.95;   // (07/12) Ctrl freia aos poucos
         boolean takeoff = fly && driver && fwd > 0 && speed > max * 0.5 && inPitch < -20;   // decola correndo e olhando para cima
         if (takeoff) vy = 0.42;   // decola (pulo, ou correndo e olhando para cima)
-        else {
+        else if (floating) {
+            // boia: o casco fica 0,25 abaixo da superficie, balancando de leve com as ondas
+            double want = surf - 0.25 + Mth.sin(tickCount * 0.12f) * 0.03;
+            vy = Mth.clamp((want - getY()) * 0.25, -0.15, 0.2);
+        } else {
             vy = onGround() ? -0.04 : Math.max(vy - 0.08, -1.5);
             vy *= 0.98;
         }
@@ -441,9 +464,39 @@ public class SleighEntity extends Entity {
             level().playLocalSound(getX(), getY(), getZ(), ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL,
                     0.35f + (float) v, 0.9f + random.nextFloat() * 0.3f, false);
         }
-        if (canFly() && !onGround() && v > 0.05 && random.nextFloat() < 0.7f) {   // rastro magico voando
+        groundFx(v);
+        if (canFly() && !onGround() && !floating && v > 0.05 && random.nextFloat() < 0.7f) {   // rastro magico voando
             Vec3 back = position().add(new Vec3((random.nextDouble() - 0.5) * 1.2, 0.1, -1.2).yRot(-getYRot() * Mth.DEG_TO_RAD));
             level().addParticle(new DustParticleOptions(new Vector3f(1f, 0.85f, 0.4f), 1.1f), back.x, back.y, back.z, 0, -0.02, 0);
+        }
+    }
+
+    // (08/12) patins levantando o bloco do chao (neve, terra, areia...) e espirrando agua quando boia
+    private void groundFx(double v) {
+        if (v < 0.04) return;
+        float yaw = getYRot() * Mth.DEG_TO_RAD;
+        int n = Math.min(6, 1 + (int) (v * 14));
+        if (floating) {
+            for (int i = 0; i < n; i++) {
+                double side = (random.nextBoolean() ? 1 : -1) * (0.75 + random.nextDouble() * 0.3) * WIDE;
+                Vec3 p = position().add(new Vec3(side, 0.3, (random.nextDouble() - 0.6) * 2.4).yRot(-yaw));
+                level().addParticle(net.minecraft.core.particles.ParticleTypes.SPLASH, p.x, p.y, p.z, 0, 0.1, 0);
+                if (random.nextFloat() < 0.3f) level().addParticle(net.minecraft.core.particles.ParticleTypes.BUBBLE, p.x, p.y - 0.3, p.z, 0, 0.05, 0);
+            }
+            return;
+        }
+        if (!onGround()) return;
+        // o que esta embaixo: a camada de neve se tiver, senao o bloco do chao
+        net.minecraft.core.BlockPos at = blockPosition();
+        BlockState st = level().getBlockState(at);
+        if (st.isAir() || !st.getFluidState().isEmpty()) { at = at.below(); st = level().getBlockState(at); }
+        if (st.isAir() || st.getRenderShape() == net.minecraft.world.level.block.RenderShape.INVISIBLE) return;
+        net.minecraft.core.particles.BlockParticleOption opt = new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK, st);
+        for (int i = 0; i < n; i++) {
+            double side = (random.nextBoolean() ? 1 : -1) * 7 / 16.0 * SCALE * WIDE;   // em cima de cada patim (x = 7 px no modelo)
+            Vec3 p = position().add(new Vec3(side + (random.nextDouble() - 0.5) * 0.2, 0.08, 0.6 - random.nextDouble() * 2.4).yRot(-yaw));
+            Vec3 kick = new Vec3((random.nextDouble() - 0.5) * 0.15, 0.08 + random.nextDouble() * v, -v * 0.6).yRot(-yaw);
+            level().addParticle(opt, p.x, p.y, p.z, kick.x, kick.y, kick.z);
         }
     }
 
