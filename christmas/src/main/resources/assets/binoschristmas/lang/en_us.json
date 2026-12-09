@@ -132,5 +132,9 @@
   "block.binoschristmas.chimney_top": "Chimney Top",
   "block.binoschristmas.fireplace.fuel": "Firewood: %s min",
   "block.binoschristmas.fireplace.empty": "No firewood (use planks)",
-  "block.binoschristmas.chimney_top.broken": "This chimney isn't connected to a fireplace"
+  "block.binoschristmas.chimney_top.broken": "This chimney isn't connected to a fireplace",
+  "scene.binoschristmas.hint.take": "Click an item to take it",
+  "scene.binoschristmas.hint.place": "Click a spot to put it back",
+  "scene.binoschristmas.hint.full": "No room",
+  "scene.binoschristmas.hint.leave": "Esc or click outside the chest to leave"
 }

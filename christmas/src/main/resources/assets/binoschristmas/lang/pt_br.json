@@ -132,5 +132,9 @@
   "block.binoschristmas.chimney_top": "Topo de Chaminé",
   "block.binoschristmas.fireplace.fuel": "Lenha: %s min",
   "block.binoschristmas.fireplace.empty": "Sem lenha (use tábuas)",
-  "block.binoschristmas.chimney_top.broken": "Esta chaminé não está ligada a uma lareira"
+  "block.binoschristmas.chimney_top.broken": "Esta chaminé não está ligada a uma lareira",
+  "scene.binoschristmas.hint.take": "Clique num item para pegar",
+  "scene.binoschristmas.hint.place": "Clique num lugar para guardar",
+  "scene.binoschristmas.hint.full": "Sem espaço",
+  "scene.binoschristmas.hint.leave": "Esc ou clique fora do baú para sair"
 }
