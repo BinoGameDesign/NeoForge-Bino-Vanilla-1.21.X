@@ -107,11 +107,11 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
             ModelPart body = root.getChild("root").getChild("body");   // a raiz do layer tem o osso "root" do Blockbench
             doorR = body.getChild("door_r"); doorL = body.getChild("door_l"); lid = body.getChild("chest").getChild("chest_lid");
         }
-        // mesmos angulos das animacoes do Blockbench (door_open: 100 graus para fora; chest_open: tampa 95 graus)
-        void pose(float door, float lidOpen) {
-            doorR.yRot = door * 100f * Mth.DEG_TO_RAD;
-            doorL.yRot = -door * 100f * Mth.DEG_TO_RAD;
-            lid.xRot = lidOpen * 95f * Mth.DEG_TO_RAD;
+        // angulos em graus do Blockbench (as animacoes do Bino); no jogo X e Y vem com o sinal trocado
+        void pose(float door, float lidDeg) {
+            doorR.yRot = -door * Mth.DEG_TO_RAD;
+            doorL.yRot = door * Mth.DEG_TO_RAD;    // espelho
+            lid.xRot = -lidDeg * Mth.DEG_TO_RAD;
         }
         @Override public void setupAnim(SleighEntity e, float a, float b, float c, float d, float f) { }
         @Override public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, int color) { root.render(ps, vc, light, overlay, color); }

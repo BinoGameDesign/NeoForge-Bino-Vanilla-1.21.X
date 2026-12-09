@@ -82,27 +82,44 @@ public class SleighEntity extends Entity {
     };
 
     // ------------------------------------------------------------------ portinhas e tampa do bau (cliente)
-    // portas: abrem quando alguem entra ou sai e fecham sozinhas; tampa: aberta enquanto o bau estiver aberto
-    private float door, doorO, lid, lidO;
-    private int doorTimer, lastRiders = -1;
-    public float door(float pt) { return ease(Mth.lerp(pt, doorO, door)); }
-    public float lid(float pt) { return ease(Mth.lerp(pt, lidO, lid)); }
-    private static float ease(float t) { return t * t * (3 - 2 * t); }
+    // portas: abrem quando alguem entra ou sai e fecham sozinhas; tampa: aberta enquanto o bau estiver aberto.
+    // Os angulos seguem as animacoes do Bino no Blockbench (graus do Blockbench, a porta direita; a esquerda e o espelho).
+    static final float[] DOOR_OPEN_T = {0, 0.4f, 0.5f},  DOOR_OPEN_A = {0, 134.5f, 125f};
+    static final float[] DOOR_CLOSE_T = {0, 0.3f, 0.4f}, DOOR_CLOSE_A = {125f, -2.68f, 0};
+    static final float[] LID_OPEN_T = {0, 0.35f, 0.4f, 0.45f, 0.5f}, LID_OPEN_A = {0, -63.85f, -68.85f, -63.85f, -53.06f};
+    static final float[] LID_CLOSE_T = {0, 0.3f, 0.35f},  LID_CLOSE_A = {-53.06f, 4f, 0};
+    private boolean doorOpen, lidOpen;
+    private int doorTicks = 100, lidTicks = 100, doorTimer, lastRiders = -1;
+    /** angulo da porta direita (graus do Blockbench) */
+    public float door(float pt) { float t = (doorTicks + pt) / 20f; return doorOpen ? sample(DOOR_OPEN_T, DOOR_OPEN_A, t) : sample(DOOR_CLOSE_T, DOOR_CLOSE_A, t); }
+    /** angulo da tampa (graus do Blockbench) */
+    public float lid(float pt) { float t = (lidTicks + pt) / 20f; return lidOpen ? sample(LID_OPEN_T, LID_OPEN_A, t) : sample(LID_CLOSE_T, LID_CLOSE_A, t); }
+    private static float sample(float[] ts, float[] as, float t) {
+        if (t <= ts[0]) return as[0];
+        for (int i = 1; i < ts.length; i++) if (t <= ts[i]) {
+            float k = (t - ts[i - 1]) / (ts[i] - ts[i - 1]);
+            return Mth.lerp(k * k * (3 - 2 * k), as[i - 1], as[i]);
+        }
+        return as[as.length - 1];
+    }
     private void animateParts() {
         int riders = (int) getPassengers().stream().filter(p -> p instanceof Player).count();
         if (lastRiders >= 0 && riders != lastRiders) {
-            if (doorTimer <= 0) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+            if (!doorOpen) { doorOpen = true; doorTicks = 0; level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false); }
             doorTimer = 26;
         }
         lastRiders = riders;
-        boolean wasOpen = door > 0.5f;
-        if (doorTimer > 0) doorTimer--;
-        doorO = door; door = Mth.approach(door, doorTimer > 0 ? 1f : 0f, doorTimer > 0 ? 0.2f : 0.12f);
-        if (wasOpen && door <= 0.5f && doorTimer == 0) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+        if (doorTimer > 0 && --doorTimer == 0 && doorOpen) {
+            doorOpen = false; doorTicks = 0;
+            level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
+        }
         boolean open = entityData.get(VIEWERS) > 0;
-        if (open && lid == 0f) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.CHEST_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
-        if (!open && lid >= 1f) level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
-        lidO = lid; lid = Mth.approach(lid, open ? 1f : 0f, 0.1f);
+        if (open != lidOpen) {
+            lidOpen = open; lidTicks = 0;
+            level().playLocalSound(getX(), getY(), getZ(), open ? net.minecraft.sounds.SoundEvents.CHEST_OPEN : net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
+        }
+        if (doorTicks < 100) doorTicks++;
+        if (lidTicks < 100) lidTicks++;
     }
     public float inForward, inTurn, inPitch, inYaw;
     public boolean inJump, inDown;
