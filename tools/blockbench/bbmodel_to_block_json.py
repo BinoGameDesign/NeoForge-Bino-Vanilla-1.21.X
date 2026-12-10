@@ -33,6 +33,8 @@ for e in d["elements"]:
         out["rotation"] = {"angle": rot[a], "axis": "xyz"[a], "origin": e.get("origin", [8, 8, 8])}
         if e.get("rescale"): out["rotation"]["rescale"] = True
     if e.get("shade") is False: out["shade"] = False
+    if e.get("light_emission", 0) > 0:   # brilho (NeoForge): luzinhas da folha decorada
+        out["neoforge_data"] = {"block_light": int(e["light_emission"]), "sky_light": int(e["light_emission"])}
     faces = {}
     for f, fd in e["faces"].items():
         if fd.get("texture") is None: continue
