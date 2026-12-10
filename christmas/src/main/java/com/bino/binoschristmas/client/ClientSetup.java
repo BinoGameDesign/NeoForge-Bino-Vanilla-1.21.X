@@ -51,6 +51,8 @@ public final class ClientSetup {
                     model = new com.bino.binoschristmas.hat.SantaHatModel(models.bakeLayer(com.bino.binoschristmas.hat.SantaHatModel.BODY),
                             models.bakeLayer(com.bino.binoschristmas.hat.SantaHatModel.HAT));
                 }
+                model.wearer = entity;
+                model.partialTick = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
                 return model;
             }
         }, ChristmasRegistry.SANTA_HAT.get());

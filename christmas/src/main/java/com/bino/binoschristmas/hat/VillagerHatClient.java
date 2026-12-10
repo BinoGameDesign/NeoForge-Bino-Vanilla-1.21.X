@@ -52,6 +52,7 @@ public final class VillagerHatClient {
         ps.translate(0f, -1.501f, 0f);
         headed.getHead().translateAndRotate(ps);
         ps.translate(0f, -2f / 16f, 0f);   // a cabeca do aldeao e 2 px mais alta que a do jogador
+        HatSpring.apply(hat, le, pt);
         hat.render(ps, e.getMultiBufferSource().getBuffer(RenderType.entityCutoutNoCull(SantaHatItem.TEXTURE)), e.getPackedLight(),
                 LivingEntityRenderer.getOverlayCoords(le, 0f));
         ps.popPose();

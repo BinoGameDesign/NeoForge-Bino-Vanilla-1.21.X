@@ -17,6 +17,9 @@ public class SantaHatModel extends HumanoidModel<LivingEntity> {
     public static final ModelLayerLocation HAT = new ModelLayerLocation(BinosChristmas.id("santa_hat"), "main");
 
     private final ModelPart hatPart;
+    /** quem esta usando a toca neste desenho (posto pelo getHumanoidArmorModel) - para os pulinhos */
+    public LivingEntity wearer;
+    public float partialTick;
 
     public SantaHatModel(ModelPart body, ModelPart hat) {
         super(body);
@@ -30,6 +33,7 @@ public class SantaHatModel extends HumanoidModel<LivingEntity> {
         ps.pushPose();
         if (young) { ps.scale(0.75f, 0.75f, 0.75f); ps.translate(0f, 1f, 0f); }
         head.translateAndRotate(ps);
+        HatSpring.apply(hatPart, wearer, partialTick);
         hatPart.render(ps, vc, light, overlay, color);
         ps.popPose();
     }
