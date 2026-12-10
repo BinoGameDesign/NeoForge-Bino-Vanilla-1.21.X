@@ -1,0 +1,130 @@
+{
+ "credit": "Bino's Christmas+/Natural+ - folhagem fofa",
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout_mipped",
+ "ambientocclusion": true,
+ "textures": {
+  "particle": "#all"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#all",
+     "cullface": "north",
+     "tintindex": 0
+    },
+    "south": {
+     "texture": "#all",
+     "cullface": "south",
+     "tintindex": 0
+    },
+    "east": {
+     "texture": "#all",
+     "cullface": "east",
+     "tintindex": 0
+    },
+    "west": {
+     "texture": "#all",
+     "cullface": "west",
+     "tintindex": 0
+    },
+    "up": {
+     "texture": "#all",
+     "cullface": "up",
+     "tintindex": 0
+    },
+    "down": {
+     "texture": "#all",
+     "cullface": "down",
+     "tintindex": 0
+    }
+   }
+  },
+  {
+   "from": [
+    -2.5,
+    -2.5,
+    -2.5
+   ],
+   "to": [
+    18.5,
+    18.5,
+    18.5
+   ],
+   "shade": true,
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "tintindex": 0
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "tintindex": 0
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "tintindex": 0
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "tintindex": 0
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "tintindex": 0
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all",
+     "tintindex": 0
+    }
+   }
+  }
+ ]
+}

@@ -1,85 +1,153 @@
 {
-  "parent": "minecraft:block/block",
-  "render_type": "minecraft:cutout_mipped",
-  "textures": {
-    "particle": "binoschristmas:block/christmas_leaves",
-    "all": "binoschristmas:block/christmas_leaves",
-    "lights": "binoschristmas:block/christmas_leaves_lights"
-  },
-  "elements": [
-    {
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "texture": "#all",
-          "cullface": "north"
-        },
-        "south": {
-          "texture": "#all",
-          "cullface": "south"
-        },
-        "east": {
-          "texture": "#all",
-          "cullface": "east"
-        },
-        "west": {
-          "texture": "#all",
-          "cullface": "west"
-        },
-        "up": {
-          "texture": "#all",
-          "cullface": "up"
-        },
-        "down": {
-          "texture": "#all",
-          "cullface": "down"
-        }
-      }
+ "parent": "minecraft:block/block",
+ "render_type": "minecraft:cutout_mipped",
+ "textures": {
+  "particle": "binoschristmas:block/christmas_leaves",
+  "all": "binoschristmas:block/christmas_leaves",
+  "lights": "binoschristmas:block/christmas_leaves_lights"
+ },
+ "elements": [
+  {
+   "from": [
+    0,
+    0,
+    0
+   ],
+   "to": [
+    16,
+    16,
+    16
+   ],
+   "faces": {
+    "north": {
+     "texture": "#all",
+     "cullface": "north"
     },
-    {
-      "from": [
-        -0.02,
-        -0.02,
-        -0.02
-      ],
-      "to": [
-        16.02,
-        16.02,
-        16.02
-      ],
-      "neoforge_data": {
-        "block_light": 15,
-        "sky_light": 15
-      },
-      "faces": {
-        "north": {
-          "texture": "#lights"
-        },
-        "south": {
-          "texture": "#lights"
-        },
-        "east": {
-          "texture": "#lights"
-        },
-        "west": {
-          "texture": "#lights"
-        },
-        "up": {
-          "texture": "#lights"
-        },
-        "down": {
-          "texture": "#lights"
-        }
-      }
+    "south": {
+     "texture": "#all",
+     "cullface": "south"
+    },
+    "east": {
+     "texture": "#all",
+     "cullface": "east"
+    },
+    "west": {
+     "texture": "#all",
+     "cullface": "west"
+    },
+    "up": {
+     "texture": "#all",
+     "cullface": "up"
+    },
+    "down": {
+     "texture": "#all",
+     "cullface": "down"
     }
-  ]
+   }
+  },
+  {
+   "from": [
+    -2.5,
+    -2.5,
+    -2.5
+   ],
+   "to": [
+    18.5,
+    18.5,
+    18.5
+   ],
+   "faces": {
+    "north": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    },
+    "south": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    },
+    "east": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    },
+    "west": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    },
+    "up": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    },
+    "down": {
+     "uv": [
+      0,
+      0,
+      16,
+      16
+     ],
+     "texture": "#all"
+    }
+   }
+  },
+  {
+   "from": [
+    -0.02,
+    -0.02,
+    -0.02
+   ],
+   "to": [
+    16.02,
+    16.02,
+    16.02
+   ],
+   "neoforge_data": {
+    "block_light": 15,
+    "sky_light": 15
+   },
+   "faces": {
+    "north": {
+     "texture": "#lights"
+    },
+    "south": {
+     "texture": "#lights"
+    },
+    "east": {
+     "texture": "#lights"
+    },
+    "west": {
+     "texture": "#lights"
+    },
+    "up": {
+     "texture": "#lights"
+    },
+    "down": {
+     "texture": "#lights"
+    }
+   }
+  }
+ ]
 }
