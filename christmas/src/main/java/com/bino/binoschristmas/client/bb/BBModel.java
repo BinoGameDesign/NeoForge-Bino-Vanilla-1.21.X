@@ -177,6 +177,19 @@ public final class BBModel {
         sprite = null;
     }
 
+    // desenha o modelo inteiro com OUTRA textura e uma cor so (ex.: o presente: camada do papel e camada da fita,
+    // cada uma cinza e pintada com o corante). Usa as UVs da textura 0 do .bbmodel.
+    public void renderAs(PoseStack ps, MultiBufferSource buf, int light, int overlay, ResourceLocation tex, int color, Bones bones) {
+        VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(tex));
+        forceColor = color;
+        ps.pushPose();
+        if (entity) ps.translate(8, 0, 8);
+        for (Object o : roots) draw(o, 0, ps, vc, light, overlay, i -> -1, bones);
+        ps.popPose();
+        forceColor = 0;
+    }
+
+    private int forceColor = 0;   // 0 = nao forca (cor de verdade sempre tem alfa)
     private static final int BLOCK_PASS = -100;
     private TextureAtlasSprite sprite;
 
@@ -230,7 +243,7 @@ public final class BBModel {
                 case 3 -> new Vector3f(-1, 0, 0); case 4 -> new Vector3f(0, 1, 0); default -> new Vector3f(0, -1, 0);
             };
             nrm.transform(n).normalize();
-            int col = f.tint >= 0 ? tint.applyAsInt(f.tint) : -1;
+            int col = forceColor != 0 ? forceColor : f.tint >= 0 ? tint.applyAsInt(f.tint) : -1;
             for (int i = 0; i < 4; i++) {
                 float[] q = uv[(i + 4 - shift) % 4];
                 float qu = asBlock ? sprite.getU(q[0]) : q[0], qv = asBlock ? sprite.getV(q[1]) : q[1];

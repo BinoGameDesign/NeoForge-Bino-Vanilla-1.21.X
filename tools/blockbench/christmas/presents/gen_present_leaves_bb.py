@@ -1,6 +1,7 @@
 # Christmas+ (10/12): .bbmodel para o Bino redesenhar:
 #   - christmas_leaves.bbmodel (Java Block): folha decorada = cubo + casca fofa + camada das luzinhas (que brilha);
-#   - present_<tamanho>.bbmodel (Modded Entity): os 6 tamanhos do presente, iguais ao desenho atual em codigo.
+#   - present_<tamanho>.bbmodel: OBSOLETO (11/12). Os presentes agora vem do modelo do Bino: present_sizes.py + present_split.py.
+#     Esta parte so roda com --presentes-antigos (senao apagaria os modelos novos).
 #     Ossos: body, body_pattern, ribbon, lid (tampa) > lid_pattern, lid_ribbon, bow (laco).
 #     Texturas: 0 = papel, 1 = fita, 2 = estampa (exemplo: listras). Tudo em CINZA: o jogo pinta com as cores do tear.
 # Rodar uma vez (sobrescreve):  python3 tools/blockbench/christmas/presents/gen_present_leaves_bb.py
@@ -44,6 +45,9 @@ m = {"meta": {"format_version": "4.10", "model_format": "java_block", "box_uv": 
 json.dump(m, open(os.path.join(D, "christmas_leaves.bbmodel"), "w"))
 
 # ---------------------------------------------------------------- presentes (mesma conta do PresentRenderer)
+import sys
+if "--presentes-antigos" not in sys.argv:
+    print("ok: christmas_leaves"); sys.exit()
 SIZES = {"tiny": (5, 5, 5), "small": (8, 7, 8), "block": (12, 11, 12), "long": (15, 5, 7), "flat": (13, 6, 13), "huge": (32, 24, 32)}
 for name, (w, h, d) in SIZES.items():
     lidH = max(1.2, h * 0.2); rb = min(max(min(w, d) * 0.18, 0.8), 3); s = max(1.0, rb)
