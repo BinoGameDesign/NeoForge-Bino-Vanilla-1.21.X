@@ -41,23 +41,24 @@ for n in SIZES:
     paper = Image.new("RGBA", (W, H), (0, 0, 0, 0)); ribbon = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     pp, rp = paper.load(), ribbon.load()
     for q in pap: pp[q] = gp(px[q])
-    for (x, y) in rib:
-        rp[x, y] = gr(px[x, y])
-        # papel por baixo da fita: so onde a fita esta no meio do papel (dos dois lados, na linha ou na coluna)
-        def scan(dx, dy):
-            for r in range(1, 8):
-                c = (x + dx * r, y + dy * r)
-                if not (0 <= c[0] < W and 0 <= c[1] < H) or px[c][3] == 0: return None
-                if c not in rib: return (r, c)
-            return None
-        best = None
-        for a, b in (((-1, 0), (1, 0)), ((0, -1), (0, 1))):
-            l, r = scan(*a), scan(*b)
-            if l and r:
-                c = min(l, r)
-                if best is None or c[0] < best[0]: best = c
-        best = best[1] if best else None
-        if best: pp[x, y] = gp(px[best])
+    for (x, y) in rib: rp[x, y] = gr(px[x, y])
+    # papel por baixo da fita: dentro de cada face (pelas UVs do modelo), a fita vira o papel mais perto da mesma face.
+    # Face so de fita (o laco) fica vazia.
+    rects = []
+    for e in m["elements"]:
+        for f in e.get("faces", {}).values():
+            if "uv" not in f: continue
+            u0, v0, u1, v1 = f["uv"]
+            x0, x1 = sorted((int(round(u0)), int(round(u1)))); y0, y1 = sorted((int(round(v0)), int(round(v1))))
+            if x1 > x0 and y1 > y0: rects.append((x0, y0, x1, y1))
+    for (x0, y0, x1, y1) in rects:
+        cells = [(x, y) for y in range(y0, min(y1, H)) for x in range(x0, min(x1, W))]
+        src = [c for c in cells if c not in rib and px[c][3] > 0]
+        if not src: continue
+        for c in cells:
+            if c in rib:
+                q = min(src, key=lambda s_: (abs(s_[0] - c[0]) + abs(s_[1] - c[1]), s_))
+                pp[c] = gp(px[q])
     paper.save(os.path.join(A, f"textures/entity/present/present_{n}_paper.png"))
     ribbon.save(os.path.join(A, f"textures/entity/present/present_{n}_ribbon.png"))
     shutil.copy(path, os.path.join(A, f"bbmodel/present_{n}.bbmodel"))
