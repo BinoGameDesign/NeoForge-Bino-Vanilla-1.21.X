@@ -24,6 +24,7 @@ public final class HatSpring {
     public static void apply(ModelPart mesh, LivingEntity e, float pt) {
         ModelPart hat = mesh.getChild("hat"), tip = hat.getChild("tip"), tip2 = tip.getChild("tip2");
         hat.resetPose(); tip.resetPose(); tip2.resetPose();
+        hat.y += 1.5f;   // (10/12) toca um pouco mais baixa na cabeca (y para baixo e positivo)
         if (e == null) return;
         State s = STATES.computeIfAbsent(e.getId(), k -> new State());
         double now = Util.getMillis() / 1000.0;

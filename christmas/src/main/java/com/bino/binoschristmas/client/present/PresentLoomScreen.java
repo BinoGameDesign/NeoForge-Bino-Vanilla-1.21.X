@@ -66,9 +66,7 @@ public class PresentLoomScreen extends AbstractContainerScreen<PresentLoomMenu> 
     private static void box(GuiGraphics g, int x, int y, int w, int h, Wrap wr) {
         int lid = 5;
         g.fill(x + 1, y + lid, x + w - 1, y + h, PresentRenderer.color(wr.paper()));
-        if (wr.pattern() > 0) tinted(g, PresentRenderer.pattern(wr.pattern()), x + 1, y + lid, w - 2, h - lid, PresentRenderer.color(wr.patternColor()));
         g.fill(x, y + 1, x + w, y + lid, PresentRenderer.color(wr.paper()));
-        if (wr.pattern() > 0) tinted(g, PresentRenderer.pattern(wr.pattern()), x, y + 1, w, lid - 1, PresentRenderer.color(wr.patternColor()));
         int rc = PresentRenderer.color(wr.ribbon()), cx = x + w / 2;
         g.fill(cx - 2, y + 1, cx + 2, y + h, rc);
         g.fill(x + 1, y + lid + (h - lid) / 2 - 1, x + w - 1, y + lid + (h - lid) / 2 + 2, rc);

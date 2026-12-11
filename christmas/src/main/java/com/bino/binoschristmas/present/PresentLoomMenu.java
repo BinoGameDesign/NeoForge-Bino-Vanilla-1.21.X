@@ -20,8 +20,9 @@ import net.minecraft.world.level.block.Blocks;
 // pintar na grade e pega o resultado (gasta 1 corante). Opcoes: papel, fita, as estampas (na cor do corante) e
 // "tirar estampa" (nao gasta corante). So muda o visual da caixa; o que tem dentro continua igual.
 public class PresentLoomMenu extends AbstractContainerMenu {
-    public static final int PAPER = 0, RIBBON = 1, CLEAR = 2 + Wrap.PATTERNS.length - 1;   // 2.. = estampas 1..6
-    public static final int OPTIONS = CLEAR + 1;
+    // (10/12) o Bino tirou as estampas: no tear so se troca a cor do papel e a da fita (laco) com corante
+    public static final int PAPER = 0, RIBBON = 1, CLEAR = -1;
+    public static final int OPTIONS = 2;
 
     private final ContainerLevelAccess access;
     private final DataSlot selected = DataSlot.standalone();
@@ -66,8 +67,8 @@ public class PresentLoomMenu extends AbstractContainerMenu {
         if (opt == CLEAR) return w.pattern() == 0 ? null : new Wrap(w.paper(), 0, w.patternColor(), w.ribbon());
         if (!(dye().getItem() instanceof DyeItem d)) return null;
         int c = d.getDyeColor().getId();
-        if (opt == PAPER) return new Wrap(c, w.pattern(), w.patternColor(), w.ribbon());
-        if (opt == RIBBON) return new Wrap(w.paper(), w.pattern(), w.patternColor(), c);
+        if (opt == PAPER) return new Wrap(c, 0, w.patternColor(), w.ribbon());
+        if (opt == RIBBON) return new Wrap(w.paper(), 0, w.patternColor(), c);
         return new Wrap(w.paper(), opt - 1, c, w.ribbon());
     }
 

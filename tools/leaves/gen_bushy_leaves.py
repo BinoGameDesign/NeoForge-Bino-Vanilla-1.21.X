@@ -1,3 +1,4 @@
+# DESLIGADO (10/12): o Bino achou que a casca deixou as copas quadradas; ele vai modelar a folha (tools/leaves/leaves.bbmodel).
 # Folhagem "redonda"/fofa (10/12, pedido do Bino): todas as folhas do jogo ganham uma casca maior em volta do cubo,
 # com a mesma textura vazada, que quebra o contorno quadrado das arvores. Cada bloco gira sorteado (4 posicoes),
 # para a copa nao ficar repetida.

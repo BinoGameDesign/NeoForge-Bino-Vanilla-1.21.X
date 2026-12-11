@@ -62,7 +62,6 @@ public class PresentRenderer implements BlockEntityRenderer<PresentBlockEntity> 
 
         // caixa (papel + estampa) e fitas de baixo
         draw(ps, buf, PAPER, body, color(wrap.paper()), light, overlay, 0);
-        if (wrap.pattern() > 0) draw(ps, buf, pattern(wrap.pattern()), body, color(wrap.patternColor()), light, overlay, 0.02f);
         draw(ps, buf, RIBBON, ribbon, color(wrap.ribbon()), light, overlay, 0);
 
         // tampa (com as fitas e o laco por cima)
@@ -79,7 +78,6 @@ public class PresentRenderer implements BlockEntityRenderer<PresentBlockEntity> 
         }
         List<Box> l = List.of(lidBox);
         draw(ps, buf, PAPER, l, color(wrap.paper()), light, overlay, 0);
-        if (wrap.pattern() > 0) draw(ps, buf, pattern(wrap.pattern()), l, color(wrap.patternColor()), light, overlay, 0.02f);
         if (!empty || open > 0) {
             List<Box> top = new ArrayList<>();
             top.add(new Box(-w / 2 - 0.5f, h - lidH - 0.05f, -rb / 2, w / 2 + 0.5f, h + 0.06f, rb / 2));
