@@ -34,7 +34,7 @@ public final class HatBandHud {
         }
         // olhando para cima a aba entra um pouco mais na tela; para baixo, sai
         float pitch = mc.player.getViewXRot(pt);
-        int y = Math.round(-lift + Mth.clamp(-pitch / 90f, -0.6f, 1f) * P * 2);
+        int y = P + Math.round(-lift + Mth.clamp(-pitch / 90f, -0.6f, 1f) * P * 2);
         int w = g.guiWidth();
         int tile = 10 * P;
         for (int x = 0; x < w; x += tile) {
