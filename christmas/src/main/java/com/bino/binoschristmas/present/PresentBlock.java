@@ -79,7 +79,7 @@ public class PresentBlock extends BaseEntityBlock {
         if (!(level.getBlockEntity(pos) instanceof PresentBlockEntity be) || be.opening()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
         if (!player.isSecondaryUseActive() && !be.contents.isEmpty()) {   // (13/12) mao vazia: abrir; agachado: girar
-            be.startOpening();
+            be.startOpening(player);
             return InteractionResult.CONSUME;
         }
         if (hit.getDirection() == Direction.UP) be.vertical = !be.vertical;            // agachado (ou caixa vazia), por cima: deita/levanta

@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.phys.AABB;
+import org.joml.Vector3f;
 
 
 // Desenho do presente: o modelo do Bino (bbmodel/present_<tamanho>.bbmodel), desenhado duas vezes com a mesma forma:
@@ -42,6 +43,9 @@ public class PresentRenderer implements BlockEntityRenderer<PresentBlockEntity> 
         float open = be.openStart < 0 ? 0 : Mth.clamp((Minecraft.getInstance().level.getGameTime() - be.openStart + pt) / PresentBlockEntity.OPEN_TICKS, 0, 1);
         boolean ribbon = !empty || open > 0;
         float w = sz.w, lid = sz.lid;
+        // direcao "para longe do jogador que abriu", no espaco do modelo (o modelo esta girado pelo yaw do presente)
+        double away = Math.toRadians(be.openToward + 180 - be.yaw() * 90.0);
+        float ax = (float) -Math.sin(away), az = (float) Math.cos(away);
 
         ps.pushPose();
         ps.translate(0.5, 0, 0.5);
@@ -61,11 +65,10 @@ public class PresentRenderer implements BlockEntityRenderer<PresentBlockEntity> 
                     p.translate(w / 2 + w / 2 * c + 0.3f, w / 2 * s, 0);
                     p.mulPose(Axis.ZP.rotationDegrees(-a));
                     p.translate(0, -lid, 0);
-                } else if (open > 0) {      // abrindo: a tampa sobe e gira
+                } else if (open > 0) {      // abrindo: a tampa sobe e tomba para longe de quem abriu
                     float e = 1 - (1 - open) * (1 - open);
-                    p.translate(0, e * 14f, e * 6f);
-                    p.mulPose(Axis.XP.rotationDegrees(e * 70f));
-                    p.mulPose(Axis.YP.rotationDegrees(e * 40f));
+                    p.translate(ax * e * 7f, e * 12f, az * e * 7f);
+                    p.mulPose(Axis.of(new Vector3f(az, 0, -ax)).rotationDegrees(e * 75f));
                 }
             } else if (group.startsWith("la") && (!ribbon || open >= 0.25f)) {
                 p.scale(0.0001f, 0.0001f, 0.0001f);   // "laço": some
@@ -81,7 +84,8 @@ public class PresentRenderer implements BlockEntityRenderer<PresentBlockEntity> 
         if (open > 0 && !empty) {
             ps.pushPose();
             float e = Mth.clamp(open * 1.3f, 0, 1);
-            ps.translate(0, lid * 0.5f + e * 14f, 0);
+            double tw = Math.toRadians(be.openToward - be.yaw() * 90.0);   // no espaco do modelo
+            ps.translate(-Math.sin(tw) * e * 3f, lid * 0.5f + e * 14f, Math.cos(tw) * e * 3f);   // sobe indo para o jogador
             ps.scale(16f, 16f, 16f);
             ps.mulPose(Axis.YP.rotationDegrees((Minecraft.getInstance().level.getGameTime() + pt) * 12f));
             ps.scale(0.6f + e * 0.3f, 0.6f + e * 0.3f, 0.6f + e * 0.3f);
