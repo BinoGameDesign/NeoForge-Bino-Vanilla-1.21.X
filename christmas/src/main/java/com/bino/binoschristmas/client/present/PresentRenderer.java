@@ -71,9 +71,10 @@ public class PresentRenderer implements BlockEntityRenderer<PresentBlockEntity> 
                 p.scale(0.0001f, 0.0001f, 0.0001f);   // "laço": some
             }
         };
-        // papel primeiro, fita por cima (mesma forma; a fita ganha no empate de profundidade)
+        // papel e, por cima, a fita: mesma forma, a fita 0,04 px maior (com shaders a ordem do desenho muda; sem isso o papel
+        // cobria a fita dos lados e sobrava so o laco)
         model.renderAs(ps, buf, light, overlay, layer(sz, "paper"), color(wrap.paper()), bones);
-        if (ribbon) model.renderAs(ps, buf, light, overlay, layer(sz, "ribbon"), color(wrap.ribbon()), bones);
+        if (ribbon) model.renderAs(ps, buf, light, overlay, layer(sz, "ribbon"), color(wrap.ribbon()), bones, 0.04f * Math.max(1f, sz.w / 10f));
         ps.popPose();
 
         // abrindo: o item sobe girando de dentro da caixa

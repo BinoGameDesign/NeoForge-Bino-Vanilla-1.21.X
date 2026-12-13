@@ -180,15 +180,24 @@ public final class BBModel {
     // desenha o modelo inteiro com OUTRA textura e uma cor so (ex.: o presente: camada do papel e camada da fita,
     // cada uma cinza e pintada com o corante). Usa as UVs da textura 0 do .bbmodel.
     public void renderAs(PoseStack ps, MultiBufferSource buf, int light, int overlay, ResourceLocation tex, int color, Bones bones) {
+        renderAs(ps, buf, light, overlay, tex, color, bones, 0f);
+    }
+
+    // grow: cada cubo cresce esse tanto (em pixels) para todos os lados. Camada por cima de outra igual (ex.: a fita
+    // do presente sobre o papel) precisa disso: com shaders a ordem do desenho muda e o empate de profundidade nao vale.
+    public void renderAs(PoseStack ps, MultiBufferSource buf, int light, int overlay, ResourceLocation tex, int color, Bones bones, float grow) {
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(tex));
         forceColor = color;
+        this.grow = grow;
         ps.pushPose();
         if (entity) ps.translate(8, 0, 8);
         for (Object o : roots) draw(o, 0, ps, vc, light, overlay, i -> -1, bones);
         ps.popPose();
         forceColor = 0;
+        this.grow = 0f;
     }
 
+    private float grow = 0f;
     private int forceColor = 0;   // 0 = nao forca (cor de verdade sempre tem alfa)
     private static final int BLOCK_PASS = -100;
     private TextureAtlasSprite sprite;
@@ -223,7 +232,7 @@ public final class BBModel {
         rotate(ps, c.origin, c.rot);
         Matrix4f mat = ps.last().pose();
         Matrix3f nrm = ps.last().normal();
-        float x0 = c.from.x, y0 = c.from.y, z0 = c.from.z, x1 = c.to.x, y1 = c.to.y, z1 = c.to.z;
+        float x0 = c.from.x - grow, y0 = c.from.y - grow, z0 = c.from.z - grow, x1 = c.to.x + grow, y1 = c.to.y + grow, z1 = c.to.z + grow;
         for (Face f : c.faces) {
             if (f == null) continue;
             boolean asBlock = sprite != null && c.block();

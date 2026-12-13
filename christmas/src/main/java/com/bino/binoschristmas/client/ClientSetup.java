@@ -38,6 +38,12 @@ public final class ClientSetup {
         e.registerLayerDefinition(com.bino.binoschristmas.client.sleigh.SleighRenderer.LAYER, com.bino.binoschristmas.client.sleigh.SleighModelData::createBodyLayer);
     }
 
+    // (13/12) faixinha da toca no alto da tela em primeira pessoa
+    @SubscribeEvent
+    public static void guiLayers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) {
+        e.registerBelowAll(com.bino.binoschristmas.hat.HatBandHud.ID, com.bino.binoschristmas.hat.HatBandHud::render);
+    }
+
     // toca de Natal: desenho 3D na cabeca
     @SubscribeEvent
     public static void itemExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) {
