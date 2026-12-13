@@ -30,6 +30,7 @@ public class SantaHatModel extends HumanoidModel<LivingEntity> {
 
     @Override
     public void renderToBuffer(PoseStack ps, VertexConsumer vc, int light, int overlay, int color) {
+        if (!head.visible) return;   // (13/12) primeira pessoa com o corpo do Movement: a camera fica dentro da cabeca
         ps.pushPose();
         if (young) { ps.scale(0.75f, 0.75f, 0.75f); ps.translate(0f, 1f, 0f); }
         head.translateAndRotate(ps);

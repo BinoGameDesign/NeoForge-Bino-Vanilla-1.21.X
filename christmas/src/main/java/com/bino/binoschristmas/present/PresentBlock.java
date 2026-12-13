@@ -78,12 +78,11 @@ public class PresentBlock extends BaseEntityBlock {
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
         if (!(level.getBlockEntity(pos) instanceof PresentBlockEntity be) || be.opening()) return InteractionResult.PASS;
         if (level.isClientSide) return InteractionResult.SUCCESS;
-        if (player.isSecondaryUseActive()) {   // agachado: abrir
-            if (be.contents.isEmpty()) return InteractionResult.PASS;
+        if (!player.isSecondaryUseActive() && !be.contents.isEmpty()) {   // (13/12) mao vazia: abrir; agachado: girar
             be.startOpening();
             return InteractionResult.CONSUME;
         }
-        if (hit.getDirection() == Direction.UP) be.vertical = !be.vertical;            // por cima: deita/levanta
+        if (hit.getDirection() == Direction.UP) be.vertical = !be.vertical;            // agachado (ou caixa vazia), por cima: deita/levanta
         else be.yaw = player.getDirection().getOpposite().get2DDataValue();           // pelo lado: vira para o jogador
         be.changed();
         level.playSound(null, pos, SoundEvents.BOOK_PAGE_TURN, SoundSource.BLOCKS, 0.6f, 1.6f);
