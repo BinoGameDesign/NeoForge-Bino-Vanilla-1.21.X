@@ -26,7 +26,7 @@ import org.jetbrains.annotations.Nullable;
 // Topo da chamine (saida): solta a fumaca da lareira acesa e e por onde os presentes entram
 public class ChimneyTopBlock extends BaseEntityBlock {
     public static final MapCodec<ChimneyTopBlock> CODEC = simpleCodec(ChimneyTopBlock::new);
-    private static final VoxelShape SHAPE = box(1, 0, 1, 15, 15, 15);
+    private static final VoxelShape SHAPE = box(2.5, 0, 2.5, 13.5, 15, 13.5);   // (14/12) topo mais fino
     public ChimneyTopBlock(Properties p) { super(p); }
     @Override protected MapCodec<? extends BaseEntityBlock> codec() { return CODEC; }
     @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.MODEL; }
@@ -58,7 +58,7 @@ public class ChimneyTopBlock extends BaseEntityBlock {
         if (fp == null || !level.getBlockState(fp).getValue(FireplaceBlock.LIT)) return;
         for (int i = 0; i < 2; i++)
             level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true,
-                    pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.4, pos.getY() + 1.0, pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.4,
+                    pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.15, pos.getY() + 1.1, pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.15,
                     0, 0.06 + r.nextDouble() * 0.02, 0);
     }
 }

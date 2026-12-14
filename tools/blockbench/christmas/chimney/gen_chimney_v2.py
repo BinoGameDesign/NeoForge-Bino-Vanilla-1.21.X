@@ -171,32 +171,36 @@ def fireplace(lit):
     m.save()
 
 def pipe():
+    # (14/12) mais fino: 8 px de miolo (antes 11,4)
     m = M("chimney_pipe")
-    m.box("tubo", "miolo", [2.3, 0, 2.3], [13.7, 16, 13.7], {"north": "ch_mortar", "south": "ch_mortar", "east": "ch_mortar", "west": "ch_mortar"})
-    m.courses("tubo", "fileira", 2.3, 13.7, 2.3, 13.7, 0.25, 16, "nswe", "ch_brick")
+    m.box("tubo", "miolo", [4.3, 0, 4.3], [11.7, 16, 11.7], {"north": "ch_mortar", "south": "ch_mortar", "east": "ch_mortar", "west": "ch_mortar"})
+    m.courses("tubo", "fileira", 4.3, 11.7, 4.3, 11.7, 0.25, 16, "nswe", "ch_brick")
     m.save()
 
 def top():
     m = M("chimney_top")
-    m.box("tubo", "miolo", [2.3, 0, 2.3], [13.7, 11, 13.7], {"north": "ch_mortar", "south": "ch_mortar", "east": "ch_mortar", "west": "ch_mortar"})
-    m.courses("tubo", "fileira", 2.3, 13.7, 2.3, 13.7, 0.25, 10.25, "nswe", "ch_brick")
+    m.box("tubo", "miolo", [4.3, 0, 4.3], [11.7, 11, 11.7], {"north": "ch_mortar", "south": "ch_mortar", "east": "ch_mortar", "west": "ch_mortar"})
+    m.courses("tubo", "fileira", 4.3, 11.7, 4.3, 11.7, 0.25, 10.25, "nswe", "ch_brick")
     # cinta de tijolo que vai abrindo (2 degraus) e laje de pedra com o buraco da fumaca
-    m.courses("coroa", "cinta_1", 1.8, 14.2, 1.8, 14.2, 10.5, 12, "nswe", "ch_brick")
-    m.courses("coroa", "cinta_2", 1.2, 14.8, 1.2, 14.8, 12, 13.5, "nswe", "ch_brick")
-    for nm, fr, to in (("laje_n", [0.8, 13.5, 0.8], [15.2, 14.5, 5]), ("laje_s", [0.8, 13.5, 11], [15.2, 14.5, 15.2]),
-                       ("laje_o", [0.8, 13.5, 5], [5, 14.5, 11]), ("laje_l", [11, 13.5, 5], [15.2, 14.5, 11])):
+    m.courses("coroa", "cinta_1", 3.8, 12.2, 3.8, 12.2, 10.5, 12, "nswe", "ch_brick")
+    m.courses("coroa", "cinta_2", 3.2, 12.8, 3.2, 12.8, 12, 13.5, "nswe", "ch_brick")
+    for nm, fr, to in (("laje_n", [2.8, 13.5, 2.8], [13.2, 14.5, 6.25]), ("laje_s", [2.8, 13.5, 9.75], [13.2, 14.5, 13.2]),
+                       ("laje_o", [2.8, 13.5, 6.25], [6.25, 14.5, 9.75]), ("laje_l", [9.75, 13.5, 6.25], [13.2, 14.5, 9.75])):
         m.box("coroa", nm, fr, to, {"all": "ch_stone"})
-    m.box("coroa", "chamine_por_dentro", [5, 11, 5], [11, 13.6, 11], {"up": "ch_flue"})
+    m.box("coroa", "chamine_por_dentro", [6.25, 11, 6.25], [9.75, 13.6, 9.75], {"up": "ch_flue"})
     # pote de barro em cima
-    for nm, fr, to in (("pote_n", [5.5, 14.5, 5.5], [10.5, 17, 6.5]), ("pote_s", [5.5, 14.5, 9.5], [10.5, 17, 10.5]),
-                       ("pote_o", [5.5, 14.5, 6.5], [6.5, 17, 9.5]), ("pote_l", [9.5, 14.5, 6.5], [10.5, 17, 9.5])):
+    for nm, fr, to in (("pote_n", [6.25, 14.5, 6.25], [9.75, 17, 7]), ("pote_s", [6.25, 14.5, 9], [9.75, 17, 9.75]),
+                       ("pote_o", [6.25, 14.5, 7], [7, 17, 9]), ("pote_l", [9, 14.5, 7], [9.75, 17, 9])):
         m.box("pote", nm, fr, to, {"all": "ch_pot"})
-    m.box("pote", "borda", [5, 17, 5], [11, 17.5, 11], {"north": "ch_pot", "south": "ch_pot", "east": "ch_pot", "west": "ch_pot", "down": "ch_pot"})
-    m.box("pote", "borda_cima_n", [5, 17.5, 5], [11, 17.6, 6.5], {"up": "ch_pot"})
-    m.box("pote", "borda_cima_s", [5, 17.5, 9.5], [11, 17.6, 11], {"up": "ch_pot"})
-    m.box("pote", "borda_cima_o", [5, 17.5, 6.5], [6.5, 17.6, 9.5], {"up": "ch_pot"})
-    m.box("pote", "borda_cima_l", [9.5, 17.5, 6.5], [11, 17.6, 9.5], {"up": "ch_pot"})
-    m.box("pote", "fundo_escuro", [6.5, 14.5, 6.5], [9.5, 15, 9.5], {"up": "ch_flue"})
+    m.box("pote", "borda", [5.9, 17, 5.9], [10.1, 17.5, 10.1], {"north": "ch_pot", "south": "ch_pot", "east": "ch_pot", "west": "ch_pot", "down": "ch_pot"})
+    m.box("pote", "borda_cima_n", [5.9, 17.5, 5.9], [10.1, 17.6, 7], {"up": "ch_pot"})
+    m.box("pote", "borda_cima_s", [5.9, 17.5, 9], [10.1, 17.6, 10.1], {"up": "ch_pot"})
+    m.box("pote", "borda_cima_o", [5.9, 17.5, 7], [7, 17.6, 9], {"up": "ch_pot"})
+    m.box("pote", "borda_cima_l", [9, 17.5, 7], [10.1, 17.6, 9], {"up": "ch_pot"})
+    m.box("pote", "fundo_escuro", [7, 14.5, 7], [9, 15, 9], {"up": "ch_flue"})
     m.save()
 
-fireplace(False); fireplace(True); pipe(); top()
+import sys
+# (14/12) a lareira agora e a do Bino (fireplace.bbmodel; a acesa sai de make_lit.py): so roda a lareira com --lareira
+if "--lareira" in sys.argv: fireplace(False); fireplace(True)
+pipe(); top()
