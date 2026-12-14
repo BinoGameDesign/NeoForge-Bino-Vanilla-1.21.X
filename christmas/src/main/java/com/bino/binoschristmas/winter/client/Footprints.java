@@ -36,7 +36,8 @@ import java.util.Map;
 
 // Pegadas na neve: quem anda em cima de neve deixa marcas no formato do pe dele (14/12): bota (gente e monstros de
 // duas pernas), casco fendido (vaca, ovelha, porco, cabra, rena...), casco redondo (cavalo, burro, lhama), pata
-// (gato, raposa, coelho), pata grande (lobo, urso), passaro (galinha), pezinhos (aranha, creeper), mancha (slime, golem).
+// (gato, raposa, coelho), pata grande (lobo, urso), passaro (galinha), pe de pato do sapo (os dois juntos),
+// pezinhos (aranha, creeper), mancha (slime, golem). Gente: sola quadrada de 4x4 px, como a perna do Minecraft.
 // Bichos de 4 patas deixam par de tras tambem. O treno deixa o rastro continuo dos dois patins.
 // Alternando pe esquerdo e direito. Somem em ~40 s (mais rapido com neve caindo). So no cliente.
 @EventBusSubscriber(modid = WinterGate.MODID, value = Dist.CLIENT)
@@ -44,9 +45,9 @@ public final class Footprints {
     private Footprints() {}
 
     enum Kind {
-        BOOT(0.22f, 0.6f, 0.13f, false), CLOVEN(0.16f, 0.6f, 0.18f, true), ROUND_HOOF(0.2f, 0.85f, 0.22f, true),
+        BOOT(0.125f, 1f, 0.125f, false), CLOVEN(0.16f, 0.6f, 0.18f, true), ROUND_HOOF(0.2f, 0.85f, 0.22f, true),
         PAW(0.14f, 0.9f, 0.12f, true), BIG_PAW(0.24f, 0.9f, 0.22f, true), BIRD(0.16f, 0.9f, 0.08f, false),
-        DOTS(0.18f, 1f, 0.3f, false), BLOB(0.3f, 1f, 0f, false), RUNNER(0.12f, 1f, 0f, false);
+        DOTS(0.18f, 1f, 0.3f, false), BLOB(0.3f, 1f, 0f, false), FROG(0.13f, 1f, 0.12f, false), RUNNER(0.12f, 1f, 0f, false);
         final float size, aspect, side; final boolean fourLegs; final ResourceLocation tex;
         Kind(float size, float aspect, float side, boolean fourLegs) {
             this.size = size; this.aspect = aspect; this.side = side; this.fourLegs = fourLegs;
@@ -84,6 +85,7 @@ public final class Footprints {
             float sc = le.getScale() * (le.isBaby() ? 0.6f : 1f) * (kind == Kind.BOOT ? 1f : body);
             double side = (w.left ? 1 : -1) * kind.side * sc;
             add(new Vec3(side, 0, 0), at, top, yaw, kind, sc, now);
+            if (kind == Kind.FROG) add(new Vec3(-side, 0, 0), at, top, yaw, kind, sc, now);   // sapo: os dois pes juntos
             // 4 patas: o par de tras, um pouco atras do corpo e do outro lado
             if (kind.fourLegs) add(new Vec3(-side, 0, -le.getBbWidth() * 0.75), at, top, yaw, kind, sc, now);
         }
@@ -128,7 +130,8 @@ public final class Footprints {
                 || e instanceof net.minecraft.world.entity.animal.Panda) return Kind.BIG_PAW;
         if (e instanceof net.minecraft.world.entity.animal.Cat || e instanceof net.minecraft.world.entity.animal.Ocelot
                 || e instanceof net.minecraft.world.entity.animal.Fox || e instanceof net.minecraft.world.entity.animal.Rabbit) return Kind.PAW;
-        if (e instanceof net.minecraft.world.entity.animal.Chicken || e instanceof net.minecraft.world.entity.animal.frog.Frog) return Kind.BIRD;
+        if (e instanceof net.minecraft.world.entity.animal.frog.Frog) return Kind.FROG;   // pe de pato, os dois juntos a cada pulo
+        if (e instanceof net.minecraft.world.entity.animal.Chicken) return Kind.BIRD;
         if (e instanceof Monster) return Kind.BOOT;   // zumbis, esqueletos, piglins...
         return Kind.CLOVEN;   // vaca, ovelha, porco, cabra, rena e o resto dos bichos
     }
