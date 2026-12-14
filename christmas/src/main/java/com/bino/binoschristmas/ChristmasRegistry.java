@@ -156,6 +156,11 @@ public final class ChristmasRegistry {
     public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, BinosChristmas.MOD_ID);
     public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> FALLING_LEAF =
             PARTICLES.register("falling_leaf", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    // (14/12) lareira: foguinho (no lugar da chama do jogo) e faiscas dos estalos
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> FIREPLACE_FLAME =
+            PARTICLES.register("fireplace_flame", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> FIREPLACE_SPARK =
+            PARTICLES.register("fireplace_spark", () -> new net.minecraft.core.particles.SimpleParticleType(false));
     public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.leaves.FallenLeavesBlock> FALLEN_LEAVES = BLOCKS.register("fallen_leaves",
             () -> new com.bino.binoschristmas.leaves.FallenLeavesBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.PLANT)
                     .noCollission().instabreak().sound(SoundType.AZALEA_LEAVES).noOcclusion().replaceable()

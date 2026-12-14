@@ -90,9 +90,24 @@ public class FireplaceBlock extends BaseEntityBlock {
         if (!s.getValue(LIT)) return;
         Direction f = s.getValue(FACING);
         double x = pos.getX() + 0.5 - f.getStepX() * 0.1, z = pos.getZ() + 0.5 - f.getStepZ() * 0.1;
-        if (r.nextInt(10) == 0) level.playLocalSound(x, pos.getY() + 0.3, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.6f + r.nextFloat(), r.nextFloat() * 0.7f + 0.6f, false);
+        // (14/12) estalo da madeira: som + punhado de faiscas pulando para fora da boca
+        if (r.nextInt(10) == 0) {
+            level.playLocalSound(x, pos.getY() + 0.3, z, SoundEvents.CAMPFIRE_CRACKLE, SoundSource.BLOCKS, 0.6f + r.nextFloat(), r.nextFloat() * 0.7f + 0.6f, false);
+            int n = 3 + r.nextInt(5);
+            for (int i = 0; i < n; i++) {
+                double out = 0.06 + r.nextDouble() * 0.08, sideV = (r.nextDouble() - 0.5) * 0.08;
+                level.addParticle(com.bino.binoschristmas.ChristmasRegistry.FIREPLACE_SPARK.get(),
+                        x + (r.nextDouble() - 0.5) * 0.3, pos.getY() + 0.3 + r.nextDouble() * 0.15, z + (r.nextDouble() - 0.5) * 0.3,
+                        f.getStepX() * out + f.getStepZ() * sideV, 0.08 + r.nextDouble() * 0.1, f.getStepZ() * out + f.getStepX() * sideV);
+            }
+        }
+        // faisca solta de vez em quando
+        if (r.nextInt(4) == 0)
+            level.addParticle(com.bino.binoschristmas.ChristmasRegistry.FIREPLACE_SPARK.get(), x + (r.nextDouble() - 0.5) * 0.3, pos.getY() + 0.35, z + (r.nextDouble() - 0.5) * 0.3,
+                    f.getStepX() * 0.03, 0.06 + r.nextDouble() * 0.05, f.getStepZ() * 0.03);
+        // foguinho (particula propria, o Bino edita as texturas)
         for (int i = 0; i < 2; i++)
-            level.addParticle(ParticleTypes.FLAME, x + (r.nextDouble() - 0.5) * 0.45, pos.getY() + 0.25 + r.nextDouble() * 0.2, z + (r.nextDouble() - 0.5) * 0.3, 0, 0.01, 0);
+            level.addParticle(com.bino.binoschristmas.ChristmasRegistry.FIREPLACE_FLAME.get(), x + (r.nextDouble() - 0.5) * 0.45, pos.getY() + 0.25 + r.nextDouble() * 0.2, z + (r.nextDouble() - 0.5) * 0.3, 0, 0.01, 0);
         if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.SMOKE, x, pos.getY() + 0.6, z, 0, 0.02, 0);
     }
 }
