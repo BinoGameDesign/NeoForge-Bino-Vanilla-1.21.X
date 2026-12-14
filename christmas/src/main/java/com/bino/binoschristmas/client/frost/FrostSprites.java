@@ -50,8 +50,23 @@ public final class FrostSprites implements SpriteSource {
         return BinosChristmas.id("frost/" + tex.getNamespace() + "/" + tex.getPath() + "_" + level);
     }
 
+    // (14/12) bordas de neve (SnowEdgeModel): recortes da textura de neve do jogo, com a beira irregular
+    public static final ResourceLocation SNOW_EDGE = BinosChristmas.id("snow/edge"), SNOW_CORNER = BinosChristmas.id("snow/corner");
+
     @Override
     public void run(ResourceManager rm, Output out) {
+        rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/snow.png")).ifPresent(res -> {
+            for (ResourceLocation id : new ResourceLocation[]{SNOW_EDGE, SNOW_CORNER}) {
+                boolean corner = id == SNOW_CORNER;
+                out.add(id, loader -> {
+                    try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
+                        return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), snowEdge(src, corner), ResourceMetadata.EMPTY);
+                    } catch (Exception ex) {
+                        return null;
+                    }
+                });
+            }
+        });
         var found = rm.listResources("textures/block", rl -> rl.getPath().endsWith(".png") && plant(rl.getPath().substring(rl.getPath().lastIndexOf('/') + 1)));
         found.forEach((file, res) -> {
             String path = file.getPath();
@@ -90,6 +105,24 @@ public final class FrostSprites implements SpriteSource {
             float v = 0.78f + 0.22f * Math.min(1f, lum * 1.6f) - (hash(y, x, seed + 7) < 0.2f ? 0.07f : 0f);
             int rr = (int) (230 * v), gg = (int) (240 * v), bb = (int) (255 * v);
             img.setPixelRGBA(x, y, 0xFF000000 | bb << 16 | gg << 8 | rr);
+        }
+        return img;
+    }
+
+    // borda: opaco perto da linha y=0 (encostado no bloco de neve), indo ate 2..6 px com beira ondulada e uns pontinhos
+    // soltos; canto: o mesmo em volta do canto (0,0)
+    static NativeImage snowEdge(NativeImage src, boolean corner) {
+        int w = src.getWidth();
+        NativeImage img = new NativeImage(w, w, true);
+        float k = w / 16f;
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++) {
+            float px = (x + 0.5f) / k, py = (y + 0.5f) / k;
+            float d, along;
+            if (corner) { d = (float) Math.sqrt(px * px + py * py); along = (float) Math.atan2(py, px) * 6f; }
+            else { d = py; along = px; }
+            float edge = 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
+            boolean on = d < edge || (d < edge + 1.6f && hash(x, y, 29) < 0.25f);
+            img.setPixelRGBA(x, y, on ? src.getPixelRGBA(x % src.getWidth(), y % src.getWidth()) | 0xFF000000 : 0);
         }
         return img;
     }
