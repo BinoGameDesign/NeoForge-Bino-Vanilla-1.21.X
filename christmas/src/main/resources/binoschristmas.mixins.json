@@ -9,7 +9,8 @@
   "client": [
     "client.HumanoidModelZiplineMixin",
     "client.ItemInHandLayerSleighMixin",
-    "client.CameraSleighSceneMixin"
+    "client.CameraSleighSceneMixin",
+    "client.LeavesFallMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -152,6 +152,15 @@ public final class ChristmasRegistry {
     public static final DeferredItem<BlockItem> CHRISTMAS_LEAVES_ITEM = ITEMS.registerSimpleBlockItem("christmas_leaves", CHRISTMAS_LEAVES);
     public static final DeferredItem<BlockItem> CHRISTMAS_STAR_ITEM = ITEMS.registerSimpleBlockItem("christmas_star", CHRISTMAS_STAR);
 
+    // ------------------------------------------------------------------ folhas caidas (14/12)
+    public static final DeferredRegister<net.minecraft.core.particles.ParticleType<?>> PARTICLES = DeferredRegister.create(Registries.PARTICLE_TYPE, BinosChristmas.MOD_ID);
+    public static final DeferredHolder<net.minecraft.core.particles.ParticleType<?>, net.minecraft.core.particles.SimpleParticleType> FALLING_LEAF =
+            PARTICLES.register("falling_leaf", () -> new net.minecraft.core.particles.SimpleParticleType(false));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.leaves.FallenLeavesBlock> FALLEN_LEAVES = BLOCKS.register("fallen_leaves",
+            () -> new com.bino.binoschristmas.leaves.FallenLeavesBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.PLANT)
+                    .noCollission().instabreak().sound(SoundType.AZALEA_LEAVES).noOcclusion().replaceable()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).randomTicks()));
+
     // ------------------------------------------------------------------ presentes
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Wrap>> WRAP = COMPONENTS.register("wrap",
             () -> DataComponentType.<Wrap>builder().persistent(Wrap.CODEC).networkSynchronized(Wrap.STREAM).build());
@@ -210,6 +219,7 @@ public final class ChristmasRegistry {
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);
+        PARTICLES.register(bus);
         BLOCK_ENTITIES.register(bus);
         COMPONENTS.register(bus);
         ARMOR.register(bus);
