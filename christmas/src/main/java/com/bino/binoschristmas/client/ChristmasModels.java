@@ -50,7 +50,22 @@ public final class ChristmasModels {
             BakedModel flat = models.get(key), solid = models.get(solid(n));
             if (flat != null && solid != null) models.put(key, new HeldItemModel(flat, solid));
         }
+        // (14/12) folhas do jogo: cantos arredondados so onde a copa termina
+        for (net.minecraft.world.level.block.Block b : LEAVES)
+            for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
+                ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
+                BakedModel m = models.get(key);
+                if (m != null && !(m instanceof com.bino.binoschristmas.client.leaves.RoundedLeavesModel))
+                    models.put(key, new com.bino.binoschristmas.client.leaves.RoundedLeavesModel(m));
+            }
     }
+
+    private static final net.minecraft.world.level.block.Block[] LEAVES = {
+            net.minecraft.world.level.block.Blocks.OAK_LEAVES, net.minecraft.world.level.block.Blocks.SPRUCE_LEAVES,
+            net.minecraft.world.level.block.Blocks.BIRCH_LEAVES, net.minecraft.world.level.block.Blocks.JUNGLE_LEAVES,
+            net.minecraft.world.level.block.Blocks.ACACIA_LEAVES, net.minecraft.world.level.block.Blocks.DARK_OAK_LEAVES,
+            net.minecraft.world.level.block.Blocks.MANGROVE_LEAVES, net.minecraft.world.level.block.Blocks.CHERRY_LEAVES,
+            net.minecraft.world.level.block.Blocks.AZALEA_LEAVES, net.minecraft.world.level.block.Blocks.FLOWERING_AZALEA_LEAVES};
 
     // modelo pronto (ou null se faltar: quem chama desenha o cubinho antigo)
     public static BakedModel get(ModelResourceLocation id) {

@@ -14,7 +14,6 @@ LEAVES = [("oak", True, None), ("spruce", True, None), ("birch", True, None), ("
           ("cherry", False, [(222, 140, 170), (240, 170, 196), (250, 196, 214), (200, 112, 146)]),
           ("azalea", False, [(86, 112, 40), (102, 132, 48), (120, 150, 58), (70, 94, 34)]),
           ("flowering_azalea", False, [(86, 112, 40), (102, 132, 48), (120, 150, 58), (196, 110, 190)])]
-N = 2   # tamanho do "chanfro" das quinas do cubo (px)
 
 def plane(name, frm, to, axis, angle, faces):
     return {"__comment": name, "from": frm, "to": to, "shade": False,
@@ -22,19 +21,11 @@ def plane(name, frm, to, axis, angle, faces):
             "faces": {f: {"uv": [0, 0, 16, 16], "texture": "#bushy", "tintindex": 0} for f in faces}}
 
 def boxes(tint):
-    # (14/12) cubo com as 12 arestas rebaixadas N px: 3 caixas cruzadas (uma "fina" em cada eixo). As faces de fora
-    # (na borda do bloco) somem encostadas em bloco solido (cullface); as rebaixadas ficam sempre. UV automatico
-    # (sai da posicao), entao a textura continua igual a do cubo normal.
+    # cubo normal; no jogo o RoundedLeavesModel troca as faces dele por uma versao com os cantos arredondados
+    # so onde a copa termina (le os vizinhos). Sem o mod Java (so o pacote de recursos), fica o cubo normal.
     t = {"tintindex": 0} if tint else {}
-    out = []
-    for axis in "xyz":
-        frm = [N, N, N]; to = [16 - N, 16 - N, 16 - N]
-        i = "xyz".index(axis); frm[i] = 0; to[i] = 16
-        faces = {}
-        for f, ax in (("west", "x"), ("east", "x"), ("down", "y"), ("up", "y"), ("north", "z"), ("south", "z")):
-            faces[f] = dict(texture="#all", **t, **({"cullface": f} if ax == axis else {}))
-        out.append({"from": frm, "to": to, "faces": faces})
-    return out
+    return [{"from": [0, 0, 0], "to": [16, 16, 16],
+             "faces": {f: dict(texture="#all", cullface=f, **t) for f in ("down", "up", "north", "south", "west", "east")}}]
 
 def base(tint):
     t = {"tintindex": 0} if tint else {}

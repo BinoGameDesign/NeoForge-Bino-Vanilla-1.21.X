@@ -7,120 +7,44 @@
     {
       "from": [
         0,
-        2,
-        2
-      ],
-      "to": [
-        16,
-        14,
-        14
-      ],
-      "faces": {
-        "west": {
-          "texture": "#all",
-          "tintindex": 0,
-          "cullface": "west"
-        },
-        "east": {
-          "texture": "#all",
-          "tintindex": 0,
-          "cullface": "east"
-        },
-        "down": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "up": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "north": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "south": {
-          "texture": "#all",
-          "tintindex": 0
-        }
-      }
-    },
-    {
-      "from": [
-        2,
         0,
-        2
-      ],
-      "to": [
-        14,
-        16,
-        14
-      ],
-      "faces": {
-        "west": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "east": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "down": {
-          "texture": "#all",
-          "tintindex": 0,
-          "cullface": "down"
-        },
-        "up": {
-          "texture": "#all",
-          "tintindex": 0,
-          "cullface": "up"
-        },
-        "north": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "south": {
-          "texture": "#all",
-          "tintindex": 0
-        }
-      }
-    },
-    {
-      "from": [
-        2,
-        2,
         0
       ],
       "to": [
-        14,
-        14,
+        16,
+        16,
         16
       ],
       "faces": {
-        "west": {
-          "texture": "#all",
-          "tintindex": 0
-        },
-        "east": {
-          "texture": "#all",
-          "tintindex": 0
-        },
         "down": {
           "texture": "#all",
+          "cullface": "down",
           "tintindex": 0
         },
         "up": {
           "texture": "#all",
+          "cullface": "up",
           "tintindex": 0
         },
         "north": {
           "texture": "#all",
-          "tintindex": 0,
-          "cullface": "north"
+          "cullface": "north",
+          "tintindex": 0
         },
         "south": {
           "texture": "#all",
-          "tintindex": 0,
-          "cullface": "south"
+          "cullface": "south",
+          "tintindex": 0
+        },
+        "west": {
+          "texture": "#all",
+          "cullface": "west",
+          "tintindex": 0
+        },
+        "east": {
+          "texture": "#all",
+          "cullface": "east",
+          "tintindex": 0
         }
       }
     },
