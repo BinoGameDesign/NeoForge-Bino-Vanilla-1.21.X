@@ -120,7 +120,8 @@ public final class FrostSprites implements SpriteSource {
             float d, along;
             if (corner) { d = (float) Math.sqrt(px * px + py * py); along = (float) Math.atan2(py, px) * 6f; }
             else { d = py; along = px; }
-            float edge = 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
+            float edge = corner ? 4.2f + 0.7f * (float) Math.sin(along * 0.7f)   // canto: quarto de circulo de ~4 px
+                    : 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
             boolean on = d < edge || (d < edge + 1.6f && hash(x, y, 29) < 0.25f);
             img.setPixelRGBA(x, y, on ? src.getPixelRGBA(x % src.getWidth(), y % src.getWidth()) | 0xFF000000 : 0);
         }
