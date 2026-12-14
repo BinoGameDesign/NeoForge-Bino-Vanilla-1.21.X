@@ -51,7 +51,9 @@ public final class ChristmasModels {
             if (flat != null && solid != null) models.put(key, new HeldItemModel(flat, solid));
         }
         // (14/12) folhas do jogo: cantos arredondados so onde a copa termina
-        for (net.minecraft.world.level.block.Block b : LEAVES)
+        java.util.List<net.minecraft.world.level.block.Block> leaves = new java.util.ArrayList<>(java.util.List.of(LEAVES));
+        leaves.add(com.bino.binoschristmas.ChristmasRegistry.CHRISTMAS_LEAVES.get());   // folha decorada (14/12)
+        for (net.minecraft.world.level.block.Block b : leaves)
             for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
                 ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
                 BakedModel m = models.get(key);

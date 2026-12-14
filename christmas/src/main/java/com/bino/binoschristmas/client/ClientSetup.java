@@ -81,6 +81,9 @@ public final class ClientSetup {
                         ? com.bino.binoschristmas.client.present.PresentRenderer.color(be.wrap().paper())
                         : com.bino.binoschristmas.client.present.PresentRenderer.color(com.bino.binoschristmas.present.Wrap.DEFAULT.paper()),
                 ChristmasRegistry.PRESENT.get());
+        // (14/12) folha decorada (modelo do Bino): folha de pinheiro do jogo, cor fixa de pinheiro
+        e.register((state, level, pos, tint) -> tint == 0 ? net.minecraft.world.level.FoliageColor.getEvergreenColor() : -1,
+                ChristmasRegistry.CHRISTMAS_LEAVES.get());
     }
 
     @SubscribeEvent
@@ -90,6 +93,9 @@ public final class ClientSetup {
             return tint == 0 ? com.bino.binoschristmas.client.present.PresentRenderer.color(w.paper())
                     : tint == 1 ? com.bino.binoschristmas.client.present.PresentRenderer.color(w.ribbon()) : -1;
         }, ChristmasRegistry.PRESENT_ITEM.get());
+        // (14/12) folha decorada: verde do pinheiro so na folha (tint 0); as bolinhas ficam com a cor da textura
+        e.register((stack, tint) -> tint == 0 ? net.minecraft.world.level.FoliageColor.getEvergreenColor() | 0xFF000000 : -1,
+                ChristmasRegistry.CHRISTMAS_LEAVES_ITEM.get());
     }
 
     @SubscribeEvent
