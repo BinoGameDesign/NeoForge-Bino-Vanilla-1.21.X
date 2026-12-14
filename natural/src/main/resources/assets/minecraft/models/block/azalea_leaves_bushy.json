@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/leaves_bushy_untinted",
+  "textures": {
+    "all": "minecraft:block/azalea_leaves",
+    "bushy": "minecraft:block/azalea_leaves_bushy"
+  }
+}
