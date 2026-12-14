@@ -1,3 +1,4 @@
+# OBSOLETO (14/12): substituido por gen_chimney_v2.py. NAO RODAR (apagaria os modelos novos).
 # Christmas+ (08/12): RASCUNHO da lareira, do tubo e do topo da chamine (Blockbench "Java Block") para o Bino editar.
 # Rodar UMA vez (sobrescreve os .bbmodel):  python3 tools/blockbench/christmas/chimney/gen_chimney.py
 # Depois de editar no Blockbench, passar para o jogo com bbmodel_to_block_json.py (ver LEIA-ME no fim deste arquivo).
