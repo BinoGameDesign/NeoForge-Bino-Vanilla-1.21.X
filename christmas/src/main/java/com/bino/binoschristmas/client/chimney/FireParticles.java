@@ -17,8 +17,8 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 // (14/12) Particulas da lareira acesa:
 //  - fireplace_flame: foguinho que sobe devagar dentro da boca, passando pelos quadros da animacao
 //    (textures/particle/fireplace_flame_0..N, do Bino) e encolhendo; brilha no escuro;
-//  - fireplace_spark: faisca de 1 pixel que pula para fora nos estalos da madeira, cai em arco, quica e apaga
-//    (amarelo -> laranja -> vermelho escuro).
+//  - fireplace_spark: faisca (textura do Bino) que pula para fora nos estalos da madeira, cai em arco, quica e apaga
+//    avermelhando.
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class FireParticles {
     private FireParticles() {}
@@ -60,17 +60,17 @@ public final class FireParticles {
             super(l, x, y, z, vx, vy, vz);
             pickSprite(s);
             xd = vx; yd = vy; zd = vz;
-            quadSize = 0.018f + random.nextFloat() * 0.012f;
+            quadSize = 0.035f + random.nextFloat() * 0.02f;   // textura do Bino: 8x8 com a faisca de 4x4 no meio
             lifetime = 14 + random.nextInt(18);
             gravity = 0.9f;
             friction = 0.96f;
             hasPhysics = true;
             color(0f);
         }
-        private void color(float t) {   // amarelo -> laranja -> vermelho escuro
-            rCol = 1f;
-            gCol = t < 0.5f ? 0.95f - t * 0.9f : 0.5f - (t - 0.5f) * 0.8f;
-            bCol = Math.max(0f, 0.55f - t * 1.4f);
+        private void color(float t) {   // a textura ja e colorida (do Bino): so vai avermelhando e escurecendo ao apagar
+            rCol = 1f - t * 0.25f;
+            gCol = 1f - t * 0.6f;
+            bCol = 1f - t * 0.8f;
         }
         @Override public void tick() {
             super.tick();
