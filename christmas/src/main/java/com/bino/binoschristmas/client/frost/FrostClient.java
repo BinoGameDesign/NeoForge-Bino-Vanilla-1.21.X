@@ -33,7 +33,7 @@ public final class FrostClient {
         int depth = 0;
         if (!region.getBlockState(pos.above()).isAir()) depth++;
         if (!region.getBlockState(pos.above(2)).isAir()) depth++;
-        return Math.max(0, lv - depth);
+        return Math.max(0, Math.min(FrostSprites.LEVELS, lv - depth));
     }
 
     @SubscribeEvent
@@ -45,9 +45,9 @@ public final class FrostClient {
         if (blizzard > 0.3f) amount += 1f / 900f;
         else if (snow > 0.5f) amount += 1f / 2400f;
         else amount -= 1f / 2000f;
-        amount = Math.max(0f, Math.min(FrostSprites.LEVELS, amount));
+        amount = Math.max(0f, Math.min(FrostSprites.LEVELS + 2, amount));   // +2: as camadas de baixo tambem chegam ao maximo
         int lv = (int) Math.floor(amount + (amount > level ? 0f : 0.999f));   // folga: nao fica trocando na beira
-        lv = Math.max(0, Math.min(FrostSprites.LEVELS, lv));
+        lv = Math.max(0, Math.min(FrostSprites.LEVELS + 2, lv));
         if (lv != level) {
             level = lv;
             redraw(mc);
