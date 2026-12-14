@@ -18,15 +18,16 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
 
 // (14/12, pedido do Bino) Gelo nas plantas: para cada textura de planta (folhas, flores, mudas, grama, plantacoes...),
-// gera 3 "camadas de gelo" com o MESMO recorte da textura original: pixels brancos/azulados que vao cobrindo a planta
-// (primeiro as bordas de cima, depois o resto). Vao para o atlas dos blocos como binoschristmas:frost/<mod>/<nome>_<1..3>.
+// gera 5 "camadas de gelo" com o MESMO recorte da textura original: pixels brancos/azulados que vao cobrindo a planta
+// de CIMA PARA BAIXO (14/12: primeiro as linhas de cima da textura, descendo a cada nivel; um pouco de ruido na
+// beira). Vao para o atlas dos blocos como binoschristmas:frost/<mod>/<nome>_<1..5>.
 // Ligado em assets/minecraft/atlases/blocks.json. Nada e copiado: a imagem sai da textura que o jogo ja tem carregada.
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class FrostSprites implements SpriteSource {
     public static final MapCodec<FrostSprites> CODEC = MapCodec.unit(new FrostSprites());
     private static SpriteSourceType TYPE;
-    public static final int LEVELS = 3;
-    private static final float[] COVER = {0f, 0.3f, 0.6f, 0.88f};
+    public static final int LEVELS = 5;
+    private static final float[] COVER = {0f, 0.2f, 0.4f, 0.6f, 0.8f, 0.96f};
 
     // nomes de textura que recebem gelo
     private static final String[] PLANTS = {"leaves", "sapling", "grass", "fern", "flower", "tulip", "poppy", "dandelion", "orchid",
@@ -69,7 +70,7 @@ public final class FrostSprites implements SpriteSource {
         });
     }
 
-    // camada de gelo: so onde a planta tem pixel; cobre COVER[nivel] dos pixels, comecando pelas bordas de cima
+    // camada de gelo: so onde a planta tem pixel; desce pela textura a cada nivel (COVER = quanto da altura ja cobriu)
     static NativeImage frost(NativeImage src, int level, int seed) {
         int w = src.getWidth(), h = w;   // texturas animadas: so o primeiro quadro
         NativeImage img = new NativeImage(w, h, true);
@@ -80,8 +81,9 @@ public final class FrostSprites implements SpriteSource {
             boolean topEdge = y == 0 || (src.getPixelRGBA(x, y - 1) >>> 24) < 128;
             boolean sideEdge = x == 0 || x == w - 1 || (src.getPixelRGBA(x - 1, y) >>> 24) < 128 || (src.getPixelRGBA(x + 1, y) >>> 24) < 128;
             float noise = hash(x, y, seed);
-            float score = noise * 0.6f + (topEdge ? 0.4f : sideEdge ? 0.22f : 0f) + (1f - (float) y / h) * 0.12f;
-            if (score < 1.05f - COVER[level] * 1.05f) { img.setPixelRGBA(x, y, 0); continue; }
+            // de cima para baixo: a altura manda; o ruido so deixa a beira do gelo irregular; bordas de cima pegam antes
+            float score = (1f - (y + 0.5f) / h) * 0.78f + noise * 0.22f + (topEdge ? 0.08f : sideEdge ? 0.03f : 0f);
+            if (score < 1f - COVER[level]) { img.setPixelRGBA(x, y, 0); continue; }
             // branco azulado, com um pouco do claro/escuro da planta para nao ficar chapado
             int r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
             float lum = (0.3f * r + 0.59f * g + 0.11f * b) / 255f;

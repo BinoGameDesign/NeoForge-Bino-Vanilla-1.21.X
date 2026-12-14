@@ -13,9 +13,10 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 
-// (14/12) Quanto as plantas congelaram (0 a 3). Nevando em bioma frio vai subindo (nevasca: ~1 nivel por minuto;
-// neve: ~1 a cada 2,5 min); sem neve volta a descer (~1 a cada 2 min). Quando muda de nivel, redesenha o terreno em volta.
+// (14/12) Quanto as plantas congelaram (0 a 5). Nevando em bioma frio vai subindo (nevasca: ~1 nivel a cada 45 s;
+// neve: ~1 a cada 2 min); sem neve volta a descer (~1 a cada 100 s). Quando muda de nivel, redesenha o terreno em volta.
 // Vale para as plantas ao ar livre (luz do ceu) em biomas onde neva.
+// De cima para baixo: a camada de cima da copa congela primeiro; cada bloco nao-ar logo acima (ate 2) atrasa 1 nivel.
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class FrostClient {
     private FrostClient() {}
@@ -29,7 +30,10 @@ public final class FrostClient {
         var mc = Minecraft.getInstance();
         if (mc.level == null || region.getBrightness(LightLayer.SKY, pos) < 10) return 0;
         if (!mc.level.getBiome(pos).value().coldEnoughToSnow(pos)) return 0;
-        return lv;
+        int depth = 0;
+        if (!region.getBlockState(pos.above()).isAir()) depth++;
+        if (!region.getBlockState(pos.above(2)).isAir()) depth++;
+        return Math.max(0, lv - depth);
     }
 
     @SubscribeEvent
@@ -38,9 +42,9 @@ public final class FrostClient {
         if (mc.level == null || mc.player == null) { amount = 0; level = 0; return; }
         if (mc.isPaused()) return;
         float snow = WinterGate.active() ? WinterClient.snow() : 0f, blizzard = WinterGate.active() ? WinterClient.blizzard() : 0f;
-        if (blizzard > 0.3f) amount += 1f / 1200f;
-        else if (snow > 0.5f) amount += 1f / 3000f;
-        else amount -= 1f / 2400f;
+        if (blizzard > 0.3f) amount += 1f / 900f;
+        else if (snow > 0.5f) amount += 1f / 2400f;
+        else amount -= 1f / 2000f;
         amount = Math.max(0f, Math.min(FrostSprites.LEVELS, amount));
         int lv = (int) Math.floor(amount + (amount > level ? 0f : 0.999f));   // folga: nao fica trocando na beira
         lv = Math.max(0, Math.min(FrostSprites.LEVELS, lv));

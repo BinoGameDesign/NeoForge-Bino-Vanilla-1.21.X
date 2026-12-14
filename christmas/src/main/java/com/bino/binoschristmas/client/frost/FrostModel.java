@@ -47,7 +47,11 @@ public class FrostModel extends BakedModelWrapper<BakedModel> {
         List<BakedQuad> out = new ArrayList<>(base.size() * 2);
         out.addAll(base);
         for (BakedQuad q : base) {
-            BakedQuad f = frosted(q, lv);
+            // de cima para baixo no bloco: face de cima congela 1 nivel antes; face de baixo, 1 depois
+            Direction d = q.getDirection();
+            int ql = Math.min(FrostSprites.LEVELS, lv + (d == Direction.UP ? 1 : d == Direction.DOWN ? -1 : 0));
+            if (ql <= 0) continue;
+            BakedQuad f = frosted(q, ql);
             if (f != null) out.add(f);
         }
         return out;
