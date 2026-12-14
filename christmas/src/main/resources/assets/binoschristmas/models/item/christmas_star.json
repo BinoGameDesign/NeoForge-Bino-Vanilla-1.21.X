@@ -1,6 +1,6 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "binoschristmas:block/christmas_star"
+    "layer0": "binoschristmas:item/christmas_star"
   }
 }
