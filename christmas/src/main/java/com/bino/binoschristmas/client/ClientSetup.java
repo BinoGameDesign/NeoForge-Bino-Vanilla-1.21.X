@@ -38,12 +38,6 @@ public final class ClientSetup {
         e.registerLayerDefinition(com.bino.binoschristmas.client.sleigh.SleighRenderer.LAYER, com.bino.binoschristmas.client.sleigh.SleighModelData::createBodyLayer);
     }
 
-    // (13/12) faixinha da toca no alto da tela em primeira pessoa
-    @SubscribeEvent
-    public static void guiLayers(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) {
-        e.registerBelowAll(com.bino.binoschristmas.hat.HatBandHud.ID, com.bino.binoschristmas.hat.HatBandHud::render);
-    }
-
     // toca de Natal: desenho 3D na cabeca
     @SubscribeEvent
     public static void itemExtensions(net.neoforged.neoforge.client.extensions.common.RegisterClientExtensionsEvent e) {
@@ -79,6 +73,16 @@ public final class ClientSetup {
     }
 
     // presente: papel (camada 0) e fita (camada 1) na cor do embrulho
+    @SubscribeEvent
+    public static void blockColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Block e) {
+        // (14/12) particulas do presente (quebrar/bater): textura cinza do papel pintada com a cor do papel
+        e.register((state, level, pos, tint) -> level != null && pos != null
+                        && level.getBlockEntity(pos) instanceof com.bino.binoschristmas.present.PresentBlockEntity be
+                        ? com.bino.binoschristmas.client.present.PresentRenderer.color(be.wrap().paper())
+                        : com.bino.binoschristmas.client.present.PresentRenderer.color(com.bino.binoschristmas.present.Wrap.DEFAULT.paper()),
+                ChristmasRegistry.PRESENT.get());
+    }
+
     @SubscribeEvent
     public static void itemColors(net.neoforged.neoforge.client.event.RegisterColorHandlersEvent.Item e) {
         e.register((stack, tint) -> {

@@ -567,7 +567,7 @@ public class SleighEntity extends Entity {
     private void groundFx(double v) {
         if (v < 0.04) return;
         float yaw = getYRot() * Mth.DEG_TO_RAD;
-        int n = Math.min(6, 1 + (int) (v * 14));
+        int n = Math.min(18, 3 + (int) (v * 40));   // (14/12) mais particulas (antes ate 6)
         if (floating) {
             for (int i = 0; i < n; i++) {
                 double side = (random.nextBoolean() ? 1 : -1) * (0.75 + random.nextDouble() * 0.3) * WIDE;

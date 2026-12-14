@@ -54,7 +54,8 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         if (e.isPassenger()) {
             // atrelada: o jogo zera as pernas de quem esta "sentado" num veiculo; aqui elas andam com o treno
             float pt = age - e.tickCount;
-            swing = e.walkAnimation.position(pt);
+            // (14/12) + defasagem propria: as renas da parelha nao andam/correm no mesmo passo
+            swing = e.walkAnimation.position(pt) + e.phaseTicks() * 0.37f;
             amount = e.walkAnimation.speed(pt);
         }
         if (e.hitchFlying) { /* voando: so as animacoes de voo (takeoff / fly / hover) */ }

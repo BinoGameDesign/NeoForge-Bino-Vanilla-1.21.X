@@ -478,6 +478,9 @@ public class ReindeerEntity extends Animal {
         clientFx();
     }
 
+    // (14/12) defasagem propria de cada rena (0-39 ticks), fixa: vem do UUID
+    public int phaseTicks() { return Math.floorMod(getUUID().hashCode(), 40); }
+
     // atrelada ao treno: anda/corre conforme a velocidade, decola e voa com ele, e parada fica inquieta
     private void hitchedClient(SleighEntity sl) {
         double v = sl.isControlledByLocalInstance() ? Math.abs(sl.speed()) : new Vec3(sl.getX() - sl.xo, 0, sl.getZ() - sl.zo).length();
@@ -491,8 +494,9 @@ public class ReindeerEntity extends Animal {
             // (04/12) parado no ar: paira (remando devagar); andando: galopa no ar. Com folga para nao ficar trocando
             double v3 = sl.speed3d();
             boolean still = hover.isStarted() ? v3 < 0.09 : v3 < 0.05;
-            if (still && !hover.isStarted()) { fly.stop(); hover.start(tickCount); }
-            if (!still && !fly.isStarted()) { hover.stop(); fly.start(tickCount); }
+            // (14/12) cada rena comeca o ciclo num ponto diferente: a parelha nao bate as pernas junto
+            if (still && !hover.isStarted()) { fly.stop(); hover.start(tickCount - phaseTicks()); }
+            if (!still && !fly.isStarted()) { hover.stop(); fly.start(tickCount - phaseTicks()); }
         }
         if (takeoff.isStarted() && tickCount >= takeoffEnd) takeoff.stop();
         // parada: mexe a cabeca, bate a pata, olha em volta (cada uma no seu tempo)
