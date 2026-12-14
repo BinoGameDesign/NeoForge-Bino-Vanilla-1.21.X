@@ -1,0 +1,102 @@
+package com.bino.binoschristmas.client.frost;
+
+import com.bino.binoschristmas.BinosChristmas;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.serialization.MapCodec;
+import java.io.InputStream;
+import java.util.Locale;
+import net.minecraft.client.renderer.texture.SpriteContents;
+import net.minecraft.client.renderer.texture.atlas.SpriteSource;
+import net.minecraft.client.renderer.texture.atlas.SpriteSourceType;
+import net.minecraft.client.resources.metadata.animation.FrameSize;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.ResourceMetadata;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
+
+// (14/12, pedido do Bino) Gelo nas plantas: para cada textura de planta (folhas, flores, mudas, grama, plantacoes...),
+// gera 3 "camadas de gelo" com o MESMO recorte da textura original: pixels brancos/azulados que vao cobrindo a planta
+// (primeiro as bordas de cima, depois o resto). Vao para o atlas dos blocos como binoschristmas:frost/<mod>/<nome>_<1..3>.
+// Ligado em assets/minecraft/atlases/blocks.json. Nada e copiado: a imagem sai da textura que o jogo ja tem carregada.
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+public final class FrostSprites implements SpriteSource {
+    public static final MapCodec<FrostSprites> CODEC = MapCodec.unit(new FrostSprites());
+    private static SpriteSourceType TYPE;
+    public static final int LEVELS = 3;
+    private static final float[] COVER = {0f, 0.3f, 0.6f, 0.88f};
+
+    // nomes de textura que recebem gelo
+    private static final String[] PLANTS = {"leaves", "sapling", "grass", "fern", "flower", "tulip", "poppy", "dandelion", "orchid",
+            "allium", "bluet", "daisy", "cornflower", "lily_of_the_valley", "rose", "peony", "lilac", "sunflower", "_stage",
+            "berry_bush", "torchflower", "pitcher", "petals", "azalea", "dead_bush", "propagule", "bush"};
+
+    @SubscribeEvent
+    public static void register(RegisterSpriteSourceTypesEvent e) {
+        TYPE = e.register(BinosChristmas.id("frost"), CODEC);
+    }
+
+    public static boolean plant(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        for (String s : PLANTS) if (p.contains(s)) return true;
+        return false;
+    }
+
+    // id do sprite de gelo para a textura "mod:block/nome" no nivel 1..3
+    public static ResourceLocation frostId(ResourceLocation tex, int level) {
+        return BinosChristmas.id("frost/" + tex.getNamespace() + "/" + tex.getPath() + "_" + level);
+    }
+
+    @Override
+    public void run(ResourceManager rm, Output out) {
+        var found = rm.listResources("textures/block", rl -> rl.getPath().endsWith(".png") && plant(rl.getPath().substring(rl.getPath().lastIndexOf('/') + 1)));
+        found.forEach((file, res) -> {
+            String path = file.getPath();
+            ResourceLocation tex = ResourceLocation.fromNamespaceAndPath(file.getNamespace(), path.substring("textures/".length(), path.length() - 4));
+            for (int l = 1; l <= LEVELS; l++) {
+                final int lv = l;
+                ResourceLocation id = frostId(tex, lv);
+                out.add(id, loader -> {
+                    try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
+                        return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), frost(src, lv, tex.hashCode()), ResourceMetadata.EMPTY);
+                    } catch (Exception ex) {
+                        return null;
+                    }
+                });
+            }
+        });
+    }
+
+    // camada de gelo: so onde a planta tem pixel; cobre COVER[nivel] dos pixels, comecando pelas bordas de cima
+    static NativeImage frost(NativeImage src, int level, int seed) {
+        int w = src.getWidth(), h = w;   // texturas animadas: so o primeiro quadro
+        NativeImage img = new NativeImage(w, h, true);
+        for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+            int c = src.getPixelRGBA(x, y);   // ABGR
+            int a = c >>> 24;
+            if (a < 128) { img.setPixelRGBA(x, y, 0); continue; }
+            boolean topEdge = y == 0 || (src.getPixelRGBA(x, y - 1) >>> 24) < 128;
+            boolean sideEdge = x == 0 || x == w - 1 || (src.getPixelRGBA(x - 1, y) >>> 24) < 128 || (src.getPixelRGBA(x + 1, y) >>> 24) < 128;
+            float noise = hash(x, y, seed);
+            float score = noise * 0.6f + (topEdge ? 0.4f : sideEdge ? 0.22f : 0f) + (1f - (float) y / h) * 0.12f;
+            if (score < 1.05f - COVER[level] * 1.05f) { img.setPixelRGBA(x, y, 0); continue; }
+            // branco azulado, com um pouco do claro/escuro da planta para nao ficar chapado
+            int r = c & 255, g = c >> 8 & 255, b = c >> 16 & 255;
+            float lum = (0.3f * r + 0.59f * g + 0.11f * b) / 255f;
+            float v = 0.78f + 0.22f * Math.min(1f, lum * 1.6f) - (hash(y, x, seed + 7) < 0.2f ? 0.07f : 0f);
+            int rr = (int) (230 * v), gg = (int) (240 * v), bb = (int) (255 * v);
+            img.setPixelRGBA(x, y, 0xFF000000 | bb << 16 | gg << 8 | rr);
+        }
+        return img;
+    }
+
+    private static float hash(int x, int y, int seed) {
+        int h = x * 374761393 + y * 668265263 + seed * 982451653;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0xFFFF) / 65535f;
+    }
+
+    @Override public SpriteSourceType type() { return TYPE; }
+}

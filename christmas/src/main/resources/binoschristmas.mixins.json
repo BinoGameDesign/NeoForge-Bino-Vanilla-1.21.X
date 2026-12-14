@@ -4,7 +4,8 @@
   "package": "com.bino.binoschristmas.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ServerGamePacketListenerAccessor"
+    "ServerGamePacketListenerAccessor",
+    "SnowOnLeavesMixin"
   ],
   "client": [
     "client.HumanoidModelZiplineMixin",

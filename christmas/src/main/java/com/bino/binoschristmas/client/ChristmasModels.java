@@ -58,6 +58,16 @@ public final class ChristmasModels {
                 if (m != null && !(m instanceof com.bino.binoschristmas.client.leaves.RoundedLeavesModel))
                     models.put(key, new com.bino.binoschristmas.client.leaves.RoundedLeavesModel(m));
             }
+        // (14/12) gelo na nevasca: folhas e plantas (tudo que e folha ou "arbusto" do jogo: flores, mudas, grama, plantacoes...)
+        for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (!(b instanceof net.minecraft.world.level.block.LeavesBlock) && !(b instanceof net.minecraft.world.level.block.BushBlock)) continue;
+            for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
+                ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
+                BakedModel m = models.get(key);
+                if (m != null && !(m instanceof com.bino.binoschristmas.client.frost.FrostModel))
+                    models.put(key, new com.bino.binoschristmas.client.frost.FrostModel(m));
+            }
+        }
     }
 
     private static final net.minecraft.world.level.block.Block[] LEAVES = {
