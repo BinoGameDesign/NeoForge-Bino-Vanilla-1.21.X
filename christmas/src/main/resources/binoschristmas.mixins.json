@@ -13,7 +13,6 @@
     "client.ItemInHandLayerSleighMixin",
     "client.CameraSleighSceneMixin",
     "client.LeavesFallMixin",
-    "client.SnowGolemModelMixin",
     "client.SnowGolemEventMixin"
   ],
   "injectors": {

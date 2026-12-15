@@ -19,6 +19,8 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers e) {
         e.registerEntityRenderer(ChristmasRegistry.LIGHTS_KNOT.get(), LightsKnotRenderer::new);
+        // (15/12) Golem de Neve com o modelo do Bino (troca o desenho do golem do jogo)
+        e.registerEntityRenderer(net.minecraft.world.entity.EntityType.SNOW_GOLEM, com.bino.binoschristmas.client.golem.SnowGolemRenderer::new);
         // bola de biscoito: por enquanto a bola de neve, 2x maior e brilhando
         e.registerEntityRenderer(ChristmasRegistry.CANDY_BALL.get(), com.bino.binoschristmas.client.bb.CandyBallRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.GINGERBREAD_MAN.get(), GingerClient.MobRenderer::new);
@@ -31,6 +33,7 @@ public final class ClientSetup {
     @SubscribeEvent
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions e) {
         e.registerLayerDefinition(GingerbreadModel.LAYER, GingerbreadModelData::createBodyLayer);
+        e.registerLayerDefinition(com.bino.binoschristmas.client.golem.SnowGolemModel.LAYER, com.bino.binoschristmas.client.golem.SnowGolemModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.client.reindeer.ReindeerModel.LAYER, com.bino.binoschristmas.client.reindeer.ReindeerModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.client.reindeer.ReindeerModel.LAYER_MALE, com.bino.binoschristmas.client.reindeer.ReindeerMaleModelData::createBodyLayer);
         e.registerLayerDefinition(com.bino.binoschristmas.hat.SantaHatModel.BODY, com.bino.binoschristmas.hat.SantaHatModel::bodyLayer);

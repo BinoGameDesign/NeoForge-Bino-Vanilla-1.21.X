@@ -7,7 +7,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import it.unimi.dsi.fastutil.ints.Int2ObjectOpenHashMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -59,57 +58,100 @@ public final class GolemClient {
         return s[0];
     }
 
-    // chamado no fim do setupAnim do modelo do golem (mixin)
-    public static void pose(Entity g, float age, ModelPart head, ModelPart body, ModelPart left, ModelPart right) {
+    // chamado no fim do setupAnim do modelo do golem (SnowGolemModel). Os bracos sao espelhados: o que soma num, subtrai no outro.
+    // Modelo girado 180 graus: cabeca "para baixo" = xRot negativo.
+    public static void pose(Entity g, float age, SnowGolemModel m) {
         float sl = sleep(g, age);
         if (sl > 0) {
             float e = sl * sl * (3 - 2 * sl);
-            head.xRot = Mth.lerp(e, head.xRot, 0.5f);
-            head.yRot *= 1 - e;
-            head.y += 1.2f * e;
-            head.zRot += 0.12f * e * Mth.sin(age * 0.05f);   // respira
-            body.y += 0.8f * e;
-            left.zRot += 0.45f * e;  right.zRot -= 0.45f * e;   // bracos caidos
-            left.y += 0.8f * e;      right.y += 0.8f * e;
+            m.head.xRot = Mth.lerp(e, m.head.xRot, -0.5f);     // cabeca caida
+            m.head.yRot *= 1 - e;
+            m.head.y += 1.2f * e;
+            m.head.zRot += 0.12f * e * Mth.sin(age * 0.05f);  // respira
+            m.hat.xRot -= 0.25f * e;                          // chapeu escorrega para a frente
+            m.hat.z += 0.6f * e;
+            m.upperBody.y += 0.8f * e;
+            m.rightArm.y += 0.8f * e; m.leftArm.y += 0.8f * e;
+            m.rightArm.zRot += 0.35f * e; m.leftArm.zRot -= 0.35f * e;   // bracos relaxados
+            curl(m, 0.5f * e);                                // dedos fechados
         }
         byte[] id = new byte[1];
         float t = time(g, age, id);
         if (t < 0) return;
-        float d = dur(id[0]), env = Mth.sin((float) Math.PI * t / d);
+        float d = dur(id[0]), env = Mth.sin((float) Math.PI * t / d), fade = 1 - t / d;
         switch (id[0]) {
-            case GolemEvents.ANIM_HAPPY -> {   // bracos para cima balancando
+            case GolemEvents.ANIM_HAPPY -> {   // bracos balancando, dedos mexendo, chapeu pulando
                 float w = Mth.sin(t * 0.9f) * 0.35f;
-                left.zRot -= (0.7f + w) * env; right.zRot += (0.7f - w) * env;
-                head.y -= Math.abs(Mth.sin(t * 0.5f)) * 1.2f * env;
+                m.rightArm.zRot -= (0.5f + w) * env; m.leftArm.zRot += (0.5f - w) * env;
+                wiggle(m, t, 0.4f * env, true, true);
+                m.head.y -= Math.abs(Mth.sin(t * 0.5f)) * 1.2f * env;
+                m.hat.y -= Math.abs(Mth.sin(t * 0.5f + 0.6f)) * 1.5f * env;
             }
-            case GolemEvents.ANIM_HURT -> {   // balanca a cabeca
-                head.zRot += Mth.sin(t * 1.7f) * 0.35f * (1 - t / d);
-                body.zRot += Mth.sin(t * 1.7f + 1) * 0.08f * (1 - t / d);
+            case GolemEvents.ANIM_HURT -> {   // balanca a cabeca, chapeu da um pulo torto
+                m.head.zRot += Mth.sin(t * 1.7f) * 0.35f * fade;
+                m.upperBody.zRot += Mth.sin(t * 1.7f + 1) * 0.08f * fade;
+                m.hat.y -= 1.8f * env;
+                m.hat.zRot += 0.3f * env;
+                curl(m, 0.6f * env);
             }
-            case GolemEvents.ANIM_GREET -> {   // tchauzinho
-                right.zRot += (0.8f + Mth.sin(t * 0.7f) * 0.45f) * env;
-                head.zRot += 0.18f * env;
+            case GolemEvents.ANIM_GREET -> {   // tchauzinho com a mao direita, dedos abanando
+                m.rightArm.zRot -= (0.6f + Mth.sin(t * 0.7f) * 0.35f) * env;
+                m.rightHand.zRot += Mth.sin(t * 0.7f) * 0.4f * env;
+                wiggle(m, t, 0.5f * env, true, false);
+                m.head.zRot += 0.18f * env;
+                m.hat.zRot += 0.1f * env;
             }
-            case GolemEvents.ANIM_CURIOUS -> head.zRot += 0.38f * env;   // cabeca de lado
-            case GolemEvents.ANIM_THROW -> { left.xRot -= 1.1f * env; right.xRot -= 1.1f * env; }
+            case GolemEvents.ANIM_CURIOUS -> {   // cabeca de lado, nariz de cenoura fungando
+                m.head.zRot += 0.38f * env;
+                m.nose.yRot += Mth.sin(t * 1.1f) * 0.12f * env;
+                m.hat.zRot -= 0.12f * env;
+            }
+            case GolemEvents.ANIM_THROW -> {
+                m.rightArm.xRot += 1.0f * env; m.leftArm.xRot += 1.0f * env;
+                curl(m, -0.4f * env);   // dedos abrem ao soltar a bola
+            }
             case GolemEvents.ANIM_LAUGH -> {
-                float k = 1 - t / d;
-                body.zRot += Mth.sin(t * 1.3f) * 0.12f * k;
-                head.zRot += Mth.sin(t * 1.3f + 1.2f) * 0.22f * k;
-                head.xRot -= 0.25f * env;
+                m.upperBody.zRot += Mth.sin(t * 1.3f) * 0.12f * fade;
+                m.head.zRot += Mth.sin(t * 1.3f + 1.2f) * 0.22f * fade;
+                m.head.xRot += 0.25f * env;
+                m.hat.zRot += Mth.sin(t * 1.3f + 2f) * 0.25f * fade;
+                m.hat.y -= Math.abs(Mth.sin(t * 1.3f)) * 0.8f * fade;
             }
-            case GolemEvents.ANIM_WAKE -> {   // espreguica
-                left.zRot -= 0.5f * env; right.zRot += 0.5f * env;
-                head.xRot -= 0.35f * env;
+            case GolemEvents.ANIM_WAKE -> {   // espreguica, chapeu volta para o lugar
+                m.rightArm.zRot -= 0.45f * env; m.leftArm.zRot += 0.45f * env;
+                curl(m, -0.5f * env);
+                m.head.xRot += 0.35f * env;
+                m.hat.y -= 0.8f * env;
             }
-            case GolemEvents.ANIM_HOP -> { left.zRot -= 0.3f * env; right.zRot += 0.3f * env; }
-            case GolemEvents.ANIM_BUILD -> { left.xRot -= 0.8f * env; right.xRot -= 0.8f * env; head.xRot += 0.4f * env; }
+            case GolemEvents.ANIM_HOP -> {
+                m.rightArm.zRot -= 0.25f * env; m.leftArm.zRot += 0.25f * env;
+                m.hat.y -= 1.2f * Mth.sin((float) Math.PI * Math.min(1f, t / d * 1.3f));   // o chapeu sobe um pouquinho depois
+            }
+            case GolemEvents.ANIM_BUILD -> {
+                m.rightArm.xRot += 0.7f * env; m.leftArm.xRot += 0.7f * env;
+                curl(m, 0.5f * env);
+                m.head.xRot -= 0.4f * env;
+            }
             case GolemEvents.ANIM_SHIVER -> {   // derretendo: treme
-                body.x += Mth.sin(t * 3.1f) * 0.35f;
-                head.x += Mth.sin(t * 3.1f + 0.7f) * 0.45f;
+                m.upperBody.x += Mth.sin(t * 3.1f) * 0.35f;
+                m.head.x += Mth.sin(t * 3.1f + 0.7f) * 0.45f;
+                m.hat.zRot += Mth.sin(t * 3.1f + 1.4f) * 0.08f;
+                curl(m, 0.3f);
             }
             default -> {}
         }
+    }
+
+    // dedos: fecha (+) ou abre (-)
+    private static void curl(SnowGolemModel m, float a) {
+        m.rightFingerTop.zRot += a; m.rightFingerBottom.zRot -= a;
+        m.leftFingerTop.zRot -= a;  m.leftFingerBottom.zRot += a;
+    }
+
+    private static void wiggle(SnowGolemModel m, float t, float a, boolean right, boolean left) {
+        float w1 = Mth.sin(t * 1.4f) * a, w2 = Mth.sin(t * 1.4f + 1.5f) * a;
+        if (right) { m.rightFingerTop.zRot += w1; m.rightFingerBottom.zRot += w2; }
+        if (left) { m.leftFingerTop.zRot -= w1; m.leftFingerBottom.zRot -= w2; }
     }
 
     // ------------------------------------------------------------------ corpo inteiro: pulinho e "sentar" para dormir
