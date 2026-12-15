@@ -41,10 +41,10 @@ public class SnowGolemRenderer extends MobRenderer<SnowGolem, SnowGolemModel> {
             if (!g.hasPumpkin() || g.isInvisible()) return;
             ps.pushPose();
             getParentModel().head.translateAndRotate(ps);
-            // abobora um pouco menor que a do jogo (9 px em vez de 10), apoiada no mesmo ponto: 0,5 px acima do pescoco
+            // abobora do tamanho do jogo (10 px), mesmo encaixe
             // (sem o giro de 180 do jogo: o modelo inteiro ja esta girado)
-            ps.translate(0f, -0.3125f, 0f);
-            ps.scale(0.5625f, -0.5625f, -0.5625f);
+            ps.translate(0f, -0.34375f, 0f);
+            ps.scale(0.625f, -0.625f, -0.625f);
             items.renderStatic(g, stack, ItemDisplayContext.HEAD, false, ps, buf, g.level(), light,
                     LivingEntityRenderer.getOverlayCoords(g, 0f), g.getId());
             ps.popPose();

@@ -13,7 +13,7 @@ public class SnowGolemModel extends HierarchicalModel<SnowGolem> {
     public static final ModelLayerLocation LAYER = new ModelLayerLocation(BinosChristmas.id("snow_golem"), "main");
     static final float DEG = Mth.DEG_TO_RAD;
     /** quanto o chapeu sobe quando tem abobora (fica em cima dela) */
-    static final float HAT_ON_PUMPKIN = 2.2f;   // abobora 9x9x9
+    static final float HAT_ON_PUMPKIN = 3.2f;   // abobora do tamanho do jogo (10x10x10)
 
     private final ModelPart root;
     final ModelPart head, hat, nose, eyeL, eyeR, upperBody, lowerBody, scarf, scarfTail;
