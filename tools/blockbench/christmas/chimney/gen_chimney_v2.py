@@ -207,4 +207,4 @@ def top():
 import sys
 # (14/12) a lareira agora e a do Bino (fireplace.bbmodel; a acesa sai de make_lit.py): so roda a lareira com --lareira
 if "--lareira" in sys.argv: fireplace(False); fireplace(True)
-pipe(); top()
+pipe()   # (15/12) o topo agora e o do Bino (chimney_top.bbmodel): nao gerar de novo

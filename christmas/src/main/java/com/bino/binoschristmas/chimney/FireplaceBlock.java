@@ -69,9 +69,20 @@ public class FireplaceBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
-    // mao vazia: mostra quanto tempo de lenha ainda tem
+    // (15/12) colocou a lareira: o jogador que colocou ve o projeto da chamine (cliente)
+    @Override
+    public void setPlacedBy(Level level, BlockPos pos, BlockState s, @Nullable net.minecraft.world.entity.LivingEntity who, ItemStack stack) {
+        super.setPlacedBy(level, pos, s, who, stack);
+        if (level.isClientSide && who instanceof Player) com.bino.binoschristmas.client.chimney.ChimneyPlanner.start(pos);
+    }
+
+    // mao vazia: mostra quanto tempo de lenha ainda tem; agachado e sem chamine: abre o projeto da chamine de novo
     @Override
     protected InteractionResult useWithoutItem(BlockState s, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+        if (player.isShiftKeyDown() && !ChimneyBuild.hasChimney(level, pos)) {
+            if (level.isClientSide) com.bino.binoschristmas.client.chimney.ChimneyPlanner.start(pos);
+            return InteractionResult.sidedSuccess(level.isClientSide);
+        }
         if (!level.isClientSide && level.getBlockEntity(pos) instanceof FireplaceBlockEntity fire)
             player.displayClientMessage(fire.fuelMinutes() > 0 ? Component.translatable("block.binoschristmas.fireplace.fuel", fire.fuelMinutes())
                     : Component.translatable("block.binoschristmas.fireplace.empty"), true);
@@ -81,6 +92,7 @@ public class FireplaceBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof FireplaceBlockEntity fire) fire.dropQueued();
+        if (!s.is(now.getBlock()) && !level.isClientSide) ChimneyBuild.demolish(level, pos);   // (15/12) a chamine vai junto
         super.onRemove(s, level, pos, now, moved);
     }
 

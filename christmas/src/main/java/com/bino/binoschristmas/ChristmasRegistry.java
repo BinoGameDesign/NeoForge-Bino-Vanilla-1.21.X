@@ -215,8 +215,6 @@ public final class ChristmasRegistry {
                 out.accept(CHRISTMAS_LEAVES_ITEM.get());
                 out.accept(CHRISTMAS_STAR_ITEM.get());
                 out.accept(FIREPLACE_ITEM.get());
-                out.accept(CHIMNEY_PIPE_ITEM.get());
-                out.accept(CHIMNEY_TOP_ITEM.get());
                 out.accept(REINDEER_SPAWN_EGG.get());
                 out.accept(GINGERBREAD_MAN_SPAWN_EGG.get());
                 out.accept(RUDOLPH_SPAWN_EGG.get());

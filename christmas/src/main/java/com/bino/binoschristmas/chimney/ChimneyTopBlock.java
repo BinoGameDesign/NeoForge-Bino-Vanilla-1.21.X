@@ -61,4 +61,10 @@ public class ChimneyTopBlock extends BaseEntityBlock {
                     pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.15, pos.getY() + 1.1, pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.15,
                     0, 0.06 + r.nextDouble() * 0.02, 0);
     }
+
+    // (15/12) tubo e topo nao viram item: escolher o bloco (meio do mouse) da a lareira
+    @Override
+    public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader l, BlockPos p, BlockState s) {
+        return new net.minecraft.world.item.ItemStack(com.bino.binoschristmas.ChristmasRegistry.FIREPLACE_ITEM.get());
+    }
 }

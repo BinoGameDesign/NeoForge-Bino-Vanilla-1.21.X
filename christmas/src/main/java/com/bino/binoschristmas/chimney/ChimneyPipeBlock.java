@@ -15,4 +15,10 @@ public class ChimneyPipeBlock extends Block {
     public ChimneyPipeBlock(Properties p) { super(p); }
     @Override protected MapCodec<? extends Block> codec() { return CODEC; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
+
+    // (15/12) tubo e topo nao viram item: escolher o bloco (meio do mouse) da a lareira
+    @Override
+    public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader l, BlockPos p, BlockState s) {
+        return new net.minecraft.world.item.ItemStack(com.bino.binoschristmas.ChristmasRegistry.FIREPLACE_ITEM.get());
+    }
 }

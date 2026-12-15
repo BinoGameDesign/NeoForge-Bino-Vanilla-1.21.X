@@ -35,6 +35,8 @@ public final class ChristmasNetwork {
                         new com.bino.binoschristmas.cane.ChristmasPayloads.CaneAimSeen(ctx.player().getId(), m.on()))));
         r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.CaneAimSeen.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.CaneAimSeen.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.caneAimSeen(m.id(), m.on())));
+        r.playToServer(com.bino.binoschristmas.chimney.ChimneyBuild.Build.TYPE, com.bino.binoschristmas.chimney.ChimneyBuild.Build.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.chimney.ChimneyBuild.onBuild((ServerPlayer) ctx.player(), m)));
         r.playToClient(ZiplineSeen.TYPE, ZiplineSeen.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.ziplineSeen(m)));
     }
 }
