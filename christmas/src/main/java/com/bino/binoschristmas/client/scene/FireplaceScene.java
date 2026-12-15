@@ -268,20 +268,20 @@ public final class FireplaceScene {
         int perMin = FireplaceBlockEntity.TICKS_PER_PLANK;
         double minutes = count * perMin / 1200.0;
         String time = minutes >= 1 ? String.format(java.util.Locale.ROOT, "%.1f", minutes).replace(".0", "").replace('.', ',') + " min" : (int) (minutes * 60) + " s";
-        Component title = Component.translatable("fireplace.binoschristmas.scene.title");
-        Component amount = Component.translatable("fireplace.binoschristmas.scene.amount", count, avail);
+        // (15/12, v2) painel pequeno: [tabuas] +6 min / tem 64, e as teclas em letra miuda
         Component fire = Component.translatable("fireplace.binoschristmas.scene.time", time);
-        Component keys = Component.translatable("fireplace.binoschristmas.scene.keys");
-        int w = Math.max(150, Math.max(font.width(keys), Math.max(font.width(amount), font.width(fire)) + 40) + 16), h = 64;
-        int x = (g.guiWidth() - w) / 2, y = g.guiHeight() - h - 16;
+        Component have = Component.translatable("fireplace.binoschristmas.scene.have", avail);
+        String keys = Component.translatable("fireplace.binoschristmas.scene.keys").getString();
+        float ks = 0.5f;
+        int w = Math.max(Math.max(font.width(fire), font.width(have)) + 30, (int) (font.width(keys) * ks) + 12), h = 34;
+        int x = (g.guiWidth() - w) / 2, y = g.guiHeight() - h - 10;
         SceneKit.panel(g, x, y, w, h);
-        g.drawString(font, title, x + 8, y + 7, SceneKit.TEXT, false);
-        SceneKit.slot(g, x + 8, y + 20, 18);
+        SceneKit.slot(g, x + 5, y + 5, 18);
         ItemStack icon = mc.player.getMainHandItem().is(ItemTags.PLANKS) ? mc.player.getMainHandItem().copyWithCount(count) : new ItemStack(Items.OAK_PLANKS, count);
-        g.renderItem(icon, x + 9, y + 21);
-        g.renderItemDecorations(font, icon, x + 9, y + 21);
-        g.drawString(font, amount, x + 32, y + 21, SceneKit.TEXT, false);
-        g.drawString(font, fire, x + 32, y + 31, 0xFFB04A10, false);
-        g.drawString(font, keys, x + 8, y + h - 14, SceneKit.TEXT_DIM, false);
+        g.renderItem(icon, x + 6, y + 6);
+        g.renderItemDecorations(font, icon, x + 6, y + 6);
+        g.drawString(font, fire, x + 27, y + 6, 0xFFB04A10, false);
+        SceneKit.text(g, font, have.getString(), x + 27, y + 16, 0.75f, SceneKit.TEXT_DIM, false);
+        SceneKit.text(g, font, keys, x + 6, y + h - 8, ks, SceneKit.TEXT_DIM, false);
     }
 }
