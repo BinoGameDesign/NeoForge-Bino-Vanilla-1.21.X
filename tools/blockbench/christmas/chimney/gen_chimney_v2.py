@@ -84,7 +84,7 @@ class M:
         fs = {}
         for f in ("north", "east", "south", "west", "up", "down"):
             tn = faces.get(f, faces.get("all"))
-            if tn is None: continue
+            if tn is None: fs[f] = {"uv": [0, 0, 0, 0], "texture": None}; continue   # Blockbench precisa das 6 faces
             uv = (uvs or {}).get(f) or auto_uv(f, fr, to)
             if tn == "fireplace_flame": uv = [0, 0, 16, 16]
             fs[f] = {"uv": uv, "texture": self.t(tn)}
