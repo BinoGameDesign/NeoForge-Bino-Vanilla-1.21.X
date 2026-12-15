@@ -51,6 +51,10 @@ public final class SnowGolemModelData {
         left_finger_top.addOrReplaceChild("left_upper_finger_r", CubeListBuilder.create().texOffs(94, 105).addBox(-4.585F, -0.3979F, -1.6F, 3.0F, 2.0F, 2.0F, new CubeDeformation(-0.6F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -10.7305F * DEG, -46.5585F * DEG, 37.1277F * DEG));
         PartDefinition left_finger_bottom = left_hand.addOrReplaceChild("left_finger_bottom", CubeListBuilder.create(), PartPose.offset(-0.9028F, 1.3644F, -0.1924F));
         left_finger_bottom.addOrReplaceChild("left_bottom_finger_r", CubeListBuilder.create().texOffs(104, 105).addBox(-1.5F, -1.0F, -1.2F, 3.0F, 2.0F, 2.0F, new CubeDeformation(-0.6F)), PartPose.offsetAndRotation(0.0F, 0.0F, 0.0F, -36.138F * DEG, -33.2233F * DEG, 75.6184F * DEG));
+        PartDefinition scarf = meshRoot.addOrReplaceChild("scarf", CubeListBuilder.create(), PartPose.offset(0.0F, 24.0F, 0.0F));
+        scarf.addOrReplaceChild("scarf_r", CubeListBuilder.create().texOffs(96, 36).addBox(-4.0F, -1.0F, -4.0F, 8.0F, 2.0F, 8.0F, new CubeDeformation(0.6F)), PartPose.offsetAndRotation(0.0F, -21.1F, 0.0F, 0.0F, 0.0F, -2.5F * DEG));
+        scarf.addOrReplaceChild("scarf_tail_r", CubeListBuilder.create().texOffs(119, 21).addBox(1.2F, -4.5F, 0.2F, 2.0F, 9.0F, 0.0F, new CubeDeformation(0.6F)), PartPose.offsetAndRotation(-5.9978F, -16.3338F, 5.1F, 6.9831F * DEG, 0.4871F * DEG, 8.5297F * DEG));
+        scarf.addOrReplaceChild("scarf_knot_r", CubeListBuilder.create().texOffs(119, 14).addBox(-0.5F, -0.5F, 0.0F, 1.0F, 1.0F, 0.0F, new CubeDeformation(0.8F)), PartPose.offsetAndRotation(-3.2691F, -21.068F, 4.6615F, 6.794F * DEG, 1.6895F * DEG, -1.3997F * DEG));
         return LayerDefinition.create(mesh, 128, 128);
     }
 }

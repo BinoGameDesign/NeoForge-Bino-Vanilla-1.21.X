@@ -16,7 +16,7 @@ public class SnowGolemModel extends HierarchicalModel<SnowGolem> {
     static final float HAT_ON_PUMPKIN = 3.2f;
 
     private final ModelPart root;
-    final ModelPart head, hat, nose, eyeL, eyeR, upperBody, lowerBody;
+    final ModelPart head, hat, nose, eyeL, eyeR, upperBody, lowerBody, scarf, scarfTail;
     final ModelPart rightArm, leftArm, rightHand, leftHand, rightFingerTop, rightFingerBottom, leftFingerTop, leftFingerBottom;
 
     public SnowGolemModel(ModelPart root) {
@@ -28,6 +28,8 @@ public class SnowGolemModel extends HierarchicalModel<SnowGolem> {
         eyeR = head.getChild("eye_right_r");
         upperBody = root.getChild("upper_body");
         lowerBody = root.getChild("lower_body");
+        scarf = root.getChild("scarf");
+        scarfTail = scarf.getChild("scarf_tail_r");
         rightArm = root.getChild("right_arm");
         leftArm = root.getChild("left_arm");
         rightHand = rightArm.getChild("right_hand");
@@ -61,6 +63,14 @@ public class SnowGolemModel extends HierarchicalModel<SnowGolem> {
         float twitch = Mth.sin(age * 0.05f + g.getId()) > 0.97f ? Mth.sin(age * 1.3f) * 0.25f : 0f;
         rightFingerTop.zRot += twitch; leftFingerTop.zRot -= twitch;
         GolemClient.pose(g, age, this);
+        // cachecol vai junto com o corpo de cima (giro, respiracao, sono, risada) e a ponta balanca com o vento
+        var ub = upperBody.getInitialPose();
+        scarf.yRot = upperBody.yRot;
+        scarf.zRot = upperBody.zRot * 0.6f;
+        scarf.x += upperBody.x - ub.x;
+        scarf.y += upperBody.y - ub.y;
+        scarfTail.xRot += Mth.sin(age * 0.09f + g.getId()) * 0.06f + Math.min(0.35f, limbAmount * 0.5f);
+        scarfTail.zRot += Mth.sin(age * 0.13f) * 0.04f;
     }
 
     // gira o ponto de encaixe do braco em volta do centro (eixo Y) e o braco junto
