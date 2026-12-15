@@ -146,5 +146,9 @@
   "chimney.binoschristmas.paper.left": "Left click  ·  cancel",
   "chimney.binoschristmas.paper.bricks": "Bricks: %s (you have %s)",
   "chimney.binoschristmas.paper.bricks_creative": "Bricks: %s (creative: free)",
-  "chimney.binoschristmas.no_bricks": "You need %s bricks for this chimney"
+  "chimney.binoschristmas.no_bricks": "You need %s bricks for this chimney",
+  "fireplace.binoschristmas.scene.title": "Fireplace",
+  "fireplace.binoschristmas.scene.amount": "%s planks (you have %s)",
+  "fireplace.binoschristmas.scene.time": "+%s of fire",
+  "fireplace.binoschristmas.scene.keys": "Scroll: amount · Right: put in · Left: leave"
 }

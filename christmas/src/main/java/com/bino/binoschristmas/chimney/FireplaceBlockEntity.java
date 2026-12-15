@@ -23,8 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class FireplaceBlockEntity extends BlockEntity {
-    public static final int TICKS_PER_PLANK = 600;              // 30 s de fogo por tabua
-    public static final int MAX_FUEL = 64 * TICKS_PER_PLANK;    // 32 min guardados no maximo
+    public static final int TICKS_PER_PLANK = 1800;             // (15/12) 1,5 min de fogo por tabua (antes 30 s)
+    public static final int MAX_FUEL = 64 * TICKS_PER_PLANK;    // 96 min guardados no maximo
 
     private int fuel;
     private final List<ItemStack> queue = new ArrayList<>();    // presentes descendo a chamine

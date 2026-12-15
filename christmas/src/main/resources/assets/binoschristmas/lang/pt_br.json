@@ -146,5 +146,9 @@
   "chimney.binoschristmas.paper.left": "Esquerdo  ·  cancelar",
   "chimney.binoschristmas.paper.bricks": "Tijolos: %s (você tem %s)",
   "chimney.binoschristmas.paper.bricks_creative": "Tijolos: %s (criativo: grátis)",
-  "chimney.binoschristmas.no_bricks": "Precisa de %s tijolos para essa chaminé"
+  "chimney.binoschristmas.no_bricks": "Precisa de %s tijolos para essa chaminé",
+  "fireplace.binoschristmas.scene.title": "Lareira",
+  "fireplace.binoschristmas.scene.amount": "%s tábuas (tem %s)",
+  "fireplace.binoschristmas.scene.time": "+%s de fogo",
+  "fireplace.binoschristmas.scene.keys": "Rodinha: quantidade · Direito: colocar · Esquerdo: sair"
 }

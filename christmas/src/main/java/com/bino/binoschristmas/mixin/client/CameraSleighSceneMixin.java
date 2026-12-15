@@ -29,6 +29,11 @@ public abstract class CameraSleighSceneMixin {
             if (pose == null) return;
             setRotation(pose.yaw(), pose.pitch());
             setPosition(pose.pos());
+        } else if (com.bino.binoschristmas.client.scene.FireplaceScene.active()) {   // (15/12) tela imersiva da lareira
+            var pose = com.bino.binoschristmas.client.scene.FireplaceScene.override(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
+            if (pose == null) return;
+            setRotation(pose.yaw(), pose.pitch());
+            setPosition(pose.pos());
         } else if (BoardingCam.active()) {
             BoardingCam.Pose pose = BoardingCam.override(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
             if (pose == null) return;
