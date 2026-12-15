@@ -54,6 +54,9 @@ T = {
     "ch_mortar": img(32, 32, lambda x, y: n((194, 184, 170), 6)),
     "ch_stone": img(32, 32, lambda x, y: n((112, 110, 108) if (x // 4 + y // 4) % 3 else (98, 96, 94), 5)),
     "ch_flue": img(32, 32, lambda x, y: n((20, 16, 16), 3)),
+    # (15/12) ponta do tubo (em cima e embaixo): borda de tijolo/argamassa e o buraco escuro da fumaca no meio
+    "ch_pipe_end": img(32, 32, lambda x, y: n((24, 18, 18), 3) if 12 <= x < 20 and 12 <= y < 20 else
+                       (n((70, 50, 44), 4) if 11 <= x < 21 and 11 <= y < 21 else n((150, 66, 48) if (x // 4 + y // 4) % 2 else (136, 58, 44), 6))),
     "ch_pot": img(32, 32, lambda x, y: n((176, 98, 62) if y % 10 else (140, 74, 46), 6)),
 }
 fl = Image.new("RGBA", (16, 64), (0, 0, 0, 0)); fp = fl.load()   # chama animada (4 quadros), igual a de antes
@@ -93,7 +96,7 @@ class M:
              "origin": [8, 8, 8], "faces": fs, "type": "cube", "uuid": U()}
         if light: e["light_emission"] = light
         self.els.append(e); self.groups.setdefault(group, []).append(e["uuid"])
-    def courses(self, group, name, x0, x1, z0, z1, y0, y1, out, tex, inner_tex=None, inner=()):
+    def courses(self, group, name, x0, x1, z0, z1, y0, y1, out, tex, inner_tex=None, inner=(), end_tex=None):
         # fileiras de tijolo de 1,5 px (vao de 0,5) de y0 ate y1; "out" = lados que saltam 0,3 px para fora
         k = 0; y = y0
         while y < y1 - 0.01:
@@ -107,7 +110,7 @@ class M:
                 faces[f] = (inner_tex if side in inner and inner_tex else tex)
                 uvs[f] = [round(a % 16, 3), v0, round(a % 16 + (b - a), 3), round(v1, 3)] if (b - a) <= 16 else [0, v0, 16, round(v1, 3)]
                 if uvs[f][2] > 16: uvs[f] = [round(16 - (b - a), 3), v0, 16, round(v1, 3)]
-            faces["up"] = tex; faces["down"] = tex
+            faces["up"] = end_tex or tex; faces["down"] = end_tex or tex   # end_tex: textura propria da ponta (buraco da fumaca)
             self.box(group, f"{name}_{k + 1}", [fx0, y, fz0], [fx1, top, fz1], faces, uvs=uvs)
             y += 2; k += 1
     def save(self):
@@ -173,8 +176,9 @@ def fireplace(lit):
 def pipe():
     # (14/12) mais fino: 8 px de miolo (antes 11,4)
     m = M("chimney_pipe")
-    m.box("tubo", "miolo", [4.3, 0, 4.3], [11.7, 16, 11.7], {"north": "ch_mortar", "south": "ch_mortar", "east": "ch_mortar", "west": "ch_mortar"})
-    m.courses("tubo", "fileira", 4.3, 11.7, 4.3, 11.7, 0.25, 16, "nswe", "ch_brick")
+    m.box("tubo", "miolo", [4.3, 0, 4.3], [11.7, 16, 11.7], {"north": "ch_mortar", "south": "ch_mortar", "east": "ch_mortar", "west": "ch_mortar",
+                                                              "up": "ch_pipe_end", "down": "ch_pipe_end"})
+    m.courses("tubo", "fileira", 4.3, 11.7, 4.3, 11.7, 0.25, 16, "nswe", "ch_brick", end_tex="ch_pipe_end")
     m.save()
 
 def top():
