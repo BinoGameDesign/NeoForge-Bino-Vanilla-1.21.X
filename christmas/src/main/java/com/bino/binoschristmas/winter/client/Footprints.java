@@ -179,8 +179,13 @@ public final class Footprints {
                 if (age >= 1) { it.remove(); continue; }
                 if (p.kind != kind || p.pos.distanceToSqr(cam) > 48 * 48) continue;
                 if (vc == null) vc = buf.getBuffer(rt);
-                int alpha = (int) (200 * (age < 0.6f ? 1 : 1 - (age - 0.6f) / 0.4f));
-                int light = LevelRenderer.getLightColor(mc.level, BlockPos.containing(p.pos.add(0, 0.1, 0)));
+                // (15/12) mais clara: menos opaca e com a luz do ar em cima da neve (a luz de dentro da camada de neve vinha escura)
+                int alpha = (int) (150 * (age < 0.6f ? 1 : 1 - (age - 0.6f) / 0.4f));
+                BlockPos lp = BlockPos.containing(p.pos.add(0, 0.1, 0));
+                int l1 = LevelRenderer.getLightColor(mc.level, lp), l2 = LevelRenderer.getLightColor(mc.level, lp.above());
+                int light = net.minecraft.client.renderer.LightTexture.pack(
+                        Math.max(net.minecraft.client.renderer.LightTexture.block(l1), net.minecraft.client.renderer.LightTexture.block(l2)),
+                        Math.max(net.minecraft.client.renderer.LightTexture.sky(l1), net.minecraft.client.renderer.LightTexture.sky(l2)));
                 float s = kind.size * p.size;
                 float fl = p.len > 0 ? p.len / 2 : s, rw = p.len > 0 ? s : s * kind.aspect;
                 Vec3 f = new Vec3(0, 0, fl).yRot(-p.yaw * Mth.DEG_TO_RAD), r = new Vec3(rw, 0, 0).yRot(-p.yaw * Mth.DEG_TO_RAD);

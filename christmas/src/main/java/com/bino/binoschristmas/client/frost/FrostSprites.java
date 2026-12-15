@@ -58,8 +58,13 @@ public final class FrostSprites implements SpriteSource {
         rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/snow.png")).ifPresent(res -> {
             for (ResourceLocation id : new ResourceLocation[]{SNOW_EDGE, SNOW_CORNER}) {
                 boolean corner = id == SNOW_CORNER;
+                // (15/12) o formato vem de um PNG do mod que o Bino edita: textures/snow/edge_mask.png e corner_mask.png
+                var maskRes = rm.getResource(BinosChristmas.id("textures/snow/" + (corner ? "corner" : "edge") + "_mask.png"));
                 out.add(id, loader -> {
                     try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
+                        if (maskRes.isPresent()) try (InputStream mi = maskRes.get().open(); NativeImage mask = NativeImage.read(mi)) {
+                            return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), masked(src, mask), ResourceMetadata.EMPTY);
+                        }
                         return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), snowEdge(src, corner), ResourceMetadata.EMPTY);
                     } catch (Exception ex) {
                         return null;
@@ -124,6 +129,22 @@ public final class FrostSprites implements SpriteSource {
                     : 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
             boolean on = d < edge || (d < edge + 1.6f && hash(x, y, 29) < 0.25f);
             img.setPixelRGBA(x, y, on ? src.getPixelRGBA(x % src.getWidth(), y % src.getWidth()) | 0xFF000000 : 0);
+        }
+        return img;
+    }
+
+    // formato desenhado: pixel com alfa = neve (cor da neve do jogo vezes a cor do PNG; branco = neve normal), sem alfa = vazio.
+    // A linha de cima (y=0) encosta no bloco de neve; no canto, o ponto (0,0). A mascara e esticada para o tamanho da neve.
+    static NativeImage masked(NativeImage src, NativeImage mask) {
+        int w = src.getWidth(), mw = mask.getWidth(), mh = mask.getHeight();
+        NativeImage img = new NativeImage(w, w, true);
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++) {
+            int m = mask.getPixelRGBA(x * mw / w, y * mh / w);   // ABGR
+            int ma = m >>> 24;
+            if (ma < 16) { img.setPixelRGBA(x, y, 0); continue; }
+            int c = src.getPixelRGBA(x, y % src.getHeight());
+            int r = (c & 255) * (m & 255) / 255, g = (c >> 8 & 255) * (m >> 8 & 255) / 255, b = (c >> 16 & 255) * (m >> 16 & 255) / 255;
+            img.setPixelRGBA(x, y, ma << 24 | b << 16 | g << 8 | r);
         }
         return img;
     }
