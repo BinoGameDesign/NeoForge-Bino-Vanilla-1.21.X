@@ -25,15 +25,28 @@ public final class ChimneyBuild {
     private ChimneyBuild() {}
 
     public static final int MIN = 1, MAX = 24, DEFAULT = 3;
-    public static final int BRICKS_PER_PIPE = 4, BRICKS_TOP = 6, STEP_TICKS = 5;
+    public static final int BRICKS_PER_PIPE = 4, BRICKS_TOP = 6;
+    // (15/12) cada peca: os tijolinhos voam do jogador ate o lugar (PIECE_TICKS) e ai a peca aparece; a proxima comeca
+    // STEP_TICKS depois (uma por cima da outra no tempo)
+    public static final int STEP_TICKS = 12, PIECE_TICKS = 30;
+
+    // cliente: comeca a animacao dos tijolos voando para a peca em "pos", saindo de "from"
+    public record PieceAnim(BlockPos pos, boolean top, double fx, double fy, double fz) implements CustomPacketPayload {
+        public static final Type<PieceAnim> TYPE = new Type<>(BinosChristmas.id("chimney_piece"));
+        public static final StreamCodec<ByteBuf, PieceAnim> CODEC = StreamCodec.composite(BlockPos.STREAM_CODEC, PieceAnim::pos, ByteBufCodecs.BOOL, PieceAnim::top,
+                ByteBufCodecs.DOUBLE, PieceAnim::fx, ByteBufCodecs.DOUBLE, PieceAnim::fy, ByteBufCodecs.DOUBLE, PieceAnim::fz, PieceAnim::new);
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
 
     public static int cost(int height) { return BRICKS_PER_PIPE * height + BRICKS_TOP; }
 
     public static int bricks(net.minecraft.world.entity.player.Player p) { return p.getInventory().countItem(net.minecraft.world.item.Items.BRICK); }
 
     // obra em andamento: proxima peca a por (de cima para baixo)
-    private record Job(ServerLevel level, BlockPos fireplace, int height, int[] next, long[] at) {}
+    private record Job(ServerLevel level, BlockPos fireplace, int height, java.util.UUID builder, int[] next, long[] at) {}
     private static final java.util.List<Job> JOBS = new java.util.ArrayList<>();
+    private record Place(ServerLevel level, BlockPos pos, BlockState state, long when, boolean last, BlockPos fireplace) {}
+    private static final java.util.List<Place> PLACES = new java.util.ArrayList<>();
 
     public record Build(BlockPos pos, int height) implements CustomPacketPayload {
         public static final Type<Build> TYPE = new Type<>(BinosChristmas.id("chimney_build"));
@@ -77,14 +90,15 @@ public final class ChimneyBuild {
                 st.shrink(take); need -= take;
             }
         }
-        JOBS.add(new Job(level, pos.immutable(), h, new int[]{h + 1}, new long[]{level.getGameTime()}));
+        JOBS.add(new Job(level, pos.immutable(), h, p.getUUID(), new int[]{h + 1}, new long[]{level.getGameTime() - STEP_TICKS}));
     }
 
     @net.neoforged.bus.api.SubscribeEvent
-    public static void onStop(net.neoforged.neoforge.event.server.ServerStoppingEvent e) { JOBS.clear(); }   // obra pela metade fica como esta
+    public static void onStop(net.neoforged.neoforge.event.server.ServerStoppingEvent e) { JOBS.clear(); PLACES.clear(); }   // obra pela metade fica como esta
 
     @net.neoforged.bus.api.SubscribeEvent
     public static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        // 1) obras: a cada STEP_TICKS manda os tijolos voarem para a proxima peca (de cima para baixo)
         for (var it = JOBS.iterator(); it.hasNext(); ) {
             Job j = it.next();
             ServerLevel level = j.level;
@@ -94,21 +108,34 @@ public final class ChimneyBuild {
             if (i < 1 || !(level.getBlockState(j.fireplace).getBlock() instanceof FireplaceBlock)) { it.remove(); continue; }
             BlockPos p = j.fireplace.above(i);
             if (!free(level, p)) { it.remove(); continue; }   // algo entrou no caminho: para ali
-            BlockState st = (i == j.height + 1 ? ChristmasRegistry.CHIMNEY_TOP.get() : ChristmasRegistry.CHIMNEY_PIPE.get()).defaultBlockState();
-            level.setBlock(p, st, 3);
-            // fumacinha branca + pedacinhos de tijolo + som
+            boolean top = i == j.height + 1;
+            var who = level.getPlayerByUUID(j.builder);
+            net.minecraft.world.phys.Vec3 from = who != null && who.distanceToSqr(p.getCenter()) < 32 * 32
+                    ? who.getEyePosition().add(who.getLookAngle().scale(0.4)).add(0, -0.4, 0) : j.fireplace.getCenter().add(0, 0.6, 0);
+            net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(level, new net.minecraft.world.level.ChunkPos(p),
+                    new PieceAnim(p, top, from.x, from.y, from.z));
+            BlockState st = (top ? ChristmasRegistry.CHIMNEY_TOP.get() : ChristmasRegistry.CHIMNEY_PIPE.get()).defaultBlockState();
+            PLACES.add(new Place(level, p, st, level.getGameTime() + PIECE_TICKS, i == 1, j.fireplace));
+            j.next[0] = i - 1;
+            if (j.next[0] < 1) it.remove();
+        }
+        // 2) pecas cujos tijolos ja chegaram: aparece o bloco, com fumacinha, pedacinhos de tijolo e som
+        for (var it = PLACES.iterator(); it.hasNext(); ) {
+            Place pl = it.next();
+            ServerLevel level = pl.level;
+            if (level.getGameTime() < pl.when) continue;
+            it.remove();
+            BlockPos p = pl.pos;
+            if (!free(level, p) || !(level.getBlockState(pl.fireplace).getBlock() instanceof FireplaceBlock)) continue;
+            level.setBlock(p, pl.state, 3);
             double x = p.getX() + 0.5, y = p.getY() + 0.5, z = p.getZ() + 0.5;
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, x, y, z, 10, 0.35, 0.35, 0.35, 0.02);
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, x, y + 0.3, z, 3, 0.25, 0.2, 0.25, 0.01);
             level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
-                    net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState()), x, y, z, 16, 0.3, 0.4, 0.3, 0.1);
-            level.playSound(null, p, i == j.height + 1 ? SoundEvents.DECORATED_POT_PLACE : SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1f,
-                    0.8f + 0.25f * (float) i / (j.height + 1));
-            j.next[0] = i - 1;
-            if (j.next[0] < 1) {
-                level.playSound(null, j.fireplace, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.5f, 1.4f);
-                it.remove();
-            }
+                    net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState()), x, y, z, 12, 0.3, 0.4, 0.3, 0.1);
+            boolean top = pl.state.is(ChristmasRegistry.CHIMNEY_TOP.get());
+            level.playSound(null, p, top ? SoundEvents.DECORATED_POT_PLACE : SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1f, 0.9f);
+            if (pl.last) level.playSound(null, pl.fireplace, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.5f, 1.4f);
         }
     }
 

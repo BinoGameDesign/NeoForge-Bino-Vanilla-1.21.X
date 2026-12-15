@@ -174,7 +174,7 @@ public final class ChimneyPlanner {
                 Component.translatable("chimney.binoschristmas.paper.right"),
                 Component.translatable("chimney.binoschristmas.paper.left")};
         int w = 0;
-        for (Component c : lines) w = Math.max(w, font.width(c));
+        for (int i = 0; i < lines.length; i++) w = Math.max(w, font.width(lines[i]) + (i == 2 ? 12 : 0));   // linha dos tijolos tem o icone
         int pad = 7, W = w + pad * 2, H = pad * 2 + 12 + 11 + 13 + 3 * 10 + 6;
         ps.pushPose();
         ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
@@ -200,7 +200,16 @@ public final class ChimneyPlanner {
         int y = pad;
         for (int i = 0; i < lines.length; i++) {
             Component c = lines[i];
-            int x = i == 0 ? (W - font.width(c)) / 2 : pad;
+            int x = i == 0 ? (W - font.width(c)) / 2 : pad + (i == 2 ? 12 : 0);
+            if (i == 2) {   // icone do tijolo, como no painel do Alt
+                ps.pushPose();
+                ps.translate(pad + 4.5f, y + 3.5f, 1f);
+                ps.scale(10f, -10f, 0.5f);
+                mc.getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BRICK),
+                        net.minecraft.world.item.ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, ps, buf, mc.level, 0);
+                ps.popPose();
+                pose = ps.last().pose();
+            }
             int col = i == 0 ? 0xFFFFFFFF : i == 1 ? (bad ? 0xFFFFD0D0 : 0xFFDDEEFF) : i == 2 ? (poor ? 0xFFFF9090 : 0xFFFFE6A0) : 0xFFFFFFFF;
             font.drawInBatch(c, x, y, col, false, pose, buf, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
             y += i == 0 ? 15 : i == 1 ? 11 : i == 2 ? 13 : 10;
