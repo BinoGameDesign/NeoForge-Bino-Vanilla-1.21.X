@@ -192,6 +192,8 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bino.binoschristmas.chimney.FireplaceBlockEntity>> FIREPLACE_BE = BLOCK_ENTITIES.register("fireplace",
             () -> BlockEntityType.Builder.of(com.bino.binoschristmas.chimney.FireplaceBlockEntity::new, FIREPLACE.get()).build(null));
     @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bino.binoschristmas.chimney.ChimneyPipeBlockEntity>> CHIMNEY_PIPE_BE = BLOCK_ENTITIES.register("chimney_pipe",
+            () -> BlockEntityType.Builder.of(com.bino.binoschristmas.chimney.ChimneyPipeBlockEntity::new, CHIMNEY_PIPE.get()).build(null));
     public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bino.binoschristmas.chimney.ChimneyTopBlockEntity>> CHIMNEY_TOP_BE = BLOCK_ENTITIES.register("chimney_top",
             () -> BlockEntityType.Builder.of(com.bino.binoschristmas.chimney.ChimneyTopBlockEntity::new, CHIMNEY_TOP.get()).build(null));
 

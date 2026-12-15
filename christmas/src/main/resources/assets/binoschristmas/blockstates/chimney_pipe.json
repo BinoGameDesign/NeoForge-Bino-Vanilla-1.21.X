@@ -1,7 +1,1 @@
-{
- "variants": {
-  "": {
-   "model": "binoschristmas:block/chimney_pipe"
-  }
- }
-}
+{"variants":{"covered=false":{"model":"binoschristmas:block/chimney_pipe"},"covered=true":{"model":"binoschristmas:block/chimney_pipe"}}}

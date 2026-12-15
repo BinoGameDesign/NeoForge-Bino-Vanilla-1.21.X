@@ -152,7 +152,15 @@ public final class ChimneyPlanner {
         net.minecraft.client.renderer.LevelRenderer.renderLineBox(ps, lines, all, anyBad ? 1f : 0.3f, anyBad ? 0.3f : 0.62f, anyBad ? 0.3f : 1f, 1f);
         ps.popPose();
         buf.endBatch(RenderType.lines());
-        paper(ps, e.getCamera(), buf, anyBad);
+    }
+
+    // (15/12) o papel fica sempre por cima dos blocos: desenhado no fim do mundo, depois de limpar a profundidade
+    @SubscribeEvent
+    public static void onRenderPaper(RenderLevelStageEvent e) {
+        if (fireplace == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
+        var mc = Minecraft.getInstance();
+        com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
+        paper(e.getPoseStack(), e.getCamera(), mc.renderBuffers().bufferSource(), blocked());
     }
 
     // "papel de projeto" flutuando a direita da chamine, virado para quem olha: papel azul liso, borda branca dupla,

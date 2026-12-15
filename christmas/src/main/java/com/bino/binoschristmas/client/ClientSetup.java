@@ -81,6 +81,11 @@ public final class ClientSetup {
                         ? com.bino.binoschristmas.client.present.PresentRenderer.color(be.wrap().paper())
                         : com.bino.binoschristmas.client.present.PresentRenderer.color(com.bino.binoschristmas.present.Wrap.DEFAULT.paper()),
                 ChristmasRegistry.PRESENT.get());
+        // (15/12) tubo coberto: a cor da cobertura (ex.: folhas, grama) vem do bloco guardado
+        e.register((state, level, pos, tint) -> {
+            if (level == null || pos == null || !(level.getBlockEntity(pos) instanceof com.bino.binoschristmas.chimney.ChimneyPipeBlockEntity be) || be.cover() == null) return -1;
+            return net.minecraft.client.Minecraft.getInstance().getBlockColors().getColor(be.cover(), level, pos, tint);
+        }, ChristmasRegistry.CHIMNEY_PIPE.get());
         // (14/12) folha decorada (modelo do Bino): folha de pinheiro do jogo, cor fixa de pinheiro
         e.register((state, level, pos, tint) -> tint == 0 ? net.minecraft.world.level.FoliageColor.getEvergreenColor() : -1,
                 ChristmasRegistry.CHRISTMAS_LEAVES.get());

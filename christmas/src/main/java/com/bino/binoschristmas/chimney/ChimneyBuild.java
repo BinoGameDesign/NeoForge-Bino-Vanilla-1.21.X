@@ -187,6 +187,9 @@ public final class ChimneyBuild {
         try {
             for (int i = pipes + (top ? 1 : 0); i >= 1; i--) {
                 BlockPos p = fp.above(i);
+                // tubo coberto: a cobertura volta (quem nao esta no criativo)
+                if ((who == null || !who.getAbilities().instabuild) && level.getBlockEntity(p) instanceof ChimneyPipeBlockEntity be && be.cover() != null)
+                    net.minecraft.world.level.block.Block.popResource(level, p, new net.minecraft.world.item.ItemStack(be.cover().getBlock()));
                 if (!p.equals(broken)) level.destroyBlock(p, false);
             }
             if (!brokeFireplace) level.destroyBlock(fp, false);

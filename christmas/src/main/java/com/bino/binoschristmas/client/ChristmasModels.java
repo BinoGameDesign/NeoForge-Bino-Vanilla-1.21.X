@@ -60,6 +60,12 @@ public final class ChristmasModels {
                 if (m != null && !(m instanceof com.bino.binoschristmas.client.leaves.RoundedLeavesModel))
                     models.put(key, new com.bino.binoschristmas.client.leaves.RoundedLeavesModel(m));
             }
+        // (15/12) tubo da chamine coberto por um bloco (telhado em volta)
+        for (net.minecraft.world.level.block.state.BlockState st : com.bino.binoschristmas.ChristmasRegistry.CHIMNEY_PIPE.get().getStateDefinition().getPossibleStates()) {
+            ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
+            BakedModel m = models.get(key);
+            if (m != null) models.put(key, new com.bino.binoschristmas.client.chimney.PipeCoverModel(m));
+        }
         // (14/12) neve conectada: borda de neve por cima do chao vizinho
         for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.SNOW, net.minecraft.world.level.block.Blocks.SNOW_BLOCK})
             for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
