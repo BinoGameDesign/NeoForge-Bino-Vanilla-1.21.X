@@ -28,8 +28,9 @@ import net.neoforged.neoforge.client.model.data.ModelData;
 import net.neoforged.neoforge.network.PacketDistributor;
 
 // (15/12, pedido do Bino) Projeto da chamine: depois de colocar a lareira (ou agachado + mao vazia nela), aparece em
-// cima o "schematic" azul dos tubos e do topo. Rodinha do mouse sobe/desce a altura; clique direito na lareira monta;
-// agachar ou se afastar cancela. Peca que bateria em algum bloco aparece vermelha (e nao deixa montar).
+// cima o "schematic" dos tubos e do topo: pecas azul-claro bem transparentes, contorno branco de cada peca e a caixa
+// azul em volta de tudo. Rodinha do mouse sobe/desce a altura; botao direito monta; botao esquerdo (ou se afastar)
+// cancela. Peca que bateria em algum bloco fica vermelha (e nao deixa montar). Painel de teclas: ChimneyPlannerHud.
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class ChimneyPlanner {
     private ChimneyPlanner() {}
@@ -37,9 +38,11 @@ public final class ChimneyPlanner {
     private static BlockPos fireplace;
     private static int height = ChimneyBuild.DEFAULT;
     private static boolean wasSneaking;
+    private static boolean armed;   // so aceita o botao direito depois de soltar o clique que colocou a lareira
 
     public static void start(BlockPos pos) {
         fireplace = pos.immutable();
+        armed = false;
         var p = Minecraft.getInstance().player;
         wasSneaking = p != null && p.isShiftKeyDown();
         hint();
@@ -53,11 +56,11 @@ public final class ChimneyPlanner {
         return false;
     }
 
-    private static void hint() {
-        var p = Minecraft.getInstance().player;
-        if (p != null && fireplace != null)
-            p.displayClientMessage(Component.translatable(blocked() ? "chimney.binoschristmas.plan.blocked" : "chimney.binoschristmas.plan", height), true);
-    }
+    private static void hint() { }   // (15/12) o texto agora e o painel ChimneyPlannerHud
+
+    public static boolean active() { return fireplace != null; }
+    public static int height() { return height; }
+    public static boolean isBlocked() { return fireplace != null && blocked(); }
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
@@ -65,14 +68,8 @@ public final class ChimneyPlanner {
         if (fireplace == null) return;
         if (mc.player == null || mc.level == null || !(mc.level.getBlockState(fireplace).getBlock() instanceof FireplaceBlock)
                 || ChimneyBuild.hasChimney(mc.level, fireplace) || mc.player.distanceToSqr(fireplace.getCenter()) > 16 * 16) { stop(); return; }
-        boolean sneak = mc.player.isShiftKeyDown();
-        if (sneak && !wasSneaking) {   // agachou: cancela
-            stop();
-            mc.player.displayClientMessage(Component.translatable("chimney.binoschristmas.plan.cancel"), true);
-            return;
-        }
-        wasSneaking = sneak;
-        if (mc.player.tickCount % 20 == 0) hint();
+        wasSneaking = mc.player.isShiftKeyDown();
+        if (!mc.options.keyUse.isDown()) armed = true;
     }
 
     // rodinha do mouse: altura
@@ -87,21 +84,28 @@ public final class ChimneyPlanner {
         hint();
     }
 
-    // clique direito na lareira: monta
+    // botao esquerdo: cancela (sem bater/quebrar nada); botao direito: monta (de qualquer lugar perto)
     @SubscribeEvent
     public static void onUse(InputEvent.InteractionKeyMappingTriggered e) {
         var mc = Minecraft.getInstance();
-        if (fireplace == null || !e.isUseItem() || mc.hitResult == null || mc.hitResult.getType() != HitResult.Type.BLOCK) return;
-        BlockPos hit = ((BlockHitResult) mc.hitResult).getBlockPos();
-        if (!hit.equals(fireplace) && !(hit.getX() == fireplace.getX() && hit.getZ() == fireplace.getZ() && hit.getY() > fireplace.getY())) return;
+        if (fireplace == null) return;
+        if (e.isAttack()) {
+            e.setCanceled(true);
+            e.setSwingHand(false);
+            stop();
+            if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.4f, 0.8f);
+            return;
+        }
+        if (!e.isUseItem()) return;
         e.setCanceled(true);
+        if (!armed) { e.setSwingHand(false); return; }
         e.setSwingHand(true);
         if (blocked()) { hint(); return; }
         PacketDistributor.sendToServer(new ChimneyBuild.Build(fireplace, height));
         stop();
     }
 
-    // desenho: tubos e topo em azul translucido (vermelho onde bate em bloco)
+    // desenho: pecas azul-claro bem transparentes + contorno branco de cada peca + caixa azul em volta de tudo
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {
         if (fireplace == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) return;
@@ -110,20 +114,36 @@ public final class ChimneyPlanner {
         Vec3 cam = e.getCamera().getPosition();
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         VertexConsumer base = buf.getBuffer(RenderType.translucent());
-        float pulse = 0.38f + 0.1f * (float) Math.sin((mc.level.getGameTime() + e.getPartialTick().getGameTimeDeltaPartialTick(false)) * 0.15);
+        boolean anyBad = false;
         for (int i = 1; i <= height + 1; i++) {
             BlockPos p = fireplace.above(i);
             BlockState st = (i <= height ? ChristmasRegistry.CHIMNEY_PIPE.get() : ChristmasRegistry.CHIMNEY_TOP.get()).defaultBlockState();
             boolean bad = !ChimneyBuild.free(mc.level, p);
+            anyBad |= bad;
             BakedModel model = mc.getBlockRenderer().getBlockModel(st);
             ps.pushPose();
             ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            VertexConsumer vc = new Tint(base, bad ? 255 : 90, bad ? 70 : 170, bad ? 70 : 255, (int) (255 * pulse));
+            VertexConsumer vc = new Tint(base, bad ? 255 : 150, bad ? 90 : 220, bad ? 90 : 255, bad ? 110 : 70);
             mc.getBlockRenderer().getModelRenderer().renderModel(ps.last(), vc, st, model, 1f, 1f, 1f, 0xF000F0, OverlayTexture.NO_OVERLAY,
                     ModelData.EMPTY, RenderType.translucent());
             ps.popPose();
         }
         buf.endBatch(RenderType.translucent());
+        // linhas
+        VertexConsumer lines = buf.getBuffer(RenderType.lines());
+        ps.pushPose();
+        ps.translate(-cam.x, -cam.y, -cam.z);
+        for (int i = 1; i <= height + 1; i++) {
+            BlockPos p = fireplace.above(i);
+            BlockState st = (i <= height ? ChristmasRegistry.CHIMNEY_PIPE.get() : ChristmasRegistry.CHIMNEY_TOP.get()).defaultBlockState();
+            boolean bad = !ChimneyBuild.free(mc.level, p);
+            net.minecraft.world.phys.AABB box = st.getShape(mc.level, p).bounds().move(p);
+            net.minecraft.client.renderer.LevelRenderer.renderLineBox(ps, lines, box, 1f, bad ? 0.35f : 1f, bad ? 0.35f : 1f, bad ? 0.9f : 0.45f);
+        }
+        net.minecraft.world.phys.AABB all = new net.minecraft.world.phys.AABB(fireplace.above()).expandTowards(0, height, 0).inflate(0.02);
+        net.minecraft.client.renderer.LevelRenderer.renderLineBox(ps, lines, all, anyBad ? 1f : 0.3f, anyBad ? 0.3f : 0.62f, anyBad ? 0.3f : 1f, 1f);
+        ps.popPose();
+        buf.endBatch(RenderType.lines());
     }
 
     // pinta tudo de uma cor so, meio transparente (o "papel azul" do projeto)

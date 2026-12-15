@@ -138,7 +138,12 @@
   "scene.binoschristmas.hint.place": "Clique num lugar para guardar",
   "scene.binoschristmas.hint.full": "Sem espaço",
   "scene.binoschristmas.hint.leave": "Esc ou clique fora do baú para sair",
-  "chimney.binoschristmas.plan": "Chaminé: %s tubos — rodinha do mouse muda a altura, clique direito na lareira monta, agachar cancela",
-  "chimney.binoschristmas.plan.blocked": "Chaminé: %s tubos — tem bloco no caminho (vermelho)! Mude a altura ou tire o bloco",
-  "chimney.binoschristmas.plan.cancel": "Projeto da chaminé cancelado (agachado + mão vazia na lareira abre de novo)"
+  "chimney.binoschristmas.hud.title": "Chaminé: %s tubos",
+  "chimney.binoschristmas.hud.blocked": "Chaminé: %s tubos (bloco no caminho)",
+  "chimney.binoschristmas.hud.key.scroll": "Rodinha",
+  "chimney.binoschristmas.hud.key.right": "Direito",
+  "chimney.binoschristmas.hud.key.left": "Esquerdo",
+  "chimney.binoschristmas.hud.scroll": "altura",
+  "chimney.binoschristmas.hud.build": "construir",
+  "chimney.binoschristmas.hud.cancel": "cancelar"
 }

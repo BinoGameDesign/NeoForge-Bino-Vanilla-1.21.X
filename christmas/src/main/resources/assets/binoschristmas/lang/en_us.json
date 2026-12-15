@@ -138,7 +138,12 @@
   "scene.binoschristmas.hint.place": "Click a spot to put it back",
   "scene.binoschristmas.hint.full": "No room",
   "scene.binoschristmas.hint.leave": "Esc or click outside the chest to leave",
-  "chimney.binoschristmas.plan": "Chimney: %s pipes — scroll to change the height, right-click the fireplace to build, sneak to cancel",
-  "chimney.binoschristmas.plan.blocked": "Chimney: %s pipes — something is in the way (red)! Change the height or clear it",
-  "chimney.binoschristmas.plan.cancel": "Chimney plan cancelled (sneak + empty hand on the fireplace to open it again)"
+  "chimney.binoschristmas.hud.title": "Chimney: %s pipes",
+  "chimney.binoschristmas.hud.blocked": "Chimney: %s pipes (something in the way)",
+  "chimney.binoschristmas.hud.key.scroll": "Scroll",
+  "chimney.binoschristmas.hud.key.right": "Right",
+  "chimney.binoschristmas.hud.key.left": "Left",
+  "chimney.binoschristmas.hud.scroll": "height",
+  "chimney.binoschristmas.hud.build": "build",
+  "chimney.binoschristmas.hud.cancel": "cancel"
 }
