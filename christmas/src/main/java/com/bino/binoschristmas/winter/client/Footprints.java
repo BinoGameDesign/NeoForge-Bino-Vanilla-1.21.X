@@ -79,6 +79,7 @@ public final class Footprints {
             Walk w = WALK.get(le.getId());
             if (w == null) { WALK.put(le.getId(), new Walk(at, false)); continue; }
             Kind kind = kind(le);
+            if (kind == null) continue;   // sem pe (golem de neve desliza)
             float body = Math.max(0.5f, le.getBbWidth() / 0.9f);   // tamanho do bicho (vaca = 1)
             if (kind == Kind.BOOT) body = 1f;
             double step = (kind == Kind.BOOT ? 0.55 : kind == Kind.BLOB ? 1.2 : 0.7) * body;
@@ -126,6 +127,7 @@ public final class Footprints {
 
     // formato do pe de cada bicho
     static Kind kind(LivingEntity e) {
+        if (e instanceof net.minecraft.world.entity.animal.SnowGolem) return null;   // nao tem pe: so a trilha de neve dele
         if (e instanceof Player || e instanceof AbstractVillager || e instanceof net.minecraft.world.entity.monster.AbstractIllager
                 || e instanceof net.minecraft.world.entity.monster.Witch) return Kind.BOOT;
         if (e instanceof net.minecraft.world.entity.animal.IronGolem || e instanceof net.minecraft.world.entity.monster.Slime) return Kind.BLOB;

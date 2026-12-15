@@ -131,7 +131,7 @@ public final class ChimneyPlanner {
             BakedModel model = mc.getBlockRenderer().getBlockModel(st);
             ps.pushPose();
             ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            VertexConsumer vc = new Tint(base, bad ? 255 : 70, bad ? 80 : 150, bad ? 80 : 255, bad ? 90 : 48);
+            VertexConsumer vc = new Tint(base, bad ? 255 : 40, bad ? 60 : 125, bad ? 60 : 255, bad ? 130 : 105);
             mc.getBlockRenderer().getModelRenderer().renderModel(ps.last(), vc, st, model, 1f, 1f, 1f, 0xF000F0, OverlayTexture.NO_OVERLAY,
                     ModelData.EMPTY, RenderType.cutout());
             ps.popPose();
@@ -163,80 +163,73 @@ public final class ChimneyPlanner {
         paper(e.getPoseStack(), e.getCamera(), mc.renderBuffers().bufferSource(), blocked());
     }
 
-    // "papel de projeto" flutuando a direita da chamine, virado para quem olha: papel azul liso, borda branca dupla,
-    // texto branco (como planta baixa). Mostra a altura, os tijolos que precisa (e quantos tem) e os 3 botoes.
+    // (15/12, v2) etiqueta pequena e simples a direita da chamine, virada para quem olha:
+    //   "Chamine · 3"  /  [tijolo] 18 / 64  /  dica das teclas (miudinha)
+    // O fundo e desenhado como entidade (textura branca), que os shaders desenham; o textBackground eles sumiam.
+    private static final net.minecraft.resources.ResourceLocation WHITE = BinosChristmas.id("textures/misc/white.png");
+
     private static void paper(PoseStack ps, net.minecraft.client.Camera camera, MultiBufferSource.BufferSource buf, boolean bad) {
         var mc = Minecraft.getInstance();
         var font = mc.font;
         Vec3 cam = camera.getPosition();
         org.joml.Vector3f left = camera.getLeftVector();
-        double midY = fireplace.getY() + 1 + Math.min(height + 1, 5) * 0.5;
-        Vec3 at = new Vec3(fireplace.getX() + 0.5 - left.x() * 1.35, Math.min(midY, cam.y + 1.2), fireplace.getZ() + 0.5 - left.z() * 1.35);
-        int need = ChimneyBuild.cost(height), have = mc.player.getAbilities().instabuild ? need : ChimneyBuild.bricks(mc.player);
+        double midY = fireplace.getY() + 1 + Math.min(height + 1, 4) * 0.5;
+        Vec3 at = new Vec3(fireplace.getX() + 0.5 - left.x() * 1.0, Math.min(midY, cam.y + 0.8), fireplace.getZ() + 0.5 - left.z() * 1.0);
+        boolean creative = mc.player.getAbilities().instabuild;
+        int need = ChimneyBuild.cost(height), have = creative ? need : ChimneyBuild.bricks(mc.player);
         boolean poor = have < need;
-        Component[] lines = {
-                Component.translatable("chimney.binoschristmas.paper.title"),
-                Component.translatable(bad ? "chimney.binoschristmas.paper.blocked" : "chimney.binoschristmas.paper.height", height),
-                mc.player.getAbilities().instabuild ? Component.translatable("chimney.binoschristmas.paper.bricks_creative", need)
-                        : Component.translatable("chimney.binoschristmas.paper.bricks", need, have),
-                Component.translatable("chimney.binoschristmas.paper.scroll"),
-                Component.translatable("chimney.binoschristmas.paper.right"),
-                Component.translatable("chimney.binoschristmas.paper.left")};
-        int w = 0;
-        for (int i = 0; i < lines.length; i++) w = Math.max(w, font.width(lines[i]) + (i == 2 ? 12 : 0));   // linha dos tijolos tem o icone
-        int pad = 7, W = w + pad * 2, H = pad * 2 + 12 + 11 + 13 + 3 * 10 + 6;
+        Component title = bad ? Component.translatable("chimney.binoschristmas.paper.short_blocked")
+                : Component.translatable("chimney.binoschristmas.paper.short", height);
+        Component cost = creative ? Component.translatable("chimney.binoschristmas.paper.free", need)
+                : Component.translatable("chimney.binoschristmas.paper.count", need, have);
+        Component hint = Component.translatable("chimney.binoschristmas.paper.hint");
+        float hs = 0.6f;   // dica em letra menor
+        int pad = 4;
+        int W = (int) Math.max(Math.max(font.width(title), font.width(cost) + 11), font.width(hint) * hs) + pad * 2;
+        int H = pad * 2 + 10 + 10 + 6;
         ps.pushPose();
         ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         ps.mulPose(camera.rotation());
-        float sc = 0.016f;
+        float sc = 0.0105f;
         ps.scale(sc, -sc, sc);
-        ps.translate(0, -H / 2f, 0);   // canto esquerdo do papel encostado do lado da chamine, centrado na altura
-        var pose = ps.last().pose();
-        VertexConsumer bg = buf.getBuffer(RenderType.textBackground());
+        ps.translate(0, -H / 2f, 0);
         int light = 0xF000F0;
-        // papel azul + quadriculado + borda branca dupla
-        quad(bg, pose, 0, 0, W, H, bad ? 0xF0802A2A : 0xF02456A6, light, 0f);
-        int lc = 0xE6FFFFFF;
-        quad(bg, pose, 0, 0, W, 0.8f, lc, light, 0.8f); quad(bg, pose, 0, H - 0.8f, W, H, lc, light, 0.8f);
-        quad(bg, pose, 0, 0, 0.8f, H, lc, light, 0.8f); quad(bg, pose, W - 0.8f, 0, W, H, lc, light, 0.8f);
-        quad(bg, pose, 2.5f, 2.5f, W - 2.5f, 2.9f, 0x99FFFFFF, light, 0.8f);
-        quad(bg, pose, 2.5f, H - 2.9f, W - 2.5f, H - 2.5f, 0x99FFFFFF, light, 0.8f);
-        quad(bg, pose, pad, pad + 11, W - pad, pad + 11.5f, 0xCCFFFFFF, light, 0.8f);   // linha embaixo do titulo
-        buf.endBatch(RenderType.textBackground());
-        // texto (um pouco a frente do papel: +z aponta para a camera)
-        ps.translate(0, 0, 1.5f);
-        pose = ps.last().pose();
-        int y = pad;
-        for (int i = 0; i < lines.length; i++) {
-            Component c = lines[i];
-            int x = i == 0 ? (W - font.width(c)) / 2 : pad + (i == 2 ? 12 : 0);
-            if (i == 2) {   // icone do tijolo, como no painel do Alt
-                ps.pushPose();
-                ps.translate(pad + 4.5f, y + 3.5f, 1f);
-                ps.scale(10f, -10f, 0.5f);
-                mc.getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BRICK),
-                        net.minecraft.world.item.ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, ps, buf, mc.level, 0);
-                ps.popPose();
-                pose = ps.last().pose();
-            }
-            int col = i == 0 ? 0xFFFFFFFF : i == 1 ? (bad ? 0xFFFFD0D0 : 0xFFDDEEFF) : i == 2 ? (poor ? 0xFFFF9090 : 0xFFFFE6A0) : 0xFFFFFFFF;
-            font.drawInBatch(c, x, y, col, false, pose, buf, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
-            y += i == 0 ? 15 : i == 1 ? 11 : i == 2 ? 13 : 10;
-        }
+        // fundo: azul do projeto (vermelho se bloqueado) com um filete branco
+        RenderType bgType = RenderType.entityTranslucent(WHITE);
+        VertexConsumer bg = buf.getBuffer(bgType);
+        var pose = ps.last();
+        quad(bg, pose, 0, 0, W, H, bad ? 0xE0902C2C : 0xE02A5FB0, light, 0f);
+        quad(bg, pose, 0, H - 1, W, H, 0xCCFFFFFF, light, 0.3f);
+        buf.endBatch(bgType);
+        ps.translate(0, 0, 1f);
+        var m = ps.last().pose();
+        font.drawInBatch(title, pad, pad, bad ? 0xFFFFD6D6 : 0xFFFFFFFF, false, m, buf, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        int y = pad + 10;
+        ps.pushPose();   // icone do tijolo
+        ps.translate(pad + 4f, y + 3.5f, 1f);
+        ps.scale(9f, -9f, 0.5f);
+        mc.getItemRenderer().renderStatic(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BRICK),
+                net.minecraft.world.item.ItemDisplayContext.GUI, light, OverlayTexture.NO_OVERLAY, ps, buf, mc.level, 0);
+        ps.popPose();
+        m = ps.last().pose();
+        font.drawInBatch(cost, pad + 11, y, poor ? 0xFFFF9A9A : 0xFFFFE6A0, false, m, buf, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        ps.pushPose();
+        ps.translate(pad, y + 11, 0);
+        ps.scale(hs, hs, 1f);
+        font.drawInBatch(hint, 0, 0, 0xFFC8DCF5, false, ps.last().pose(), buf, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+        ps.popPose();
         buf.endBatch();
         ps.popPose();
     }
 
-    private static void quad(VertexConsumer vc, org.joml.Matrix4f m, float x0, float y0, float x1, float y1, int argb, int light, float z) {
-        vc.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
-        vc.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
-        vc.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
-        vc.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-        // o mesmo ao contrario (aparece dos dois lados)
-        vc.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
-        vc.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
-        vc.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
-        vc.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
+    private static void quad(VertexConsumer vc, PoseStack.Pose p, float x0, float y0, float x1, float y1, int argb, int light, float z) {
+        float[][] v = {{x0, y0}, {x0, y1}, {x1, y1}, {x1, y0}};
+        for (int pass = 0; pass < 2; pass++)   // os dois lados
+            for (int i = 0; i < 4; i++) {
+                float[] q = v[pass == 0 ? i : 3 - i];
+                vc.addVertex(p.pose(), q[0], q[1], z).setColor(argb).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY)
+                        .setLight(light).setNormal(p, 0f, 0f, pass == 0 ? 1f : -1f);
+            }
     }
 
     // pinta tudo de uma cor so, meio transparente (o "papel azul" do projeto)

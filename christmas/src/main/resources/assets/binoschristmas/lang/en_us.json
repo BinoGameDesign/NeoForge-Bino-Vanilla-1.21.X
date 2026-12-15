@@ -161,5 +161,10 @@
   "message.binoschristmas.golem.stay": "The golem will stay around here",
   "message.binoschristmas.golem.village": "This golem guards the village",
   "message.binoschristmas.golem.owned": "This golem belongs to %s",
-  "message.binoschristmas.golem.wild": "This golem has no owner"
+  "message.binoschristmas.golem.wild": "This golem has no owner",
+  "chimney.binoschristmas.paper.short": "Chimney · %s",
+  "chimney.binoschristmas.paper.short_blocked": "Chimney · blocked",
+  "chimney.binoschristmas.paper.count": "%s / %s",
+  "chimney.binoschristmas.paper.free": "%s · free",
+  "chimney.binoschristmas.paper.hint": "Scroll height · Right build · Left cancel"
 }
