@@ -58,7 +58,7 @@ public class ChimneyTopBlock extends BaseEntityBlock {
         if (fp == null || !level.getBlockState(fp).getValue(FireplaceBlock.LIT)) return;
         for (int i = 0; i < 2; i++)
             level.addAlwaysVisibleParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, true,
-                    pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.15, pos.getY() + 1.1, pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.15,
+                    pos.getX() + 0.5 + (r.nextDouble() - 0.5) * 0.15, pos.getY() + 0.95, pos.getZ() + 0.5 + (r.nextDouble() - 0.5) * 0.15,
                     0, 0.06 + r.nextDouble() * 0.02, 0);
     }
 
