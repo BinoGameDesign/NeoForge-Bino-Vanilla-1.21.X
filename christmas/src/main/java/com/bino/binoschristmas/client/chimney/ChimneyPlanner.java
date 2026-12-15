@@ -29,8 +29,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 
 // (15/12, pedido do Bino) Projeto da chamine: depois de colocar a lareira (ou agachado + mao vazia nela), aparece em
 // cima o "schematic" dos tubos e do topo: pecas azul-claro bem transparentes, contorno branco de cada peca e a caixa
-// azul em volta de tudo. Rodinha do mouse sobe/desce a altura; botao direito monta; botao esquerdo (ou se afastar)
-// cancela. Peca que bateria em algum bloco fica vermelha (e nao deixa montar). Painel de teclas: ChimneyPlannerHud.
+// azul em volta de tudo. Rodinha do mouse sobe/desce a altura; botao direito monta; botao esquerdo cancela e tira a
+// lareira do lugar (volta para o inventario); se afastar so fecha o projeto. Peca que bateria em algum bloco fica vermelha (e nao deixa montar). Painel de teclas: ChimneyPlannerHud.
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class ChimneyPlanner {
     private ChimneyPlanner() {}
@@ -92,6 +92,7 @@ public final class ChimneyPlanner {
         if (e.isAttack()) {
             e.setCanceled(true);
             e.setSwingHand(false);
+            PacketDistributor.sendToServer(new ChimneyBuild.Cancel(fireplace));   // (15/12) a lareira sai do lugar e volta
             stop();
             if (mc.player != null) mc.player.playSound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.4f, 0.8f);
             return;

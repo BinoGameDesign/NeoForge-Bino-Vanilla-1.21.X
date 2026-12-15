@@ -69,6 +69,13 @@ public class FireplaceBlock extends BaseEntityBlock {
         return ItemInteractionResult.sidedSuccess(level.isClientSide);
     }
 
+    // (15/12) jogador quebrou a lareira: desmonta a chamine e devolve os tijolos (a lareira vem pelo drop normal)
+    @Override
+    public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState s, Player player) {
+        ChimneyBuild.collapse(level, pos, player);
+        return super.playerWillDestroy(level, pos, s, player);
+    }
+
     // (15/12) colocou a lareira: o jogador que colocou ve o projeto da chamine (cliente)
     @Override
     public void setPlacedBy(Level level, BlockPos pos, BlockState s, @Nullable net.minecraft.world.entity.LivingEntity who, ItemStack stack) {
@@ -92,7 +99,7 @@ public class FireplaceBlock extends BaseEntityBlock {
     @Override
     protected void onRemove(BlockState s, Level level, BlockPos pos, BlockState now, boolean moved) {
         if (!s.is(now.getBlock()) && level.getBlockEntity(pos) instanceof FireplaceBlockEntity fire) fire.dropQueued();
-        if (!s.is(now.getBlock()) && !level.isClientSide) ChimneyBuild.demolish(level, pos);   // (15/12) a chamine vai junto
+        if (!s.is(now.getBlock()) && !level.isClientSide && !ChimneyBuild.collapsing()) ChimneyBuild.demolish(level, pos);   // explosao etc.: a chamine vai junto
         super.onRemove(s, level, pos, now, moved);
     }
 

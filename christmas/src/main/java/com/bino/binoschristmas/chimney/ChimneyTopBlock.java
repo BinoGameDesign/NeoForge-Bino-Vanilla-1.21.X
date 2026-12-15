@@ -67,4 +67,11 @@ public class ChimneyTopBlock extends BaseEntityBlock {
     public net.minecraft.world.item.ItemStack getCloneItemStack(net.minecraft.world.level.LevelReader l, BlockPos p, BlockState s) {
         return new net.minecraft.world.item.ItemStack(com.bino.binoschristmas.ChristmasRegistry.FIREPLACE_ITEM.get());
     }
+
+    // (15/12) quebrar o tubo/topo desmonta a chamine inteira e devolve a lareira e os tijolos
+    @Override
+    public BlockState playerWillDestroy(net.minecraft.world.level.Level level, BlockPos pos, BlockState s, net.minecraft.world.entity.player.Player player) {
+        ChimneyBuild.collapse(level, pos, player);
+        return super.playerWillDestroy(level, pos, s, player);
+    }
 }
