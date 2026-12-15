@@ -101,6 +101,10 @@ public final class ChimneyPlanner {
         if (!armed) { e.setSwingHand(false); return; }
         e.setSwingHand(true);
         if (blocked()) { hint(); return; }
+        if (!mc.player.getAbilities().instabuild && ChimneyBuild.bricks(mc.player) < ChimneyBuild.cost(height)) {
+            mc.player.displayClientMessage(Component.translatable("chimney.binoschristmas.no_bricks", ChimneyBuild.cost(height)), true);
+            return;
+        }
         PacketDistributor.sendToServer(new ChimneyBuild.Build(fireplace, height));
         stop();
     }
@@ -150,8 +154,8 @@ public final class ChimneyPlanner {
         paper(ps, e.getCamera(), buf, anyBad);
     }
 
-    // "papel de projeto" flutuando a direita da chamine, virado para quem olha: papel azul quadriculado, borda branca,
-    // texto branco (como planta baixa). Mostra a altura e os 3 botoes.
+    // "papel de projeto" flutuando a direita da chamine, virado para quem olha: papel azul liso, borda branca dupla,
+    // texto branco (como planta baixa). Mostra a altura, os tijolos que precisa (e quantos tem) e os 3 botoes.
     private static void paper(PoseStack ps, net.minecraft.client.Camera camera, MultiBufferSource.BufferSource buf, boolean bad) {
         var mc = Minecraft.getInstance();
         var font = mc.font;
@@ -159,15 +163,19 @@ public final class ChimneyPlanner {
         org.joml.Vector3f left = camera.getLeftVector();
         double midY = fireplace.getY() + 1 + Math.min(height + 1, 5) * 0.5;
         Vec3 at = new Vec3(fireplace.getX() + 0.5 - left.x() * 1.35, Math.min(midY, cam.y + 1.2), fireplace.getZ() + 0.5 - left.z() * 1.35);
+        int need = ChimneyBuild.cost(height), have = mc.player.getAbilities().instabuild ? need : ChimneyBuild.bricks(mc.player);
+        boolean poor = have < need;
         Component[] lines = {
                 Component.translatable("chimney.binoschristmas.paper.title"),
                 Component.translatable(bad ? "chimney.binoschristmas.paper.blocked" : "chimney.binoschristmas.paper.height", height),
+                mc.player.getAbilities().instabuild ? Component.translatable("chimney.binoschristmas.paper.bricks_creative", need)
+                        : Component.translatable("chimney.binoschristmas.paper.bricks", need, have),
                 Component.translatable("chimney.binoschristmas.paper.scroll"),
                 Component.translatable("chimney.binoschristmas.paper.right"),
                 Component.translatable("chimney.binoschristmas.paper.left")};
         int w = 0;
         for (Component c : lines) w = Math.max(w, font.width(c));
-        int pad = 7, W = w + pad * 2, H = pad * 2 + 12 + 11 + 3 * 10 + 6;
+        int pad = 7, W = w + pad * 2, H = pad * 2 + 12 + 11 + 13 + 3 * 10 + 6;
         ps.pushPose();
         ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         ps.mulPose(camera.rotation());
@@ -179,8 +187,6 @@ public final class ChimneyPlanner {
         int light = 0xF000F0;
         // papel azul + quadriculado + borda branca dupla
         quad(bg, pose, 0, 0, W, H, bad ? 0xF0802A2A : 0xF02456A6, light, 0f);
-        for (int gx = 6; gx < W; gx += 6) quad(bg, pose, gx, 1, gx + 0.35f, H - 1, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.5f);
-        for (int gy = 6; gy < H; gy += 6) quad(bg, pose, 1, gy, W - 1, gy + 0.35f, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.5f);
         int lc = 0xE6FFFFFF;
         quad(bg, pose, 0, 0, W, 0.8f, lc, light, 0.8f); quad(bg, pose, 0, H - 0.8f, W, H, lc, light, 0.8f);
         quad(bg, pose, 0, 0, 0.8f, H, lc, light, 0.8f); quad(bg, pose, W - 0.8f, 0, W, H, lc, light, 0.8f);
@@ -195,9 +201,9 @@ public final class ChimneyPlanner {
         for (int i = 0; i < lines.length; i++) {
             Component c = lines[i];
             int x = i == 0 ? (W - font.width(c)) / 2 : pad;
-            font.drawInBatch(c, x, y, i == 0 ? 0xFFFFFFFF : i == 1 ? (bad ? 0xFFFFD0D0 : 0xFFDDEEFF) : 0xFFFFFFFF, false, pose, buf,
-                    net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
-            y += i == 0 ? 15 : i == 1 ? 13 : 10;
+            int col = i == 0 ? 0xFFFFFFFF : i == 1 ? (bad ? 0xFFFFD0D0 : 0xFFDDEEFF) : i == 2 ? (poor ? 0xFFFF9090 : 0xFFFFE6A0) : 0xFFFFFFFF;
+            font.drawInBatch(c, x, y, col, false, pose, buf, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+            y += i == 0 ? 15 : i == 1 ? 11 : i == 2 ? 13 : 10;
         }
         buf.endBatch();
         ps.popPose();

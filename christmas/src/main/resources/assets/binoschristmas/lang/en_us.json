@@ -138,10 +138,13 @@
   "scene.binoschristmas.hint.place": "Click a spot to put it back",
   "scene.binoschristmas.hint.full": "No room",
   "scene.binoschristmas.hint.leave": "Esc or click outside the chest to leave",
-  "chimney.binoschristmas.paper.title": "BLUEPRINT: CHIMNEY",
+  "chimney.binoschristmas.paper.title": "CHIMNEY",
   "chimney.binoschristmas.paper.height": "Height: %s pipes",
   "chimney.binoschristmas.paper.blocked": "Height: %s pipes — blocked!",
   "chimney.binoschristmas.paper.scroll": "Scroll  ·  height",
   "chimney.binoschristmas.paper.right": "Right click  ·  build",
-  "chimney.binoschristmas.paper.left": "Left click  ·  cancel"
+  "chimney.binoschristmas.paper.left": "Left click  ·  cancel",
+  "chimney.binoschristmas.paper.bricks": "Bricks: %s (you have %s)",
+  "chimney.binoschristmas.paper.bricks_creative": "Bricks: %s (creative: free)",
+  "chimney.binoschristmas.no_bricks": "You need %s bricks for this chimney"
 }

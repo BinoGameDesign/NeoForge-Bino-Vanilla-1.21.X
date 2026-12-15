@@ -18,10 +18,22 @@ import net.minecraft.world.level.block.state.BlockState;
 // (15/12, pedido do Bino) A chamine se monta sozinha: depois de colocar a lareira, o jogador ve o "projeto" azul
 // (ChimneyPlanner, no cliente), escolhe a altura com a rodinha do mouse e confirma; o servidor poe os tubos e o topo.
 // Tubo e topo nao existem como item (nem no criativo): so nascem assim. Quebrar a lareira desmonta a chamine.
+// (15/12) Custa tijolos (4 por tubo + 6 do topo; criativo nao paga) e monta com animacao: uma peca de cada vez, do topo
+// para baixo, cada uma com fumacinha branca, particulas de tijolo e som.
+@net.neoforged.fml.common.EventBusSubscriber(modid = BinosChristmas.MOD_ID)
 public final class ChimneyBuild {
     private ChimneyBuild() {}
 
     public static final int MIN = 1, MAX = 24, DEFAULT = 3;
+    public static final int BRICKS_PER_PIPE = 4, BRICKS_TOP = 6, STEP_TICKS = 5;
+
+    public static int cost(int height) { return BRICKS_PER_PIPE * height + BRICKS_TOP; }
+
+    public static int bricks(net.minecraft.world.entity.player.Player p) { return p.getInventory().countItem(net.minecraft.world.item.Items.BRICK); }
+
+    // obra em andamento: proxima peca a por (de cima para baixo)
+    private record Job(ServerLevel level, BlockPos fireplace, int height, int[] next, long[] at) {}
+    private static final java.util.List<Job> JOBS = new java.util.ArrayList<>();
 
     public record Build(BlockPos pos, int height) implements CustomPacketPayload {
         public static final Type<Build> TYPE = new Type<>(BinosChristmas.id("chimney_build"));
@@ -49,10 +61,52 @@ public final class ChimneyBuild {
         if (!(level.getBlockState(pos).getBlock() instanceof FireplaceBlock) || hasChimney(level, pos)) return;
         if (!p.mayBuild() || !level.mayInteract(p, pos)) return;
         for (int i = 1; i <= h + 1; i++) if (!free(level, pos.above(i)) || pos.above(i).getY() >= level.getMaxBuildHeight()) return;
-        for (int i = 1; i <= h; i++) level.setBlock(pos.above(i), ChristmasRegistry.CHIMNEY_PIPE.get().defaultBlockState(), 3);
-        level.setBlock(pos.above(h + 1), ChristmasRegistry.CHIMNEY_TOP.get().defaultBlockState(), 3);
-        level.playSound(null, pos.above(h / 2 + 1), SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1f, 0.8f);
-        level.playSound(null, pos.above(h + 1), SoundEvents.DECORATED_POT_PLACE, SoundSource.BLOCKS, 1f, 1f);
+        for (Job j : JOBS) if (j.fireplace.equals(pos)) return;   // ja esta sendo montada
+        int need = cost(h);
+        if (!p.getAbilities().instabuild) {
+            if (bricks(p) < need) {
+                p.displayClientMessage(net.minecraft.network.chat.Component.translatable("chimney.binoschristmas.no_bricks", need), true);
+                return;
+            }
+            // paga
+            var inv = p.getInventory();
+            for (int i = 0; i < inv.getContainerSize() && need > 0; i++) {
+                var st = inv.getItem(i);
+                if (!st.is(net.minecraft.world.item.Items.BRICK)) continue;
+                int take = Math.min(need, st.getCount());
+                st.shrink(take); need -= take;
+            }
+        }
+        JOBS.add(new Job(level, pos.immutable(), h, new int[]{h + 1}, new long[]{level.getGameTime()}));
+    }
+
+    @net.neoforged.bus.api.SubscribeEvent
+    public static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
+        for (var it = JOBS.iterator(); it.hasNext(); ) {
+            Job j = it.next();
+            ServerLevel level = j.level;
+            if (level.getGameTime() < j.at[0] + STEP_TICKS) continue;
+            j.at[0] = level.getGameTime();
+            int i = j.next[0];
+            if (i < 1 || !(level.getBlockState(j.fireplace).getBlock() instanceof FireplaceBlock)) { it.remove(); continue; }
+            BlockPos p = j.fireplace.above(i);
+            if (!free(level, p)) { it.remove(); continue; }   // algo entrou no caminho: para ali
+            BlockState st = (i == j.height + 1 ? ChristmasRegistry.CHIMNEY_TOP.get() : ChristmasRegistry.CHIMNEY_PIPE.get()).defaultBlockState();
+            level.setBlock(p, st, 3);
+            // fumacinha branca + pedacinhos de tijolo + som
+            double x = p.getX() + 0.5, y = p.getY() + 0.5, z = p.getZ() + 0.5;
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.POOF, x, y, z, 10, 0.35, 0.35, 0.35, 0.02);
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.CLOUD, x, y + 0.3, z, 3, 0.25, 0.2, 0.25, 0.01);
+            level.sendParticles(new net.minecraft.core.particles.BlockParticleOption(net.minecraft.core.particles.ParticleTypes.BLOCK,
+                    net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState()), x, y, z, 16, 0.3, 0.4, 0.3, 0.1);
+            level.playSound(null, p, i == j.height + 1 ? SoundEvents.DECORATED_POT_PLACE : SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1f,
+                    0.8f + 0.25f * (float) i / (j.height + 1));
+            j.next[0] = i - 1;
+            if (j.next[0] < 1) {
+                level.playSound(null, j.fireplace, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.5f, 1.4f);
+                it.remove();
+            }
+        }
     }
 
     // lareira quebrada: desmonta tubos e topo em cima (nao dropam nada)
