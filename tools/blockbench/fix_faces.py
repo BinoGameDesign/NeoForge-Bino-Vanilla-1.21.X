@@ -6,6 +6,8 @@ for p in sys.argv[1:]:
     m = json.load(open(p)); n = 0
     for e in m["elements"]:
         if e.get("type", "cube") != "cube": continue
+        for k, v in (("render_order", "default"), ("allow_mirror_modeling", True), ("scope", 0), ("locked", False), ("export", True)):
+            e.setdefault(k, v)   # campos que o proprio Blockbench grava
         fs = e.setdefault("faces", {})
         for f in ("north", "east", "south", "west", "up", "down"):
             if f not in fs: fs[f] = {"uv": [0, 0, 0, 0], "texture": None}; n += 1
