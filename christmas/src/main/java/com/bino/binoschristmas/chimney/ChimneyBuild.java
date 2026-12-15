@@ -81,6 +81,9 @@ public final class ChimneyBuild {
     }
 
     @net.neoforged.bus.api.SubscribeEvent
+    public static void onStop(net.neoforged.neoforge.event.server.ServerStoppingEvent e) { JOBS.clear(); }   // obra pela metade fica como esta
+
+    @net.neoforged.bus.api.SubscribeEvent
     public static void onTick(net.neoforged.neoforge.event.tick.ServerTickEvent.Post e) {
         for (var it = JOBS.iterator(); it.hasNext(); ) {
             Job j = it.next();
