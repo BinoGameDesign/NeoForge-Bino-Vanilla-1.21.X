@@ -178,18 +178,18 @@ public final class ChimneyPlanner {
         VertexConsumer bg = buf.getBuffer(RenderType.textBackground());
         int light = 0xF000F0;
         // papel azul + quadriculado + borda branca dupla
-        quad(bg, pose, 0, 0, W, H, bad ? 0xF0802A2A : 0xF02456A6, light, 0.02f);
-        for (int gx = 6; gx < W; gx += 6) quad(bg, pose, gx, 1, gx + 0.35f, H - 1, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.015f);
-        for (int gy = 6; gy < H; gy += 6) quad(bg, pose, 1, gy, W - 1, gy + 0.35f, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.015f);
+        quad(bg, pose, 0, 0, W, H, bad ? 0xF0802A2A : 0xF02456A6, light, 0f);
+        for (int gx = 6; gx < W; gx += 6) quad(bg, pose, gx, 1, gx + 0.35f, H - 1, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.5f);
+        for (int gy = 6; gy < H; gy += 6) quad(bg, pose, 1, gy, W - 1, gy + 0.35f, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.5f);
         int lc = 0xE6FFFFFF;
-        quad(bg, pose, 0, 0, W, 0.8f, lc, light, 0.01f); quad(bg, pose, 0, H - 0.8f, W, H, lc, light, 0.01f);
-        quad(bg, pose, 0, 0, 0.8f, H, lc, light, 0.01f); quad(bg, pose, W - 0.8f, 0, W, H, lc, light, 0.01f);
-        quad(bg, pose, 2.5f, 2.5f, W - 2.5f, 2.9f, 0x99FFFFFF, light, 0.01f);
-        quad(bg, pose, 2.5f, H - 2.9f, W - 2.5f, H - 2.5f, 0x99FFFFFF, light, 0.01f);
-        quad(bg, pose, pad, pad + 11, W - pad, pad + 11.5f, 0xCCFFFFFF, light, 0.01f);   // linha embaixo do titulo
+        quad(bg, pose, 0, 0, W, 0.8f, lc, light, 0.8f); quad(bg, pose, 0, H - 0.8f, W, H, lc, light, 0.8f);
+        quad(bg, pose, 0, 0, 0.8f, H, lc, light, 0.8f); quad(bg, pose, W - 0.8f, 0, W, H, lc, light, 0.8f);
+        quad(bg, pose, 2.5f, 2.5f, W - 2.5f, 2.9f, 0x99FFFFFF, light, 0.8f);
+        quad(bg, pose, 2.5f, H - 2.9f, W - 2.5f, H - 2.5f, 0x99FFFFFF, light, 0.8f);
+        quad(bg, pose, pad, pad + 11, W - pad, pad + 11.5f, 0xCCFFFFFF, light, 0.8f);   // linha embaixo do titulo
         buf.endBatch(RenderType.textBackground());
-        // texto (um pouco a frente do papel)
-        ps.translate(0, 0, -0.03f);
+        // texto (um pouco a frente do papel: +z aponta para a camera)
+        ps.translate(0, 0, 1.5f);
         pose = ps.last().pose();
         int y = pad;
         for (int i = 0; i < lines.length; i++) {
@@ -208,6 +208,11 @@ public final class ChimneyPlanner {
         vc.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
         vc.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
         vc.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
+        // o mesmo ao contrario (aparece dos dois lados)
+        vc.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
+        vc.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
+        vc.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
+        vc.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
     }
 
     // pinta tudo de uma cor so, meio transparente (o "papel azul" do projeto)
