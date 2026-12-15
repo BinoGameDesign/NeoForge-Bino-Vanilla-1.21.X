@@ -117,7 +117,7 @@ public final class FireplaceScene {
         if (phase != Phase.SELECT) return;
         e.setCanceled(true);
         int d = e.getScrollDeltaY() > 0 ? 1 : e.getScrollDeltaY() < 0 ? -1 : 0;
-        int step = Minecraft.getInstance().hasShiftDown() ? 8 : 1;
+        int step = net.minecraft.client.gui.screens.Screen.hasShiftDown() ? 8 : 1;
         int n = Mth.clamp(count + d * step, 1, Math.max(1, available()));
         if (n != count) { count = n; Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(SoundEvents.WOODEN_BUTTON_CLICK_ON, 1.4f, 0.35f)); }
     }
