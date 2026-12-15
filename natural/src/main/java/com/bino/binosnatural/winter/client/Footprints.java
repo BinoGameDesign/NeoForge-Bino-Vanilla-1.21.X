@@ -69,6 +69,11 @@ public final class Footprints {
         if (!WinterGate.active() || mc.level == null || mc.player == null || mc.isPaused()) return;
         Level level = mc.level;
         long now = level.getGameTime();
+        // (15/12) pegada cuja neve sumiu (bloco quebrado, neve derretida) vai embora junto; nao fica flutuando
+        if (now % 10 == 0) PRINTS.removeIf(p -> {
+            Double t = snowTop(level, p.pos());
+            return t == null || Math.abs(p.pos().y - t) > 0.03;
+        });
         for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class, mc.player.getBoundingBox().inflate(32), x -> x.onGround() && !x.isPassenger())) {
             Vec3 at = le.position();
             Walk w = WALK.get(le.getId());
