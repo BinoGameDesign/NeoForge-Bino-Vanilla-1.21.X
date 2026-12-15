@@ -113,7 +113,10 @@ public final class ChimneyPlanner {
         PoseStack ps = e.getPoseStack();
         Vec3 cam = e.getCamera().getPosition();
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-        VertexConsumer base = buf.getBuffer(RenderType.translucent());
+        // (15/12) entityTranslucent no atlas dos blocos: respeita a transparencia tambem com shaders (o "translucent"
+        // dos blocos ficava quase opaco no Iris)
+        RenderType ghost = RenderType.entityTranslucent(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS);
+        VertexConsumer base = buf.getBuffer(ghost);
         boolean anyBad = false;
         for (int i = 1; i <= height + 1; i++) {
             BlockPos p = fireplace.above(i);
@@ -123,12 +126,12 @@ public final class ChimneyPlanner {
             BakedModel model = mc.getBlockRenderer().getBlockModel(st);
             ps.pushPose();
             ps.translate(p.getX() - cam.x, p.getY() - cam.y, p.getZ() - cam.z);
-            VertexConsumer vc = new Tint(base, bad ? 255 : 150, bad ? 90 : 220, bad ? 90 : 255, bad ? 110 : 70);
+            VertexConsumer vc = new Tint(base, bad ? 255 : 70, bad ? 80 : 150, bad ? 80 : 255, bad ? 90 : 48);
             mc.getBlockRenderer().getModelRenderer().renderModel(ps.last(), vc, st, model, 1f, 1f, 1f, 0xF000F0, OverlayTexture.NO_OVERLAY,
-                    ModelData.EMPTY, RenderType.translucent());
+                    ModelData.EMPTY, RenderType.cutout());
             ps.popPose();
         }
-        buf.endBatch(RenderType.translucent());
+        buf.endBatch(ghost);
         // linhas
         VertexConsumer lines = buf.getBuffer(RenderType.lines());
         ps.pushPose();
@@ -144,6 +147,67 @@ public final class ChimneyPlanner {
         net.minecraft.client.renderer.LevelRenderer.renderLineBox(ps, lines, all, anyBad ? 1f : 0.3f, anyBad ? 0.3f : 0.62f, anyBad ? 0.3f : 1f, 1f);
         ps.popPose();
         buf.endBatch(RenderType.lines());
+        paper(ps, e.getCamera(), buf, anyBad);
+    }
+
+    // "papel de projeto" flutuando a direita da chamine, virado para quem olha: papel azul quadriculado, borda branca,
+    // texto branco (como planta baixa). Mostra a altura e os 3 botoes.
+    private static void paper(PoseStack ps, net.minecraft.client.Camera camera, MultiBufferSource.BufferSource buf, boolean bad) {
+        var mc = Minecraft.getInstance();
+        var font = mc.font;
+        Vec3 cam = camera.getPosition();
+        org.joml.Vector3f left = camera.getLeftVector();
+        double midY = fireplace.getY() + 1 + Math.min(height + 1, 5) * 0.5;
+        Vec3 at = new Vec3(fireplace.getX() + 0.5 - left.x() * 1.35, Math.min(midY, cam.y + 1.2), fireplace.getZ() + 0.5 - left.z() * 1.35);
+        Component[] lines = {
+                Component.translatable("chimney.binoschristmas.paper.title"),
+                Component.translatable(bad ? "chimney.binoschristmas.paper.blocked" : "chimney.binoschristmas.paper.height", height),
+                Component.translatable("chimney.binoschristmas.paper.scroll"),
+                Component.translatable("chimney.binoschristmas.paper.right"),
+                Component.translatable("chimney.binoschristmas.paper.left")};
+        int w = 0;
+        for (Component c : lines) w = Math.max(w, font.width(c));
+        int pad = 7, W = w + pad * 2, H = pad * 2 + 12 + 11 + 3 * 10 + 6;
+        ps.pushPose();
+        ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        ps.mulPose(camera.rotation());
+        float sc = 0.016f;
+        ps.scale(sc, -sc, sc);
+        ps.translate(0, -H / 2f, 0);   // canto esquerdo do papel encostado do lado da chamine, centrado na altura
+        var pose = ps.last().pose();
+        VertexConsumer bg = buf.getBuffer(RenderType.textBackground());
+        int light = 0xF000F0;
+        // papel azul + quadriculado + borda branca dupla
+        quad(bg, pose, 0, 0, W, H, bad ? 0xF0802A2A : 0xF02456A6, light, 0.02f);
+        for (int gx = 6; gx < W; gx += 6) quad(bg, pose, gx, 1, gx + 0.35f, H - 1, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.015f);
+        for (int gy = 6; gy < H; gy += 6) quad(bg, pose, 1, gy, W - 1, gy + 0.35f, bad ? 0x40FFC0C0 : 0x40A8C8FF, light, 0.015f);
+        int lc = 0xE6FFFFFF;
+        quad(bg, pose, 0, 0, W, 0.8f, lc, light, 0.01f); quad(bg, pose, 0, H - 0.8f, W, H, lc, light, 0.01f);
+        quad(bg, pose, 0, 0, 0.8f, H, lc, light, 0.01f); quad(bg, pose, W - 0.8f, 0, W, H, lc, light, 0.01f);
+        quad(bg, pose, 2.5f, 2.5f, W - 2.5f, 2.9f, 0x99FFFFFF, light, 0.01f);
+        quad(bg, pose, 2.5f, H - 2.9f, W - 2.5f, H - 2.5f, 0x99FFFFFF, light, 0.01f);
+        quad(bg, pose, pad, pad + 11, W - pad, pad + 11.5f, 0xCCFFFFFF, light, 0.01f);   // linha embaixo do titulo
+        buf.endBatch(RenderType.textBackground());
+        // texto (um pouco a frente do papel)
+        ps.translate(0, 0, -0.03f);
+        pose = ps.last().pose();
+        int y = pad;
+        for (int i = 0; i < lines.length; i++) {
+            Component c = lines[i];
+            int x = i == 0 ? (W - font.width(c)) / 2 : pad;
+            font.drawInBatch(c, x, y, i == 0 ? 0xFFFFFFFF : i == 1 ? (bad ? 0xFFFFD0D0 : 0xFFDDEEFF) : 0xFFFFFFFF, false, pose, buf,
+                    net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0, light);
+            y += i == 0 ? 15 : i == 1 ? 13 : 10;
+        }
+        buf.endBatch();
+        ps.popPose();
+    }
+
+    private static void quad(VertexConsumer vc, org.joml.Matrix4f m, float x0, float y0, float x1, float y1, int argb, int light, float z) {
+        vc.addVertex(m, x0, y0, z).setColor(argb).setLight(light);
+        vc.addVertex(m, x0, y1, z).setColor(argb).setLight(light);
+        vc.addVertex(m, x1, y1, z).setColor(argb).setLight(light);
+        vc.addVertex(m, x1, y0, z).setColor(argb).setLight(light);
     }
 
     // pinta tudo de uma cor so, meio transparente (o "papel azul" do projeto)

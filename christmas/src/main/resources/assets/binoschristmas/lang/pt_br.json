@@ -138,12 +138,10 @@
   "scene.binoschristmas.hint.place": "Clique num lugar para guardar",
   "scene.binoschristmas.hint.full": "Sem espaço",
   "scene.binoschristmas.hint.leave": "Esc ou clique fora do baú para sair",
-  "chimney.binoschristmas.hud.title": "Chaminé: %s tubos",
-  "chimney.binoschristmas.hud.blocked": "Chaminé: %s tubos (bloco no caminho)",
-  "chimney.binoschristmas.hud.key.scroll": "Rodinha",
-  "chimney.binoschristmas.hud.key.right": "Direito",
-  "chimney.binoschristmas.hud.key.left": "Esquerdo",
-  "chimney.binoschristmas.hud.scroll": "altura",
-  "chimney.binoschristmas.hud.build": "construir",
-  "chimney.binoschristmas.hud.cancel": "cancelar"
+  "chimney.binoschristmas.paper.title": "PROJETO: CHAMINÉ",
+  "chimney.binoschristmas.paper.height": "Altura: %s tubos",
+  "chimney.binoschristmas.paper.blocked": "Altura: %s tubos — bloqueado!",
+  "chimney.binoschristmas.paper.scroll": "Rodinha  ·  altura",
+  "chimney.binoschristmas.paper.right": "Direito  ·  construir",
+  "chimney.binoschristmas.paper.left": "Esquerdo  ·  cancelar"
 }
