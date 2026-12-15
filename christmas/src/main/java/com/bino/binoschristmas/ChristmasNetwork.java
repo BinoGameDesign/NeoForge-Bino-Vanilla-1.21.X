@@ -43,6 +43,8 @@ public final class ChristmasNetwork {
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.chimney.ChimneyBuild.onCancel((ServerPlayer) ctx.player(), m)));
         r.playToClient(com.bino.binoschristmas.chimney.ChimneyBuild.PieceAnim.TYPE, com.bino.binoschristmas.chimney.ChimneyBuild.PieceAnim.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.chimney.ChimneyBricks.start(m)));
+        r.playToClient(com.bino.binoschristmas.golem.Freeze.Sync.TYPE, com.bino.binoschristmas.golem.Freeze.Sync.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.golem.FreezeHud.sync(m)));
         r.playToClient(ZiplineSeen.TYPE, ZiplineSeen.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.ziplineSeen(m)));
     }
 }

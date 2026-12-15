@@ -26,6 +26,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.animal.SnowGolem;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.ItemStack;
@@ -219,9 +220,18 @@ public class SleighEntity extends Entity {
         return false;
     }
 
+    // bancos ocupados (jogadores + golens de neve). Os 4 bancos sao os mesmos de sempre: golem ocupa lugar de gente.
+    private int seated() {
+        int n = 0;
+        for (Entity e : getPassengers()) if (e instanceof Player || e instanceof SnowGolem) n++;
+        return n;
+    }
+
     @Override
     protected boolean canAddPassenger(Entity e) {
-        if (e instanceof Player) return players().size() < MAX_PLAYERS;
+        if (e instanceof Player) return seated() < MAX_PLAYERS;
+        // golem: nunca no banco do motorista (o 0), entao no maximo 3
+        if (e instanceof SnowGolem) return seated() < MAX_PLAYERS && (inSeat(1) == null || inSeat(2) == null || inSeat(3) == null);
         if (e instanceof ReindeerEntity) return reindeer().size() < MAX_REINDEER;
         return false;
     }
@@ -242,7 +252,12 @@ public class SleighEntity extends Entity {
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
-        if (!(e instanceof Player) || level().isClientSide || seatOf(e) >= 0) return;
+        if (level().isClientSide || seatOf(e) >= 0) return;
+        if (e instanceof SnowGolem) {   // golem: bancos de tras primeiro, nunca o do motorista
+            for (int i : new int[]{3, 2, 1}) if (inSeat(i) == null) { entityData.set(SEAT_IDS[i], e.getId() + 1); return; }
+            return;
+        }
+        if (!(e instanceof Player)) return;
         // banco livre mais perto de onde o jogador clicou (sem clique: mais perto dele)
         Vec3 at = lastClick != null && e.getUUID().equals(lastClicker) ? lastClick
                 : e.position().subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD);
@@ -281,7 +296,8 @@ public class SleighEntity extends Entity {
             return new Vec3(i % 2 == 0 ? 0.55 : -0.55, 0, HITCH_Z + ROW * row);
         }
         int i = seatOf(e);
-        return SEATS[i >= 0 ? i : 3];
+        Vec3 seat = SEATS[i >= 0 ? i : 3];
+        return e instanceof SnowGolem ? seat.add(0, -0.45, 0) : seat;   // o golem afunda no banco (a bola de baixo fica dentro do treno)
     }
 
     // gira um ponto do espaco do treno (x = esquerda, y = cima, z = frente) para o mundo: inclinacao de lado, de frente e o rumo
@@ -307,7 +323,10 @@ public class SleighEntity extends Entity {
             r.setYBodyRot(getYRot());
             r.setYHeadRot(getYRot());
             r.fallDistance = 0;
-        } else e.fallDistance = 0;
+        } else {
+            e.fallDistance = 0;
+            if (e instanceof SnowGolem g) g.setYBodyRot(getYRot());   // golem sentado olhando para a frente (a cabeca ainda vira)
+        }
     }
 
     @Override

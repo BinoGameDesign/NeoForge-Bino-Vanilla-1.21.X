@@ -5,13 +5,16 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "ServerGamePacketListenerAccessor",
-    "SnowOnLeavesMixin"
+    "SnowOnLeavesMixin",
+    "SnowGolemMixin"
   ],
   "client": [
     "client.HumanoidModelZiplineMixin",
     "client.ItemInHandLayerSleighMixin",
     "client.CameraSleighSceneMixin",
-    "client.LeavesFallMixin"
+    "client.LeavesFallMixin",
+    "client.SnowGolemModelMixin",
+    "client.SnowGolemEventMixin"
   ],
   "injectors": {
     "defaultRequire": 1

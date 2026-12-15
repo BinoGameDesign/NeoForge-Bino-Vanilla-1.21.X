@@ -150,5 +150,16 @@
   "fireplace.binoschristmas.scene.title": "Fireplace",
   "fireplace.binoschristmas.scene.amount": "%s planks (you have %s)",
   "fireplace.binoschristmas.scene.time": "+%s of fire",
-  "fireplace.binoschristmas.scene.keys": "Scroll: amount · Right: put in · Left: leave"
+  "fireplace.binoschristmas.scene.keys": "Scroll: amount · Right: put in · Left: leave",
+  "message.binoschristmas.golem.pick_post": "Right-click with the shovel on the block the golem should guard",
+  "message.binoschristmas.golem.pick_cancel": "Post marking cancelled",
+  "message.binoschristmas.golem.sentinel_on": "Sentinel golem: it will guard this spot",
+  "message.binoschristmas.golem.sentinel_off": "The golem left its post and follows you again",
+  "message.binoschristmas.golem.too_far": "Too far from the golem",
+  "message.binoschristmas.golem.full": "The golem is already full",
+  "message.binoschristmas.golem.follow": "The golem will follow you",
+  "message.binoschristmas.golem.stay": "The golem will stay around here",
+  "message.binoschristmas.golem.village": "This golem guards the village",
+  "message.binoschristmas.golem.owned": "This golem belongs to %s",
+  "message.binoschristmas.golem.wild": "This golem has no owner"
 }

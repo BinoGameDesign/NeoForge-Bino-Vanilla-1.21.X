@@ -150,5 +150,16 @@
   "fireplace.binoschristmas.scene.title": "Lareira",
   "fireplace.binoschristmas.scene.amount": "%s tábuas (tem %s)",
   "fireplace.binoschristmas.scene.time": "+%s de fogo",
-  "fireplace.binoschristmas.scene.keys": "Rodinha: quantidade · Direito: colocar · Esquerdo: sair"
+  "fireplace.binoschristmas.scene.keys": "Rodinha: quantidade · Direito: colocar · Esquerdo: sair",
+  "message.binoschristmas.golem.pick_post": "Clique com a pá no bloco que o golem deve proteger",
+  "message.binoschristmas.golem.pick_cancel": "Marcação de posto cancelada",
+  "message.binoschristmas.golem.sentinel_on": "Golem de sentinela: ele vai proteger este lugar",
+  "message.binoschristmas.golem.sentinel_off": "Golem saiu da sentinela e volta a te seguir",
+  "message.binoschristmas.golem.too_far": "Longe demais do golem",
+  "message.binoschristmas.golem.full": "O golem já está satisfeito",
+  "message.binoschristmas.golem.follow": "O golem vai te seguir",
+  "message.binoschristmas.golem.stay": "O golem vai ficar por aqui",
+  "message.binoschristmas.golem.village": "Este golem protege a vila",
+  "message.binoschristmas.golem.owned": "Este golem é de %s",
+  "message.binoschristmas.golem.wild": "Este golem não tem dono"
 }
