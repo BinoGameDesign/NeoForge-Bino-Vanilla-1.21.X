@@ -31,7 +31,7 @@ public final class VillagerHatClient {
     public static void set(int id, long until) { if (until <= 0) UNTIL.remove(id); else UNTIL.put(id, until); }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { UNTIL.clear(); }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { UNTIL.clear(); com.bino.binoschristmas.client.coat.SnowCoatLayer.clear(); }
 
     @SubscribeEvent
     public static void onRender(RenderLivingEvent.Post<?, ?> e) {

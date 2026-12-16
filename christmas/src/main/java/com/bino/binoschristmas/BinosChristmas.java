@@ -22,6 +22,7 @@ public class BinosChristmas {
         ChristmasRegistry.register(modEventBus);
         com.bino.binoschristmas.golem.GolemData.register(modEventBus);   // dados do Golem de Neve e do gelo das bolas de neve
         com.bino.binoschristmas.winter.Winter.register(modEventBus);   // inverno (desliga sozinho se o Natural+ estiver instalado)
+        com.bino.binoschristmas.coat.SnowCoat.register(modEventBus);   // neve grudada no jogador
     }
 
     public static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(MOD_ID, path); }
