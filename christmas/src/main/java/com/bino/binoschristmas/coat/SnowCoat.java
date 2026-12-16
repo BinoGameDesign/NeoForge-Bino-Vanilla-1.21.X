@@ -71,6 +71,14 @@ public final class SnowCoat {
     void add(int part, float by) { v[part] = Math.max(0, Math.min(1, v[part] + by)); }
     void all(float by) { for (int i = 0; i < 3; i++) add(i, by); }
 
+    /** (16/12) neve caindo em cima (arvore, telhado, avalanche): cabeca e ombros, um pouco nas pernas */
+    public static void dump(LivingEntity e, float amount) {
+        if (e.level().isClientSide() || immune(e)) return;
+        SnowCoat c = e.getData(COAT);
+        c.add(HEAD, amount); c.add(UPPER, amount * 0.6f); c.add(LEGS, amount * 0.2f);
+        sync(e, c, false);
+    }
+
     @SubscribeEvent
     public static void onTick(PlayerTickEvent.Post e) {
         if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && !p.isSpectator()) update(p, p.getData(COAT));
