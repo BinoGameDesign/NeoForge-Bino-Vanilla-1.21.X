@@ -30,7 +30,7 @@ import org.jetbrains.annotations.Nullable;
 public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     public static final ModelProperty<Integer> EDGES = new ModelProperty<>();   // bits 0-3: lados N,S,O,L; 4-7: cantos NO,NL,SO,SL
     private static final Direction[] SIDES = {Direction.NORTH, Direction.SOUTH, Direction.WEST, Direction.EAST};
-    private static final float D = 6f / 16f;   // quanto a borda avanca no vizinho (a textura decide o recorte)
+    private static final float D = 8f / 16f;   // quanto a borda avanca no vizinho: metade de cima da mascara (16/12: o canto do Bino vai ate 8 px)
     private static final ChunkRenderTypeSet TYPES = ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutout());
     @SuppressWarnings("unchecked")
     private final List<BakedQuad>[] cache = new List[256];
@@ -97,7 +97,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         return cache[m] = List.copyOf(out);
     }
 
-    // quad deitado virado para cima: xz em blocos, uv em fracao do sprite (0..1; D = 6/16 do sprite)
+    // quad deitado virado para cima: xz em blocos, uv em fracao do sprite (0..1; D = 8/16 do sprite)
     private static BakedQuad flat(TextureAtlasSprite s, float y, float[][] xz, float[][] uv) {
         QuadBakingVertexConsumer b = new QuadBakingVertexConsumer();
         b.setSprite(s); b.setDirection(Direction.UP); b.setTintIndex(-1); b.setShade(true);
