@@ -73,8 +73,8 @@ public final class ChristmasModels {
             ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
             net.minecraft.world.level.block.state.BlockState snowSt = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState()
                     .setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, n);
-            BakedModel leaves = models.get(key), snow = models.get(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(snowSt));
-            if (leaves != null && snow != null) models.put(key, new com.bino.binoschristmas.client.leaves.LeavesOnSnowModel(leaves, snow, snowSt, n));
+            BakedModel fallen = models.get(key), snowModel = models.get(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(snowSt));
+            if (fallen != null && snowModel != null) models.put(key, new com.bino.binoschristmas.client.leaves.LeavesOnSnowModel(fallen, snowModel, snowSt, n));
         }
         // (16/12) neve na lateral de todo bloco cheio com neve em cima (como a grama com neve)
         com.bino.binoschristmas.client.frost.SnowSideModel.reset();
