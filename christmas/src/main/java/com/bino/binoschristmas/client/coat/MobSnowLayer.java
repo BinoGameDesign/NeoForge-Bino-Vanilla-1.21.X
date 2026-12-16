@@ -22,6 +22,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
+import org.jetbrains.annotations.Nullable;
+
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -36,17 +38,21 @@ import java.util.Map;
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
 public final class MobSnowLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     private final LivingEntityRenderer<T, M> renderer;
+    @Nullable private final EntityModel<T> own;   // modelo proprio (slime: a gelatina de fora, nao o cubinho de dentro)
 
-    MobSnowLayer(LivingEntityRenderer<T, M> r) { super(r); renderer = r; }
+    MobSnowLayer(LivingEntityRenderer<T, M> r, @Nullable EntityModel<T> own) { super(r); renderer = r; this.own = own; }
 
     @SubscribeEvent
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void add(EntityRenderersEvent.AddLayers e) {
         for (EntityType<?> type : e.getEntityTypes()) {
-            if (type == EntityType.PLAYER || type == EntityType.SNOW_GOLEM) continue;
+            if (type == EntityType.PLAYER || type == EntityType.SNOW_GOLEM || type == EntityType.ALLAY) continue;   // allay: pet, imune
             try {
                 Object r = e.getRenderer((EntityType) type);
-                if (r instanceof LivingEntityRenderer lr) lr.addLayer(new MobSnowLayer(lr));
+                EntityModel own = null;
+                if (type == EntityType.SLIME)   // (16/12) a neve vai na gelatina de fora (o cubinho de dentro fica escondido)
+                    own = new net.minecraft.client.model.SlimeModel<>(e.getEntityModels().bakeLayer(net.minecraft.client.model.geom.ModelLayers.SLIME_OUTER));
+                if (r instanceof LivingEntityRenderer lr) lr.addLayer(new MobSnowLayer(lr, own));
             } catch (ClassCastException ignored) {}   // nao e bicho (barco, item, flecha...)
         }
     }
@@ -57,10 +63,17 @@ public final class MobSnowLayer<T extends LivingEntity, M extends EntityModel<T>
         Integer st = SnowCoatLayer.stage(e.getId());
         if (st == null || e.isInvisible()) return;
         int top = Math.max(st & 7, st >> 3 & 7), low = st >> 6 & 7;
-        ResourceLocation tex = Masks.get(getParentModel(), renderer.getTextureLocation(e), top, low);
+        EntityModel<T> model = getParentModel();
+        if (own != null) {
+            getParentModel().copyPropertiesTo(own);
+            own.prepareMobModel(e, limbSwing, limbAmount, partial);
+            own.setupAnim(e, limbSwing, limbAmount, age, headYaw, headPitch);
+            model = own;
+        }
+        ResourceLocation tex = Masks.get(model, renderer.getTextureLocation(e), top, low);
         if (tex == null) return;
         VertexConsumer vc = buf.getBuffer(RenderType.entityTranslucent(tex));
-        getParentModel().renderToBuffer(ps, vc, light, LivingEntityRenderer.getOverlayCoords(e, 0), -1);
+        model.renderToBuffer(ps, vc, light, LivingEntityRenderer.getOverlayCoords(e, 0), -1);
     }
 
     // ------------------------------------------------------------------ mascaras geradas
@@ -74,7 +87,7 @@ public final class MobSnowLayer<T extends LivingEntity, M extends EntityModel<T>
 
         static ResourceLocation get(EntityModel<?> model, ResourceLocation skin, int top, int low) {
             if (top == 0 && low == 0) return null;
-            String key = model.getClass().getName() + "|" + skin;
+            String key = model.getClass().getName() + "@" + System.identityHashCode(model) + "|" + skin;   // slime: dois modelos da mesma classe
             String full = key + "|" + top + "|" + low;
             ResourceLocation got = TEX.get(full);
             if (got != null || TEX.containsKey(full)) return got;

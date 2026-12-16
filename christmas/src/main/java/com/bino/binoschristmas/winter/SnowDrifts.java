@@ -27,7 +27,8 @@ public final class SnowDrifts {
     public static final int MAX_LAYERS = 4, TRIES = 16, RADIUS = 48;
     // (16/12 v2) nevascas longas: a neve continua subindo, vira bloco de neve e forma montes (ate 3 blocos)
     public static final int MAX_TOTAL = 24;          // camadas (8 = 1 bloco)
-    public static final float GROW = 1 / 120f, SHRINK = 1 / 240f, MAX_EXTRA = 20;   // +1 camada possivel a cada 2 min nevando
+    public static final float GROW = 1 / 15f, SHRINK = 1 / 120f, MAX_EXTRA = 20;   // (16/12) +1 camada possivel a cada 15 s nevando (antes 2 min: nunca dava bloco)
+    public static final int STORM_TRIES = 128, STORM_RADIUS = 32;   // nevasca: mais tentativas, mais perto do jogador (cada coluna ~a cada 30 s)
 
     /** quantas camadas o montinho tem nesse ponto: 1..4 de base + o que a nevasca ja acumulou */
     public static int target(ServerLevel level, BlockPos p) {
@@ -50,13 +51,13 @@ public final class SnowDrifts {
         Snowfall sf = Snowfall.get(level);
         sf.depth = level.isRaining() ? Math.min(MAX_EXTRA, sf.depth + GROW) : Math.max(0, sf.depth - SHRINK);
         sf.setDirty();
-        int tries = TRIES + (int) (sf.depth * 2);
+        int tries = sf.depth >= 1 ? STORM_TRIES : TRIES, radius = sf.depth >= 1 ? STORM_RADIUS : RADIUS;
         for (ServerPlayer pl : level.players()) {
             if (pl.isSpectator()) continue;
             freeze(level, pl, rnd);
             if (!level.isRaining()) continue;
             for (int i = 0; i < tries; i++) {
-                int x = pl.getBlockX() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS, z = pl.getBlockZ() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS;
+                int x = pl.getBlockX() + rnd.nextInt(radius * 2 + 1) - radius, z = pl.getBlockZ() + rnd.nextInt(radius * 2 + 1) - radius;
                 if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
                 grow(level, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z)));
             }
@@ -86,7 +87,7 @@ public final class SnowDrifts {
             if (one.canSurvive(level, at)) level.setBlockAndUpdate(at, one);
         } else if (layers < 8) {
             BlockState next = s.setValue(SnowLayerBlock.LAYERS, layers + 1);
-            if (next.canSurvive(level, at)) level.setBlockAndUpdate(at, next);
+            if (next.canSurvive(level, at)) level.setBlock(at, next, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);   // so manda ao cliente (mais leve)
         } else if (level.getBlockState(at.above()).isAir()) {
             level.setBlockAndUpdate(at, Blocks.SNOW_BLOCK.defaultBlockState());
             level.setBlockAndUpdate(at.above(), Blocks.SNOW.defaultBlockState());

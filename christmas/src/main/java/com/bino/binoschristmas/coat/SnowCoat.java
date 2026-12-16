@@ -80,9 +80,14 @@ public final class SnowCoat {
     @SubscribeEvent
     public static void onMobTick(EntityTickEvent.Post e) {
         if (!(e.getEntity() instanceof LivingEntity le) || le instanceof Player || le.level().isClientSide()
-                || (le.tickCount + le.getId()) % 20 != 0 || !le.isAlive() || le instanceof net.minecraft.world.entity.animal.SnowGolem) return;
+                || (le.tickCount + le.getId()) % 20 != 0 || !le.isAlive() || immune(le)) return;
         if (le.hasData(COAT)) { update(le, le.getData(COAT)); return; }
         if (gaining(le)) update(le, le.getData(COAT));
+    }
+
+    // golem de neve (e feito de neve) e allay (pet do Bino) nao sujam
+    static boolean immune(LivingEntity e) {
+        return e instanceof net.minecraft.world.entity.animal.SnowGolem || e instanceof net.minecraft.world.entity.animal.allay.Allay;
     }
 
     // sem dados ainda: so vale a pena criar se esta pegando neve agora
@@ -154,7 +159,7 @@ public final class SnowCoat {
     public static void onSnowball(ProjectileImpactEvent e) {
         if (!(e.getProjectile() instanceof Snowball) || !(e.getRayTraceResult() instanceof EntityHitResult hit)
                 || !(hit.getEntity() instanceof LivingEntity p) || p.level().isClientSide()
-                || p instanceof net.minecraft.world.entity.animal.SnowGolem) return;
+                || immune(p)) return;
         SnowCoat c = p.getData(COAT);
         double y = hit.getLocation().y - p.getY();
         if (y > p.getEyeHeight() - 0.3) c.add(HEAD, 0.25f);
