@@ -20,6 +20,7 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.common.Tags;
 
@@ -39,6 +40,13 @@ import java.util.Map;
 //    e na nevasca); no calor (ou com luz forte perto, tipo tocha) derrete. A troca de um estado para o outro e suave.
 //  - Texturas: textures/winter/frost_glass_0..4.png (estado 1 a 5), cada uma 80x16 = os 5 pedacos de 16x16 lado a lado.
 //  - O quanto cada vidro congelou fica so na memoria do cliente (zera ao sair do mundo).
+// Vidro embacado (15/12, pedido do Bino):
+//  - DENTRO quente x FORA nevando: se de um lado do vidro e ambiente fechado (sem ceu) com fornalha/defumador/alto-forno/
+//    fogueira/lareira acesa ou fogo a ate 6 blocos, e do outro lado esta nevando ao ar livre, o lado de dentro embaca
+//    (~1 min) e depois "sua": gotinhas escorrendo (~mais 1 min). Sem essa diferenca, desembaca devagar.
+//  - BAFO: perto do vidro frio, cada respirada do jogador deixa uma mancha embacada onde ele esta olhando, que some sozinha.
+//  - Texturas proprias: glass_fog.png (5 pedacos ligados, igual ao gelo), glass_drops.png (8 quadros 16x16 em coluna),
+//    breath_fog.png (16x16). Geradas por tools/textures/gen_glass_fog.py; o Bino edita por cima.
 @EventBusSubscriber(modid = WinterGate.MODID, value = Dist.CLIENT)
 public final class FrostGlass {
     private FrostGlass() {}
@@ -47,6 +55,15 @@ public final class FrostGlass {
     static final float STAGE_TICKS = 1800f, MELT_TICKS = 900f;
     static final ResourceLocation[] TEX = new ResourceLocation[STAGES];
     static { for (int i = 0; i < STAGES; i++) TEX[i] = Winter.id("textures/winter/frost_glass_" + i + ".png"); }
+    static final ResourceLocation FOG_TEX = Winter.id("textures/winter/glass_fog.png"), DROPS_TEX = Winter.id("textures/winter/glass_drops.png"),
+            BREATH_TEX = Winter.id("textures/winter/breath_fog.png");
+    static final float FOG_TICKS = 1200f, UNFOG_TICKS = 900f;
+    private static final Map<Long, Float> FOG = new HashMap<>();     // vidro -> embacado (0..1) e suando (1..2)
+    private static List<Face> fogFaces = new ArrayList<>();
+    // mancha do bafo: ponto, direita/cima (ja com o tamanho), quando nasceu
+    record Breath(Vec3 at, Vec3 right, Vec3 up, BlockPos light, long born) {}
+    private static final java.util.ArrayDeque<Breath> BREATHS = new java.util.ArrayDeque<>();
+    static final int BREATH_LIFE = 200;
 
     // um lado de um vidro: centro, "direita" e "cima" (meio bloco cada), luz, e o pedaco (0..4) de cada quarto
     record Face(long key, Vec3 center, Vec3 right, Vec3 up, BlockPos light, int[] tiles) {}
@@ -55,7 +72,7 @@ public final class FrostGlass {
     private static long scanned;
     private static BlockPos scannedAt = BlockPos.ZERO;
 
-    static void clear() { LEVEL.clear(); faces = new ArrayList<>(); scanned = 0; }
+    static void clear() { LEVEL.clear(); FOG.clear(); BREATHS.clear(); faces = new ArrayList<>(); fogFaces = new ArrayList<>(); scanned = 0; }
 
     private static boolean isBlock(BlockState s) { return s.is(Tags.Blocks.GLASS_BLOCKS); }
     private static boolean isPane(BlockState s) { return s.is(Tags.Blocks.GLASS_PANES) && s.getBlock() instanceof IronBarsBlock; }
@@ -73,12 +90,20 @@ public final class FrostGlass {
     }
 
     private static void scan(Level level, BlockPos c, int dt) {
-        List<Face> out = new ArrayList<>();
+        List<Face> out = new ArrayList<>(), fogOut = new ArrayList<>();
+        List<BlockPos> heat = null;
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-RADIUS, -6, -RADIUS), c.offset(RADIUS, 6, RADIUS))) {
             BlockState s = level.getBlockState(p);
             boolean block = isBlock(s), pane = !block && isPane(s);
             if (!block && !pane) continue;
             long key = p.asLong();
+            if (heat == null) heat = heatSources(level, c);
+            // embacado: lado quente (fechado, com fogo perto) x lado frio (ar livre, nevando)
+            Direction warm = warmSide(level, p, heat);
+            float fog = FOG.getOrDefault(key, 0f);
+            fog = warm != null ? Math.min(2f, fog + dt / FOG_TICKS) : fog - dt / UNFOG_TICKS;
+            if (fog <= 0f) FOG.remove(key); else FOG.put(key, fog);
+            if (fog > 0f && warm != null && fogOut.size() < MAX) fogOut.add(face(level, p, warm, pane, key));
             float lv = grow(level, p, key, dt);
             if (lv <= 0f || out.size() >= MAX) continue;
             for (Direction d : Direction.Plane.HORIZONTAL) {
@@ -105,7 +130,94 @@ public final class FrostGlass {
             }
         }
         faces = out;
+        fogFaces = fogOut;
+        if (FOG.size() > 6000) FOG.entrySet().removeIf(en -> BlockPos.of(en.getKey()).distManhattan(c) > 64);
         if (LEVEL.size() > 6000) LEVEL.entrySet().removeIf(en -> BlockPos.of(en.getKey()).distManhattan(c) > 64);
+    }
+
+    // uma face de vidro virada para d (o lado quente), com os pedacos ligados aos vizinhos
+    private static Face face(Level level, BlockPos p, Direction d, boolean pane, long key) {
+        double off = pane ? 0.08 : 0.505;
+        Vec3 center = Vec3.atCenterOf(p).add(d.getStepX() * off, 0, d.getStepZ() * off);
+        BlockPos rStep = new BlockPos(-d.getStepZ(), 0, d.getStepX());
+        Vec3 right = new Vec3(rStep.getX() * 0.5, 0, rStep.getZ() * 0.5), up = new Vec3(0, 0.5, 0);
+        int[] tiles = new int[4];
+        for (int q = 0; q < 4; q++) {
+            int sx = (q & 1) == 1 ? 1 : -1, sy = q < 2 ? 1 : -1;
+            BlockPos side = p.offset(rStep.getX() * sx, 0, rStep.getZ() * sx), vert = p.above(sy);
+            boolean h = linked(level, side, pane, d), v = linked(level, vert, pane, d);
+            boolean diag = h && v && linked(level, side.above(sy), pane, d);
+            tiles[q] = !h && !v ? 0 : h && !v ? 2 : !h ? 3 : diag ? 1 : 4;
+        }
+        return new Face(key, center, right, up, p.relative(d), tiles);
+    }
+
+    // fornalhas/defumadores/alto-fornos/fogueiras/lareiras acesas e fogo perto do jogador (lido uma vez por varredura)
+    private static List<BlockPos> heatSources(Level level, BlockPos c) {
+        List<BlockPos> out = new ArrayList<>();
+        int r = RADIUS + 6;
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -8, -r), c.offset(r, 8, r))) {
+            BlockState s = level.getBlockState(p);
+            if (s.isAir()) continue;
+            boolean lit = s.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT)
+                    && s.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.LIT);
+            var b = s.getBlock();
+            boolean hot = lit && (b instanceof net.minecraft.world.level.block.AbstractFurnaceBlock || b instanceof net.minecraft.world.level.block.CampfireBlock
+                    || net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(b).getPath().contains("fireplace"))
+                    || s.is(net.minecraft.tags.BlockTags.FIRE);
+            if (hot) { out.add(p.immutable()); if (out.size() > 64) break; }
+        }
+        return out;
+    }
+
+    // de que lado do vidro esta o quente (ambiente fechado com fogo a ate 6 blocos), se do outro lado estiver nevando ao ar livre
+    @javax.annotation.Nullable
+    private static Direction warmSide(Level level, BlockPos p, List<BlockPos> heat) {
+        if (heat.isEmpty()) return null;
+        for (Direction d : Direction.Plane.HORIZONTAL) {
+            BlockPos in = p.relative(d), out = p.relative(d.getOpposite());
+            if (!open(level, in) || !open(level, out)) continue;
+            if (level.canSeeSky(in) || !snowingAt(level, out)) continue;
+            for (BlockPos h : heat) if (h.distSqr(in) <= 36) return d;
+        }
+        return null;
+    }
+
+    private static boolean open(Level level, BlockPos p) {
+        BlockState s = level.getBlockState(p);
+        return !s.isSolidRender(level, p) && !isBlock(s);
+    }
+
+    private static boolean snowingAt(Level level, BlockPos p) {
+        if (!level.canSeeSky(p)) return false;
+        boolean snowBiome = level.getBiome(p).value().getPrecipitationAt(p) == net.minecraft.world.level.biome.Biome.Precipitation.SNOW;
+        return level.isRaining() && snowBiome || WinterClient.snow > 0.2f;
+    }
+
+    // bafo: a cada respirada no frio, mancha embacada no vidro para onde o jogador olha (ate 1,6 blocos)
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!WinterGate.active() || mc.level == null || mc.player == null || mc.isPaused()) return;
+        long now = mc.level.getGameTime();
+        while (!BREATHS.isEmpty() && now - BREATHS.peekFirst().born > BREATH_LIFE) BREATHS.pollFirst();
+        if ((now + mc.player.getId()) % 50 != 0 || mc.player.isUnderWater() || mc.player.isSpectator()) return;
+        Vec3 eye = mc.player.getEyePosition(), look = mc.player.getLookAngle();
+        var hit = mc.level.clip(new net.minecraft.world.level.ClipContext(eye, eye.add(look.scale(1.6)),
+                net.minecraft.world.level.ClipContext.Block.OUTLINE, net.minecraft.world.level.ClipContext.Fluid.NONE, mc.player));
+        if (hit.getType() != net.minecraft.world.phys.HitResult.Type.BLOCK || !hit.getDirection().getAxis().isHorizontal()) return;
+        BlockPos gp = hit.getBlockPos();
+        BlockState gs = mc.level.getBlockState(gp);
+        if (!isBlock(gs) && !isPane(gs)) return;
+        // so embaca vidro frio: congelado, em bioma de neve ou com o ar gelado
+        boolean cold = LEVEL.containsKey(gp.asLong()) || mc.level.getBiome(gp).value().coldEnoughToSnow(gp) || WinterClient.airColdAt(mc.level, gp) >= 0.4f;
+        if (!cold) return;
+        Direction d = hit.getDirection();
+        float size = 0.22f + mc.level.random.nextFloat() * 0.08f;
+        Vec3 right = new Vec3(-d.getStepZ() * size, 0, d.getStepX() * size), up = new Vec3(0, size, 0);
+        Vec3 at = hit.getLocation().add(d.getStepX() * 0.008, 0, d.getStepZ() * 0.008);
+        BREATHS.addLast(new Breath(at, right, up, gp.relative(d), now));
+        if (BREATHS.size() > 40) BREATHS.pollFirst();
     }
 
     // congela no frio (mais rapido nevando), derrete no calor ou com luz forte (tocha, fogo) perto
@@ -135,7 +247,7 @@ public final class FrostGlass {
             scannedAt = mc.player.blockPosition();
             scan(mc.level, scannedAt, dt);
         }
-        if (faces.isEmpty()) return;
+        if (faces.isEmpty() && fogFaces.isEmpty() && BREATHS.isEmpty()) return;
         Vec3 cam = e.getCamera().getPosition();
         PoseStack ps = e.getPoseStack();
         ps.pushPose();
@@ -158,7 +270,59 @@ public final class FrostGlass {
             }
             if (vc != null) buf.endBatch(rt);
         }
+        renderFog(mc, buf, pose, now, e.getPartialTick().getGameTimeDeltaPartialTick(false));
         ps.popPose();
+    }
+
+    // neblina (ligada entre vidros) + gotas escorrendo quando ja "suou" + manchas do bafo
+    private static void renderFog(Minecraft mc, MultiBufferSource.BufferSource buf, PoseStack.Pose pose, long now, float pt) {
+        if (!fogFaces.isEmpty()) {
+            RenderType rt = RenderType.entityTranslucent(FOG_TEX);
+            VertexConsumer vc = buf.getBuffer(rt);
+            for (Face f : fogFaces) {
+                float fog = Math.min(1f, FOG.getOrDefault(f.key, 0f));
+                if (fog < 0.02f) continue;
+                int light = LevelRenderer.getLightColor(mc.level, f.light);
+                for (int q = 0; q < 4; q++) quarter(vc, pose, f, q, (int) (255 * fog), light);
+            }
+            buf.endBatch(rt);
+            RenderType dt = RenderType.entityTranslucent(DROPS_TEX);
+            VertexConsumer dv = null;
+            for (Face f : fogFaces) {
+                float sweat = FOG.getOrDefault(f.key, 0f) - 1f;
+                if (sweat < 0.02f) continue;
+                if (dv == null) dv = buf.getBuffer(dt);
+                int light = LevelRenderer.getLightColor(mc.level, f.light);
+                int frame = (int) ((now / 5 + (f.key * 31 & 7)) % 8);   // 8 quadros, 4 por segundo
+                float v0 = frame / 8f, v1 = v0 + 1 / 8f;
+                Vec3 n = f.right.cross(f.up).normalize(), c = f.center.add(n.scale(0.002));
+                int a = (int) (255 * Math.min(1f, sweat));
+                v(dv, pose, c.subtract(f.right).subtract(f.up), 0, v1, a, light, n);
+                v(dv, pose, c.add(f.right).subtract(f.up), 1, v1, a, light, n);
+                v(dv, pose, c.add(f.right).add(f.up), 1, v0, a, light, n);
+                v(dv, pose, c.subtract(f.right).add(f.up), 0, v0, a, light, n);
+            }
+            if (dv != null) buf.endBatch(dt);
+        }
+        if (!BREATHS.isEmpty()) {
+            RenderType bt = RenderType.entityTranslucent(BREATH_TEX);
+            VertexConsumer bv = buf.getBuffer(bt);
+            for (Breath b : BREATHS) {
+                float age = (now - b.born + pt) / BREATH_LIFE;
+                float grow = Math.min(1f, age * 12f);                  // aparece rapido
+                float a = grow * (age < 0.3f ? 1f : 1f - (age - 0.3f) / 0.7f);   // e some devagar
+                if (a <= 0.01f) continue;
+                float sc = 0.7f + 0.3f * grow + age * 0.3f;            // espalha um pouquinho
+                Vec3 r = b.right.scale(sc), u = b.up.scale(sc), n = r.cross(u).normalize();
+                int light = LevelRenderer.getLightColor(mc.level, b.light);
+                int al = (int) (255 * a);
+                v(bv, pose, b.at.subtract(r).subtract(u), 0, 1, al, light, n);
+                v(bv, pose, b.at.add(r).subtract(u), 1, 1, al, light, n);
+                v(bv, pose, b.at.add(r).add(u), 1, 0, al, light, n);
+                v(bv, pose, b.at.subtract(r).add(u), 0, 0, al, light, n);
+            }
+            buf.endBatch(bt);
+        }
     }
 
     // um quarto da face com o pedaco certo da textura (5 pedacos de 16 px lado a lado = 80 px)
