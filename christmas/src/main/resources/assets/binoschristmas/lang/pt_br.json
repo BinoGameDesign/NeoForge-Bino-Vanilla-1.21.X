@@ -172,5 +172,8 @@
   "block.binoschristmas.drift_snow": "Neve Acumulada",
   "block.binoschristmas.thin_ice": "Gelo Fino",
   "block.binoschristmas.fresh_ice": "Gelo Novo",
-  "block.binoschristmas.firm_ice": "Gelo Firme"
+  "block.binoschristmas.firm_ice": "Gelo Firme",
+  "message.binoschristmas.fingers.numb": "Seus dedos estão ficando dormentes de frio...",
+  "message.binoschristmas.fingers.freezing": "Seus dedos estão congelando! Procure fogo ou segure uma tocha.",
+  "message.binoschristmas.fingers.warm": "Seus dedos esquentaram."
 }

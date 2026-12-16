@@ -47,16 +47,20 @@ public final class SnowCoat {
     public static final int HEAD = 0, UPPER = 1, LEGS = 2;
 
     public float[] v = new float[3];
+    public float wet;     // (16/12) roupa molhada 0..1 (neve derretendo no corpo, agua, chuva)
+    public float hands;   // (16/12) dedos frios 0..1 (nao salvo)
+    float chill;          // alvo de "congelando" (ticks de gelo do jogo) para a roupa molhada no frio
     Vec3 last;
     int sent = -1;
 
     public SnowCoat() {}
-    SnowCoat(float h, float u, float l) { v[0] = h; v[1] = u; v[2] = l; }
+    SnowCoat(float h, float u, float l, float w) { v[0] = h; v[1] = u; v[2] = l; wet = w; }
 
     static final Codec<SnowCoat> CODEC = RecordCodecBuilder.create(i -> i.group(
             Codec.FLOAT.optionalFieldOf("head", 0f).forGetter(c -> c.v[HEAD]),
             Codec.FLOAT.optionalFieldOf("upper", 0f).forGetter(c -> c.v[UPPER]),
-            Codec.FLOAT.optionalFieldOf("legs", 0f).forGetter(c -> c.v[LEGS])
+            Codec.FLOAT.optionalFieldOf("legs", 0f).forGetter(c -> c.v[LEGS]),
+            Codec.FLOAT.optionalFieldOf("wet", 0f).forGetter(c -> c.wet)
     ).apply(i, SnowCoat::new));
 
     static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, BinosChristmas.MOD_ID);
@@ -81,7 +85,9 @@ public final class SnowCoat {
 
     @SubscribeEvent
     public static void onTick(PlayerTickEvent.Post e) {
-        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && !p.isSpectator()) update(p, p.getData(COAT));
+        if (!(e.getEntity() instanceof ServerPlayer p) || p.isSpectator()) return;
+        if (p.tickCount % 20 == 0) update(p, p.getData(COAT));
+        else if (p.hasData(COAT)) ColdBody.everyTick(p, p.getData(COAT));
     }
 
     // (16/12) mobs tambem: cada um uma vez por segundo, espalhados pelos ticks. So cria os dados quando suja.
@@ -130,6 +136,7 @@ public final class SnowCoat {
         if (snowing) { c.add(HEAD, 0.03f); c.add(UPPER, 0.018f); c.add(LEGS, 0.006f); }
 
         // ---- limpando
+        float before = c.v[HEAD] + c.v[UPPER] + c.v[LEGS];
         if (p.isOnFire() || p.isInLava()) c.all(-1f);
         else if (p.isInWaterOrBubble()) c.all(p.isUnderWater() ? -0.5f : -0.25f);
         else {
@@ -139,6 +146,8 @@ public final class SnowCoat {
             if (rain) c.all(-0.03f);
             if (!snowing && !lvl.getBiome(pos).value().coldEnoughToSnow(pos)) c.all(-0.008f);   // lugar quente: derrete sozinho (~2 min)
         }
+        float melted = Math.max(0, before - (c.v[HEAD] + c.v[UPPER] + c.v[LEGS]));
+        if (p instanceof net.minecraft.server.level.ServerPlayer sp) ColdBody.update(sp, c, melted, snowing, sky);
         sync(p, c, false);
         // mob limpo de novo: some com os dados (nao fica salvo em todo bicho do mundo)
         // (16/12) so apaga quando esta limpo de verdade (antes apagava com neve ainda invisivel e o bicho nunca juntava)
