@@ -46,6 +46,7 @@ public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, Playe
     // estagios recebidos do servidor: id do jogador -> 3 bits por parte (cabeca, tronco, pernas)
     private static final Map<Integer, Integer> STAGES = new HashMap<>();
     public static void sync(int id, int stages) { if (stages == 0) STAGES.remove(id); else STAGES.put(id, stages); }
+    static Integer stage(int id) { return STAGES.get(id); }
 
     private final HumanoidModel<AbstractClientPlayer> skin, slim, armor;
 
@@ -106,5 +107,5 @@ public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, Playe
         part.render(ps, buf.getBuffer(RenderType.entityTranslucent(TEX[Math.min(4, stage) - 1])), light, OverlayTexture.NO_OVERLAY);
     }
 
-    public static void clear() { STAGES.clear(); }
+    public static void clear() { STAGES.clear(); MobSnowLayer.Masks.clear(); }
 }

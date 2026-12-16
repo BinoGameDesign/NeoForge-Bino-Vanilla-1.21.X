@@ -10,6 +10,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.Snowball;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -25,6 +27,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -32,7 +35,7 @@ import net.neoforged.neoforge.registries.NeoForgeRegistries;
 
 import java.util.function.Supplier;
 
-// Neve grudada no corpo (16/12, pedido do Bino; ideia vista no Adaptive Skin Weathering, codigo e arte nossos).
+// Neve grudada no corpo do jogador e dos mobs (16/12, pedido do Bino; ideia vista no Adaptive Skin Weathering, codigo e arte nossos).
 // Tres partes: cabeca, tronco+bracos, pernas. Cada uma de 0 a 1 de neve:
 //  - andar na neve suja as pernas (neve funda / neve em po tambem o tronco);
 //  - neve caindo em cima (ao ar livre) suja cabeca e ombros; levar bola de neve suja onde bateu;
@@ -70,8 +73,29 @@ public final class SnowCoat {
 
     @SubscribeEvent
     public static void onTick(PlayerTickEvent.Post e) {
-        if (!(e.getEntity() instanceof ServerPlayer p) || p.tickCount % 20 != 0 || p.isSpectator()) return;
-        SnowCoat c = p.getData(COAT);
+        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && !p.isSpectator()) update(p, p.getData(COAT));
+    }
+
+    // (16/12) mobs tambem: cada um uma vez por segundo, espalhados pelos ticks. So cria os dados quando suja.
+    @SubscribeEvent
+    public static void onMobTick(EntityTickEvent.Post e) {
+        if (!(e.getEntity() instanceof LivingEntity le) || le instanceof Player || le.level().isClientSide()
+                || (le.tickCount + le.getId()) % 20 != 0 || !le.isAlive() || le instanceof net.minecraft.world.entity.animal.SnowGolem) return;
+        if (le.hasData(COAT)) { update(le, le.getData(COAT)); return; }
+        if (gaining(le)) update(le, le.getData(COAT));
+    }
+
+    // sem dados ainda: so vale a pena criar se esta pegando neve agora
+    static boolean gaining(LivingEntity le) {
+        BlockPos pos = le.blockPosition();
+        Level lvl = le.level();
+        if (le.isInPowderSnow || le.wasInPowderSnow) return true;
+        if (lvl.getBlockState(pos).is(Blocks.SNOW) || lvl.getBlockState(pos.below()).is(BlockTags.SNOW)) return true;
+        return lvl.isRaining() && lvl.getBiome(pos).value().getPrecipitationAt(pos) == Biome.Precipitation.SNOW
+                && lvl.canSeeSky(BlockPos.containing(le.getEyePosition()));
+    }
+
+    static void update(LivingEntity p, SnowCoat c) {
         Level lvl = p.level();
         BlockPos pos = p.blockPosition();
         Vec3 at = p.position();
@@ -103,6 +127,8 @@ public final class SnowCoat {
             if (!snowing && !lvl.getBiome(pos).value().coldEnoughToSnow(pos)) c.all(-0.008f);   // lugar quente: derrete sozinho (~2 min)
         }
         sync(p, c, false);
+        // mob limpo de novo: some com os dados (nao fica salvo em todo bicho do mundo)
+        if (!(p instanceof Player) && c.packed() == 0) p.removeData(COAT);
     }
 
     // fogo perto: fogo, lava, magma, fogueira, fornalhas e lareira acesas (3 blocos). Mais forte quanto mais perto.
@@ -126,7 +152,8 @@ public final class SnowCoat {
     @SubscribeEvent
     public static void onSnowball(ProjectileImpactEvent e) {
         if (!(e.getProjectile() instanceof Snowball) || !(e.getRayTraceResult() instanceof EntityHitResult hit)
-                || !(hit.getEntity() instanceof ServerPlayer p)) return;
+                || !(hit.getEntity() instanceof LivingEntity p) || p.level().isClientSide()
+                || p instanceof net.minecraft.world.entity.animal.SnowGolem) return;
         SnowCoat c = p.getData(COAT);
         double y = hit.getLocation().y - p.getY();
         if (y > p.getEyeHeight() - 0.3) c.add(HEAD, 0.25f);
@@ -135,7 +162,7 @@ public final class SnowCoat {
         sync(p, c, false);
     }
 
-    static void sync(ServerPlayer p, SnowCoat c, boolean force) {
+    static void sync(LivingEntity p, SnowCoat c, boolean force) {
         int now = c.packed();
         if (!force && now == c.sent) return;
         c.sent = now;
@@ -144,7 +171,7 @@ public final class SnowCoat {
 
     @SubscribeEvent
     public static void onTrack(PlayerEvent.StartTracking e) {
-        if (e.getTarget() instanceof ServerPlayer p && e.getEntity() instanceof ServerPlayer viewer && p.hasData(COAT))
+        if (e.getTarget() instanceof LivingEntity p && e.getEntity() instanceof ServerPlayer viewer && p.hasData(COAT))
             PacketDistributor.sendToPlayer(viewer, new Sync(p.getId(), p.getData(COAT).packed()));
     }
     @SubscribeEvent public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) { if (e.getEntity() instanceof ServerPlayer p) sync(p, p.getData(COAT), true); }
