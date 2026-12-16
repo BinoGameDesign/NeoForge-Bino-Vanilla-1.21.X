@@ -1,16 +1,12 @@
 package com.bino.binoschristmas.winter.client;
 
-import com.bino.binoschristmas.winter.Winter;
 import com.bino.binoschristmas.winter.WinterGate;
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.DynamicTexture;
-import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -43,7 +39,7 @@ public final class Footprints {
 
     static final int N = 8, MAX_BLOCKS = 4000;
     // cor do fundo do rastro (azul-acinzentado da sombra na neve) e o quanto aparece no mais fundo
-    static final int R = 214, G = 230, B = 252, ALPHA = 85;   // (16/12) azul clarinho (antes 172,196,228 / 120 ficava escuro com shader)
+    static final int R = 196, G = 220, B = 255, ALPHA = 150;   // (16/12) a propria neve do jogo pintada de azul (desenhada como bloco)
 
     static final class Cell { final float y; final byte[] d = new byte[N * N]; int live; Cell(float y) { this.y = y; } }
     private static final Map<Long, Cell> CELLS = new HashMap<>();
@@ -142,17 +138,6 @@ public final class Footprints {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { CELLS.clear(); LAST.clear(); FrostGlass.clear(); com.bino.binoschristmas.winter.ColdSnap.clientReset(); }
 
-    private static ResourceLocation white;
-    static ResourceLocation white() {
-        if (white == null) {
-            NativeImage img = new NativeImage(1, 1, false);
-            img.setPixelRGBA(0, 0, -1);
-            white = Winter.id("dynamic/imprint_white");
-            Minecraft.getInstance().getTextureManager().register(white, new DynamicTexture(img));
-        }
-        return white;
-    }
-
     @SubscribeEvent
     public static void onRender(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || CELLS.isEmpty() || !WinterGate.active()) return;
@@ -163,9 +148,13 @@ public final class Footprints {
         ps.pushPose();
         ps.translate(-cam.x, -cam.y, -cam.z);
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-        RenderType rt = RenderType.entityTranslucent(white());
+        // (16/12) desenhado como BLOCO translucido com a textura da propria neve, tingida de azul: o shader le como
+        // terreno (mesma luz/cor da neve em volta) em vez de "bicho", que ficava cinza
+        RenderType rt = RenderType.translucent();
         VertexConsumer vc = buf.getBuffer(rt);
         PoseStack.Pose pose = ps.last();
+        net.minecraft.client.renderer.texture.TextureAtlasSprite sp = mc.getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
+                .apply(ResourceLocation.withDefaultNamespace("block/snow"));
         float s = 1f / N;
         for (Map.Entry<Long, Cell> en : CELLS.entrySet()) {
             BlockPos p = BlockPos.of(en.getKey());
@@ -178,19 +167,20 @@ public final class Footprints {
                 int v = c.d[k] & 255;
                 if (v == 0) continue;
                 int a = v * ALPHA / 255;
-                float x = p.getX() + (k % N) * s, z = p.getZ() + (k / N) * s;
-                vert(vc, pose, x, y, z, a, light);
-                vert(vc, pose, x, y, z + s, a, light);
-                vert(vc, pose, x + s, y, z + s, a, light);
-                vert(vc, pose, x + s, y, z, a, light);
+                int cx = k % N, cz = k / N;
+                float x = p.getX() + cx * s, z = p.getZ() + cz * s;
+                float u0 = sp.getU(cx * s), u1 = sp.getU((cx + 1) * s), v0 = sp.getV(cz * s), v1 = sp.getV((cz + 1) * s);
+                vert(vc, pose, x, y, z, u0, v0, a, light);
+                vert(vc, pose, x, y, z + s, u0, v1, a, light);
+                vert(vc, pose, x + s, y, z + s, u1, v1, a, light);
+                vert(vc, pose, x + s, y, z, u1, v0, a, light);
             }
         }
         buf.endBatch(rt);
         ps.popPose();
     }
 
-    private static void vert(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z, int a, int light) {
-        vc.addVertex(pose, x, y, z).setColor(R, G, B, a).setUv(0.5f, 0.5f)
-                .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, 0, 1, 0);
+    private static void vert(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z, float u, float v, int a, int light) {
+        vc.addVertex(pose, x, y, z).setColor(R, G, B, a).setUv(u, v).setLight(light).setNormal(pose, 0, 1, 0);
     }
 }

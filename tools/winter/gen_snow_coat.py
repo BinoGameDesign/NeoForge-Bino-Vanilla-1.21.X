@@ -43,6 +43,7 @@ for st in range(1, 5):
                         # fileiras a partir de cima (de_cima) ou de baixo (pernas)
                         row = (y - fy) if top else (fy + fh - 1 - y)
                         reach = (st * (1.2 if top else 1.6)) + JAG[x] * 1.6   # ate onde a neve desce/sobe
+                        if v == 0: reach = min(2.6, 0.9 + st * 0.45 + JAG[x] * 0.8)   # cabeca: so a testa, nunca os olhos (linha 4)
                         if row < reach - 1: on = n < 0.55 + st * 0.11; edge = False
                         elif row < reach: on = n < 0.5; edge = True
                         else: on = n < 0.012 * st; edge = True                 # pontinhos soltos
@@ -66,20 +67,3 @@ for y in range(16):
         dp[x, y] = (r, g, b, 255 if n > 0.3 else 170)
 d.save('christmas/src/main/resources/assets/binoschristmas/textures/entity/snow_dust.png')
 
-# (16/12) snow_vision.png: neve grudada na beira da visao (primeira pessoa), so nas bordas; mais em cima.
-W2, H2 = 320, 180
-v = Image.new('RGBA', (W2, H2), (0, 0, 0, 0)); vp = v.load()
-random.seed(5)
-J = [random.random() for _ in range(W2 + H2)]
-for y in range(H2):
-    for x in range(W2):
-        dx = min(x, W2 - 1 - x) / W2; dy_top = y / H2; dy_bot = (H2 - 1 - y) / H2
-        edge = min(dx * 1.3, dy_top * 0.8, dy_bot * 1.6)   # distancia ate a borda (cima pesa mais)
-        lim = 0.05 + 0.03 * J[(x + y) % (W2 + H2)]
-        if edge < lim:
-            k = 1 - edge / lim
-            if random.random() < 0.35 + 0.65 * k:
-                c = random.random()
-                r, g, b = (250, 252, 255) if c > 0.6 else (220, 230, 245)
-                vp[x, y] = (r, g, b, int(120 + 120 * k))
-v.save('christmas/src/main/resources/assets/binoschristmas/textures/misc/snow_vision.png')

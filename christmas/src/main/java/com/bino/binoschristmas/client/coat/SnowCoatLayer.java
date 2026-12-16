@@ -74,29 +74,6 @@ public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, Playe
         e.registerLayerDefinition(SLIM, () -> mesh(0.58f, true));
     }
 
-    // (16/12) primeira pessoa: neve grudada so na beira da visao, mais forte quanto mais neve na cabeca
-    static final ResourceLocation VISION = BinosChristmas.id("textures/misc/snow_vision.png");
-    private static float vision;
-
-    @SubscribeEvent
-    public static void gui(net.neoforged.neoforge.client.event.RegisterGuiLayersEvent e) {
-        e.registerBelow(net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR, BinosChristmas.id("snow_vision"), SnowCoatLayer::drawVision);
-    }
-
-    static void drawVision(net.minecraft.client.gui.GuiGraphics gg, net.minecraft.client.DeltaTracker dt) {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || !mc.options.getCameraType().isFirstPerson()) { vision = 0; return; }
-        Integer st = STAGES.get(mc.player.getId());
-        float target = st == null ? 0 : (st & 7) * 0.16f;
-        vision += (target - vision) * 0.05f;   // aparece e some devagar
-        if (vision < 0.01f) return;
-        com.mojang.blaze3d.systems.RenderSystem.enableBlend();
-        gg.setColor(1, 1, 1, vision);
-        gg.blit(VISION, 0, 0, 0, 0, gg.guiWidth(), gg.guiHeight(), gg.guiWidth(), gg.guiHeight());
-        gg.setColor(1, 1, 1, 1);
-        com.mojang.blaze3d.systems.RenderSystem.disableBlend();
-    }
-
     @SubscribeEvent
     public static void add(EntityRenderersEvent.AddLayers e) {
         for (PlayerSkin.Model m : e.getSkins())
