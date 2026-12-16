@@ -81,11 +81,11 @@ public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, Playe
         Minecraft mc = Minecraft.getInstance();
         return inWorld && e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
     }
-    static void stage(net.neoforged.neoforge.client.event.RenderLevelStageEvent ev) {
+    static void onLevelStage(net.neoforged.neoforge.client.event.RenderLevelStageEvent ev) {
         if (ev.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) inWorld = true;
         else if (ev.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) inWorld = false;
     }
-    static { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(SnowCoatLayer::stage); }
+    static { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(net.neoforged.neoforge.client.event.RenderLevelStageEvent.class, SnowCoatLayer::onLevelStage); }
 
     @SubscribeEvent
     public static void add(EntityRenderersEvent.AddLayers e) {
