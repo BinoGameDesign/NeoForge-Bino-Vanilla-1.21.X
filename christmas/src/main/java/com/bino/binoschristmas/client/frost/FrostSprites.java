@@ -200,15 +200,17 @@ public final class FrostSprites implements SpriteSource {
     // fino: escuro e bem transparente (a agua aparece); novo: azul claro; firme: quase branco e mais opaco
     static NativeImage iceStage(NativeImage src, int st) {
         int w = src.getWidth();
-        float[][] mul = {{0.45f, 0.62f, 0.90f}, {0.80f, 0.92f, 1.0f}, {0.97f, 0.99f, 1.0f}};
-        float[] white = {0f, 0.08f, 0.30f};
-        int[] alpha = {95, 150, 200};
+        // (16/12 v2) cores bem diferentes do gelo do jogo (azul claro transparente):
+        // fino = escuro, quase so agua; novo = verde-agua bem transparente e liso; firme = branco leitoso, quase opaco
+        float[][] mul = {{0.40f, 0.58f, 0.88f}, {0.55f, 0.95f, 0.90f}, {1.0f, 1.0f, 1.0f}};
+        float[] white = {0f, 0.05f, 0.55f};
+        int[] alpha = {90, 115, 235};
         NativeImage img = new NativeImage(w, w, true);
         for (int y = 0; y < w; y++) for (int x = 0; x < w; x++) {
             int c = src.getPixelRGBA(x, y);
             float r = (c & 255) * mul[st][0], g = (c >> 8 & 255) * mul[st][1], b = (c >> 16 & 255) * mul[st][2];
             r += (255 - r) * white[st]; g += (255 - g) * white[st]; b += (255 - b) * white[st];
-            int a = Math.min(255, (int) (((c >>> 24) / 255f) * alpha[st] + (st == 0 ? 0 : 20)));
+            int a = Math.min(255, (int) (((c >>> 24) / 255f) * alpha[st] + (st == 2 ? 30 : 0)));
             img.setPixelRGBA(x, y, a << 24 | (int) b << 16 | (int) g << 8 | (int) r);
         }
         return img;

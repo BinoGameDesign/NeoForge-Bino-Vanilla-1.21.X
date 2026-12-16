@@ -55,6 +55,7 @@ public final class SnowDrifts {
         for (ServerPlayer pl : level.players()) {
             if (pl.isSpectator()) continue;
             freeze(level, pl, rnd);
+            iceStages(level, pl, rnd);
             if (!level.isRaining()) continue;
             for (int i = 0; i < tries; i++) {
                 int x = pl.getBlockX() + rnd.nextInt(radius * 2 + 1) - radius, z = pl.getBlockZ() + rnd.nextInt(radius * 2 + 1) - radius;
@@ -144,11 +145,7 @@ public final class SnowDrifts {
             BlockState s = level.getBlockState(at);
             if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW || !level.canSeeSky(at.above())) continue;
             if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.above()) > 10) continue;   // tocha/fogo perto nao deixa
-            // (16/12) gelo em estados: fino -> novo -> firme -> gelo do jogo, cada um com um pouco de frio
-            if (s.getBlock() instanceof com.bino.binoschristmas.ice.StageIceBlock ice) {
-                if (s.getValue(com.bino.binoschristmas.ice.StageIceBlock.STRESS) == 0 && rnd.nextFloat() < chance * 0.6f) level.setBlockAndUpdate(at, ice.next());
-                continue;
-            }
+            if (s.getBlock() instanceof com.bino.binoschristmas.ice.StageIceBlock) continue;   // os estados sobem em iceStages
             if (!s.is(Blocks.WATER) || !s.getFluidState().isSource()) continue;
             boolean edge = false;
             for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
@@ -157,6 +154,33 @@ public final class SnowDrifts {
             }
             // agua vira primeiro gelo FINO (da para ver a agua embaixo; quebra se alguem subir)
             if (edge && rnd.nextFloat() < chance) level.setBlockAndUpdate(at, com.bino.binoschristmas.ChristmasRegistry.THIN_ICE.get().defaultBlockState());
+        }
+    }
+
+    // (16/12 v2) gelo em estados sobe mais rapido, perto do jogador: 40 tentativas/s a ate 24 blocos (cada bloco ~1 min).
+    // Chance por acerto: fino 90%, novo 60%, firme 40% (+ noite/neve). Fino ~1 min, novo ~2 min, firme ~3 min.
+    public static final int ICE_TRIES = 40, ICE_RADIUS = 24;
+
+    private static void iceStages(ServerLevel level, ServerPlayer pl, net.minecraft.util.RandomSource rnd) {
+        float boost = 1f + (level.isNight() ? 0.2f : 0f) + (level.isRaining() ? 0.2f : 0f);
+        for (int i = 0; i < ICE_TRIES; i++) {
+            int x = pl.getBlockX() + rnd.nextInt(ICE_RADIUS * 2 + 1) - ICE_RADIUS, z = pl.getBlockZ() + rnd.nextInt(ICE_RADIUS * 2 + 1) - ICE_RADIUS;
+            if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z)).below();
+            BlockState s = level.getBlockState(at);
+            if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW) continue;
+            if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.above()) > 10) continue;
+            // agua perto do jogador tambem comeca a congelar mais rapido (da beira para dentro)
+            if (s.is(Blocks.WATER) && s.getFluidState().isSource() && level.canSeeSky(at.above())) {
+                boolean edge = false;
+                for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)
+                    if (!level.getFluidState(at.relative(d)).is(net.minecraft.tags.FluidTags.WATER)) { edge = true; break; }
+                if (edge && rnd.nextFloat() < 0.5f * boost) level.setBlockAndUpdate(at, com.bino.binoschristmas.ChristmasRegistry.THIN_ICE.get().defaultBlockState());
+                continue;
+            }
+            if (!(s.getBlock() instanceof com.bino.binoschristmas.ice.StageIceBlock ice) || s.getValue(com.bino.binoschristmas.ice.StageIceBlock.STRESS) != 0) continue;
+            float chance = (ice.stage == 0 ? 0.9f : ice.stage == 1 ? 0.6f : 0.4f) * boost;
+            if (rnd.nextFloat() < chance) level.setBlockAndUpdate(at, ice.next());
         }
     }
 
