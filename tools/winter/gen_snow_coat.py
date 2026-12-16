@@ -52,3 +52,34 @@ for st in range(1, 5):
     bg = Image.new('RGBA', big.size, (60, 70, 90, 255)); bg.alpha_composite(big)
     bg.save('/tmp/snow_coat_preview_%d.png' % st)
 print('ok')
+
+# (16/12) snow_dust.png: neve que vai por cima da armadura, repetida pelo mundo (16x16 = 1 bloco).
+# Quase toda coberta, com falhas e tons; a forca (alfa) vem do codigo conforme o estagio e o lado da face.
+random.seed(77)
+d = Image.new('RGBA', (16, 16), (0, 0, 0, 0)); dp = d.load()
+for y in range(16):
+    for x in range(16):
+        n = random.random()
+        if n < 0.12: continue
+        c = random.random()
+        r, g, b = (250, 252, 255) if c > 0.7 else (214, 226, 242) if c < 0.18 else (236, 242, 250)
+        dp[x, y] = (r, g, b, 255 if n > 0.3 else 170)
+d.save('christmas/src/main/resources/assets/binoschristmas/textures/entity/snow_dust.png')
+
+# (16/12) snow_vision.png: neve grudada na beira da visao (primeira pessoa), so nas bordas; mais em cima.
+W2, H2 = 320, 180
+v = Image.new('RGBA', (W2, H2), (0, 0, 0, 0)); vp = v.load()
+random.seed(5)
+J = [random.random() for _ in range(W2 + H2)]
+for y in range(H2):
+    for x in range(W2):
+        dx = min(x, W2 - 1 - x) / W2; dy_top = y / H2; dy_bot = (H2 - 1 - y) / H2
+        edge = min(dx * 1.3, dy_top * 0.8, dy_bot * 1.6)   # distancia ate a borda (cima pesa mais)
+        lim = 0.05 + 0.03 * J[(x + y) % (W2 + H2)]
+        if edge < lim:
+            k = 1 - edge / lim
+            if random.random() < 0.35 + 0.65 * k:
+                c = random.random()
+                r, g, b = (250, 252, 255) if c > 0.6 else (220, 230, 245)
+                vp[x, y] = (r, g, b, int(120 + 120 * k))
+v.save('christmas/src/main/resources/assets/binoschristmas/textures/misc/snow_vision.png')

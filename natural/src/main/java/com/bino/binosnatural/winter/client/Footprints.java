@@ -43,7 +43,7 @@ public final class Footprints {
 
     static final int N = 8, MAX_BLOCKS = 4000;
     // cor do fundo do rastro (azul-acinzentado da sombra na neve) e o quanto aparece no mais fundo
-    static final int R = 172, G = 196, B = 228, ALPHA = 120;
+    static final int R = 214, G = 230, B = 252, ALPHA = 85;   // (16/12) azul clarinho (antes 172,196,228 / 120 ficava escuro com shader)
 
     static final class Cell { final float y; final byte[] d = new byte[N * N]; int live; Cell(float y) { this.y = y; } }
     private static final Map<Long, Cell> CELLS = new HashMap<>();
