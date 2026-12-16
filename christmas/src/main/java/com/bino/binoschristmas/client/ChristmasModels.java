@@ -81,6 +81,7 @@ public final class ChristmasModels {
                 models.put(key, new com.bino.binoschristmas.client.frost.SnowSideModel(m));
             }
         }
+        com.bino.binoschristmas.client.frost.SnowEdgeModel.clearDrifts();
         // (14/12) neve conectada: borda de neve por cima do chao vizinho
         for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.SNOW, net.minecraft.world.level.block.Blocks.SNOW_BLOCK})
             for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
