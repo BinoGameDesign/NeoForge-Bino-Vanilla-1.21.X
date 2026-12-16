@@ -18,7 +18,14 @@ public class BBItemRenderer extends BlockEntityWithoutLevelRenderer {
 
     @Override
     public void renderByItem(ItemStack stack, ItemDisplayContext ctx, PoseStack ps, MultiBufferSource buf, int light, int overlay) {
-        BBModel m = BBModel.get(BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "_3d");
+        String name = BuiltInRegistries.ITEM.getKey(stack.getItem()).getPath() + "_3d";
+        BBModel m = null;
+        // (16/12) bengala forjada: skin do nivel (+4/+7/+10), se o modelo existir
+        if (stack.getItem() instanceof com.bino.binoschristmas.cane.CandyCaneItem) {
+            String sk = com.bino.binoschristmas.client.CaneSkins.skin(stack);
+            if (!sk.isEmpty()) m = BBModel.get(name + sk);
+        }
+        if (m == null) m = BBModel.get(name);
         if (m == null) return;
         ps.pushPose();
         ps.scale(1 / 16f, 1 / 16f, 1 / 16f);

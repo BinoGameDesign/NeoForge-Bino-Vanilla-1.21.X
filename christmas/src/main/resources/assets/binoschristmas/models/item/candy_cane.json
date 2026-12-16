@@ -1,4 +1,26 @@
 {
   "parent": "minecraft:item/handheld",
-  "textures": { "layer0": "binoschristmas:item/candy_cane" }
+  "textures": {
+    "layer0": "binoschristmas:item/candy_cane"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "binoschristmas:forge": 0.399
+      },
+      "model": "binoschristmas:item/candy_cane_f4"
+    },
+    {
+      "predicate": {
+        "binoschristmas:forge": 0.699
+      },
+      "model": "binoschristmas:item/candy_cane_f7"
+    },
+    {
+      "predicate": {
+        "binoschristmas:forge": 0.999
+      },
+      "model": "binoschristmas:item/candy_cane_f10"
+    }
+  ]
 }

@@ -21,6 +21,24 @@ public class HeldItemModel extends BakedModelWrapper<BakedModel> {
 
     public BakedModel solid() { return solid; }
 
+    // (16/12) icone com overrides (bengala forjada): o icone escolhido continua com o 3D na mao
+    private final java.util.Map<BakedModel, HeldItemModel> resolved = new java.util.IdentityHashMap<>();
+    @Override
+    public net.minecraft.client.renderer.block.model.ItemOverrides getOverrides() {
+        net.minecraft.client.renderer.block.model.ItemOverrides inner = originalModel.getOverrides();
+        if (inner == net.minecraft.client.renderer.block.model.ItemOverrides.EMPTY) return inner;
+        HeldItemModel self = this;
+        return new net.minecraft.client.renderer.block.model.ItemOverrides() {
+            @Override
+            public BakedModel resolve(BakedModel model, net.minecraft.world.item.ItemStack stack, @org.jetbrains.annotations.Nullable net.minecraft.client.multiplayer.ClientLevel level,
+                                      @org.jetbrains.annotations.Nullable net.minecraft.world.entity.LivingEntity entity, int seed) {
+                BakedModel r = inner.resolve(originalModel, stack, level, entity, seed);
+                if (r == null || r == originalModel) return self;
+                synchronized (resolved) { return resolved.computeIfAbsent(r, m -> new HeldItemModel(m, solid)); }
+            }
+        };
+    }
+
     @Override
     public BakedModel applyTransform(ItemDisplayContext context, PoseStack poseStack, boolean leftHand) {
         BakedModel chosen = use3D(context, poseStack) ? solid : originalModel;
