@@ -27,7 +27,7 @@ public abstract class ArmorSnowMixin {
         } finally {
             SnowArmor.busy = false;
         }
-        tee.flush(e, partial);
+        tee.flush(e, ps);
         ci.cancel();
     }
 }

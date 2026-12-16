@@ -80,7 +80,34 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
                 bd.with(DRIFT, key);
             }
         }
+        // (16/12) rastro pisado (Footprints): fica no proprio bloco, como terreno (o shader le igual a neve em volta)
+        long[] imp = com.bino.binoschristmas.winter.client.Footprints.levels(pos);
+        if (imp != null) {
+            if (bd == null) bd = d.derive();
+            bd.with(IMPRINT, imp);
+        }
         return bd == null ? d : bd.build();
+    }
+
+    public static final ModelProperty<long[]> IMPRINT = new ModelProperty<>();
+
+    // celulas de 2x2 px pisadas (2 bits cada: 0 = nada, 1 = beira, 3 = fundo), um pouquinho acima da neve
+    private List<BakedQuad> imprint(long[] imp, BlockState state, @Nullable Long drift) {
+        int[][] hs = drift == null ? null : heights(drift);   // montinho: cada celula na altura dela
+        var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlasSprite[] sp = {null, atlas.getSprite(FrostSprites.imprintId(1)), atlas.getSprite(FrostSprites.imprintId(2)), atlas.getSprite(FrostSprites.imprintId(3))};
+        if (sp[1].contents().name().equals(MissingTextureAtlasSprite.getLocation())) return List.of();
+        float y = full || !state.hasProperty(SnowLayerBlock.LAYERS) ? 1f : state.getValue(SnowLayerBlock.LAYERS) * 2 / 16f;
+        y += 0.0015f;
+        List<BakedQuad> out = new ArrayList<>();
+        for (int k = 0; k < 64; k++) {
+            int lv = (int) (imp[k >> 5] >>> ((k & 31) * 2) & 3);
+            if (lv == 0) continue;
+            float x0 = (k % 8) / 8f, z0 = (k / 8) / 8f, x1 = x0 + 0.125f, z1 = z0 + 0.125f;
+            float cy = hs == null ? y : hs[k % 8][k / 8] / 16f + 0.0015f;
+            out.add(flat(sp[lv], cy, new float[][]{{x0, z0}, {x0, z1}, {x1, z1}, {x1, z0}}, new float[][]{{x0, z0}, {x0, z1}, {x1, z1}, {x1, z0}}));
+        }
+        return out;
     }
 
     // vizinhos: N, S, O, L, NO, NL, SO, SL (dx, dz)
@@ -98,13 +125,20 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
 
     @Override
     public ChunkRenderTypeSet getRenderTypes(BlockState state, RandomSource rand, ModelData data) {
-        return data.get(EDGES) == null ? super.getRenderTypes(state, rand, data) : TYPES;
+        return data.get(EDGES) == null && data.get(IMPRINT) == null ? super.getRenderTypes(state, rand, data) : TYPES;
     }
 
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType rt) {
         Integer m = data.get(EDGES);
-        if (rt == RenderType.cutout()) return m == null || side != null ? List.of() : edges(m & 0x3FF);
+        if (rt == RenderType.cutout()) {
+            if (side != null) return List.of();
+            long[] imp = data.get(IMPRINT);
+            if (imp == null) return m == null ? List.of() : edges(m & 0x3FF);
+            List<BakedQuad> all = new ArrayList<>(imprint(imp, state, data.get(DRIFT)));
+            if (m != null) all.addAll(edges(m & 0x3FF));
+            return all;
+        }
         // (16/12 v4) neve mais alta que algum vizinho: montinho arredondado (so caixas retas, sem rampas)
         Long drift = data.get(DRIFT);
         if (drift != null && (rt == null || rt == RenderType.solid())) return side != null ? List.of() : drift(drift);
@@ -147,13 +181,14 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     static final float SLOPE = 1.1f;
     static final float[] SLOPES = {0.85f, 1.05f, 1.25f, 1.5f};   // monte mais espalhado ... mais redondinho
 
-    public static void clearDrifts() { DRIFTS.clear(); }
+    public static void clearDrifts() { DRIFTS.clear(); HEIGHTS.clear(); }
 
-    private static List<BakedQuad> drift(long key) {
-        List<BakedQuad> got = DRIFTS.get(key);
+    private static final java.util.Map<Long, int[][]> HEIGHTS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    // alturas (px) das celulas 8x8 do montinho
+    static int[][] heights(long key) {
+        int[][] got = HEIGHTS.get(key);
         if (got != null) return got;
-        var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-        TextureAtlasSprite snow = atlas.getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/snow"));
         int H = (int) (key & 15) * 2, variant = (int) (key >>> 44 & 3);
         float SLOPE = SLOPES[variant];
         int[] nh = new int[8];
@@ -197,6 +232,19 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
                 boolean edgeCell = x == 0 || z == 0 || x == G - 1 || z == G - 1;
                 if (!edgeCell && lo != Integer.MAX_VALUE && h[x][z] < lo) h[x][z] = lo;
             }
+        if (HEIGHTS.size() < 20000) HEIGHTS.put(key, h);
+        return h;
+    }
+
+    private static List<BakedQuad> drift(long key) {
+        List<BakedQuad> got = DRIFTS.get(key);
+        if (got != null) return got;
+        var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlasSprite snow = atlas.getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/snow"));
+        int G = 8;
+        int[] nh = new int[8];
+        for (int i = 0; i < 8; i++) nh[i] = (int) (key >>> (4 + i * 5) & 31);
+        int[][] h = heights(key);
         List<BakedQuad> out = new ArrayList<>();
         for (int z = 0; z < G; z++) {   // topos (junta celulas iguais na linha)
             int x = 0;

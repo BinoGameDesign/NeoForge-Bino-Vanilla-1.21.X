@@ -13,6 +13,7 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.LevelTickEvent;
 
+// (16/12 v2: nevasca longa vira bloco de neve e montes ate 3 blocos, ver grow/Snowfall)
 // Montinhos de neve de verdade (16/12, pedido do Bino): enquanto neva, a neve acumula em alturas diferentes conforme um
 // "mapa de montinhos" do mundo (ruido em x,z), formando montes de 1 a 4 camadas com 3 a 6 blocos de largura.
 // Encostado numa parede sobe uma camada a mais (neve empilha no vento). Usa as camadas de neve do proprio jogo:
@@ -24,42 +25,89 @@ public final class SnowDrifts {
     private SnowDrifts() {}
 
     public static final int MAX_LAYERS = 4, TRIES = 16, RADIUS = 48;
+    // (16/12 v2) nevascas longas: a neve continua subindo, vira bloco de neve e forma montes (ate 3 blocos)
+    public static final int MAX_TOTAL = 24;          // camadas (8 = 1 bloco)
+    public static final float GROW = 1 / 120f, SHRINK = 1 / 240f, MAX_EXTRA = 20;   // +1 camada possivel a cada 2 min nevando
 
-    /** quantas camadas o montinho tem nesse ponto (1..4) */
+    /** quantas camadas o montinho tem nesse ponto: 1..4 de base + o que a nevasca ja acumulou */
     public static int target(ServerLevel level, BlockPos p) {
         float n = 0.7f * noise(p.getX() / 5f, p.getZ() / 5f, 5) + 0.3f * noise(p.getX() / 2f, p.getZ() / 2f, 9);
         int t = 1 + (int) Math.floor(Math.pow(Math.max(0f, n), 1.6) * 4.2f);
+        boolean wall = false;
         for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL)   // encostado em parede: um pouco mais
-            if (level.getBlockState(p.relative(d)).isSolidRender(level, p.relative(d))) { t++; break; }
-        return Mth.clamp(t, 1, MAX_LAYERS);
+            if (level.getBlockState(p.relative(d)).isSolidRender(level, p.relative(d))) { wall = true; break; }
+        if (wall) t++;
+        // monte grande: mapa de ~10 blocos; parede junta mais (o vento empilha)
+        float shape = 0.25f + 0.75f * noise(p.getX() / 10f, p.getZ() / 10f, 21);
+        float extra = Snowfall.get(level).depth * shape * (wall ? 1.6f : 1f);
+        return Mth.clamp(t + (int) extra, 1, MAX_TOTAL);
     }
 
     @SubscribeEvent
     public static void tick(LevelTickEvent.Post e) {
         if (!(e.getLevel() instanceof ServerLevel level) || !WinterGate.active() || level.getGameTime() % 20 != 0) return;
         var rnd = level.random;
+        Snowfall sf = Snowfall.get(level);
+        sf.depth = level.isRaining() ? Math.min(MAX_EXTRA, sf.depth + GROW) : Math.max(0, sf.depth - SHRINK);
+        sf.setDirty();
+        int tries = TRIES + (int) (sf.depth * 2);
         for (ServerPlayer pl : level.players()) {
             if (pl.isSpectator()) continue;
             freeze(level, pl, rnd);
             if (!level.isRaining()) continue;
-            for (int i = 0; i < TRIES; i++) {
+            for (int i = 0; i < tries; i++) {
                 int x = pl.getBlockX() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS, z = pl.getBlockZ() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS;
                 if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
-                BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z));
-                BlockState s = level.getBlockState(top);
-                BlockPos at = top;
-                if (!s.is(Blocks.SNOW)) {   // o heightmap pode parar em cima da camada
-                    at = top.below();
-                    s = level.getBlockState(at);
-                    if (!s.is(Blocks.SNOW)) continue;
-                }
-                if (!level.canSeeSky(at.above()) && !level.canSeeSky(at)) continue;
-                if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW) continue;
-                int layers = s.getValue(SnowLayerBlock.LAYERS);
-                if (layers >= target(level, at)) continue;
-                BlockState next = s.setValue(SnowLayerBlock.LAYERS, layers + 1);
-                if (next.canSurvive(level, at)) level.setBlockAndUpdate(at, next);
+                grow(level, level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z)));
             }
+        }
+    }
+
+    // uma coluna sobe 1 camada se esta abaixo do alvo; camada cheia (8) vira bloco de neve e comeca outra em cima
+    static void grow(ServerLevel level, BlockPos top) {
+        BlockState s = level.getBlockState(top);
+        BlockPos at = top;
+        int layers;
+        if (s.is(Blocks.SNOW)) layers = s.getValue(SnowLayerBlock.LAYERS);
+        else {
+            BlockState below = level.getBlockState(top.below());
+            if (below.is(Blocks.SNOW)) { at = top.below(); s = below; layers = s.getValue(SnowLayerBlock.LAYERS); }
+            else if (below.is(Blocks.SNOW_BLOCK) && s.isAir()) layers = 0;   // monte: bloco de neve com ar em cima
+            else return;
+        }
+        if (!level.canSeeSky(at.above()) && !level.canSeeSky(at)) return;
+        if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW) return;
+        int blocks = 0;
+        while (blocks < 4 && level.getBlockState(at.below(blocks + 1)).is(Blocks.SNOW_BLOCK)) blocks++;
+        // bloco de neve que nao veio do acumulo (ex.: construcao do jogador) conta igual; o alvo limita
+        if (blocks * 8 + layers >= target(level, at)) return;
+        if (layers == 0) {
+            BlockState one = Blocks.SNOW.defaultBlockState();
+            if (one.canSurvive(level, at)) level.setBlockAndUpdate(at, one);
+        } else if (layers < 8) {
+            BlockState next = s.setValue(SnowLayerBlock.LAYERS, layers + 1);
+            if (next.canSurvive(level, at)) level.setBlockAndUpdate(at, next);
+        } else if (level.getBlockState(at.above()).isAir()) {
+            level.setBlockAndUpdate(at, Blocks.SNOW_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(at.above(), Blocks.SNOW.defaultBlockState());
+        }
+    }
+
+    // quanto a nevasca ja acumulou neste mundo (camadas extras possiveis); sobe nevando, desce devagar sem neve
+    public static final class Snowfall extends net.minecraft.world.level.saveddata.SavedData {
+        public float depth;
+        static Snowfall get(ServerLevel l) {
+            return l.getDataStorage().computeIfAbsent(new Factory<>(Snowfall::new, Snowfall::load, null), "binos_snowfall");
+        }
+        static Snowfall load(net.minecraft.nbt.CompoundTag t, net.minecraft.core.HolderLookup.Provider r) {
+            Snowfall s = new Snowfall();
+            s.depth = t.getFloat("depth");
+            return s;
+        }
+        @Override
+        public net.minecraft.nbt.CompoundTag save(net.minecraft.nbt.CompoundTag t, net.minecraft.core.HolderLookup.Provider r) {
+            t.putFloat("depth", depth);
+            return t;
         }
     }
 

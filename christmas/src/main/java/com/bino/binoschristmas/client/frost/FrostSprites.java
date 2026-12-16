@@ -94,6 +94,20 @@ public final class FrostSprites implements SpriteSource {
                 }
             });
         });
+        // (16/12) rastro na neve (ideia do Soft Imprints): a textura da neve do jogo em 3 fundos, cada vez mais azul
+        rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/snow.png")).ifPresent(res -> {
+            for (int lvl = 1; lvl <= 3; lvl++) {
+                final int L = lvl;
+                ResourceLocation id = imprintId(L);
+                out.add(id, loader -> {
+                    try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
+                        return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), imprint(src, L), ResourceMetadata.EMPTY);
+                    } catch (Exception ex) {
+                        return null;
+                    }
+                });
+            }
+        });
         // (16/12) pingente de gelo: a estalactite do jogo virando gelo azulado e translucido (feito no carregamento)
         for (String part : new String[]{"tip", "frustum", "middle"}) {
             ResourceLocation id = BinosChristmas.id("icicle/" + part);
@@ -163,6 +177,22 @@ public final class FrostSprites implements SpriteSource {
                     : 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
             boolean on = d < edge || (d < edge + 1.6f && hash(x, y, 29) < 0.25f);
             img.setPixelRGBA(x, y, on ? src.getPixelRGBA(x % src.getWidth(), y % src.getWidth()) | 0xFF000000 : 0);
+        }
+        return img;
+    }
+
+    public static ResourceLocation imprintId(int lvl) { return BinosChristmas.id("snow/imprint_" + lvl); }
+
+    // neve pisada: mesma textura, puxada para azul clarinho (1 = beira, 3 = fundo)
+    static NativeImage imprint(NativeImage src, int lvl) {
+        int w = src.getWidth();
+        int[][] tint = {{236, 245, 255}, {220, 235, 255}, {204, 225, 252}};
+        int[] t = tint[lvl - 1];
+        NativeImage img = new NativeImage(w, w, true);
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++) {
+            int c = src.getPixelRGBA(x, y);
+            int r = (c & 255) * t[0] / 255, g = (c >> 8 & 255) * t[1] / 255, b = (c >> 16 & 255) * t[2] / 255;
+            img.setPixelRGBA(x, y, 0xFF000000 | b << 16 | g << 8 | r);
         }
         return img;
     }

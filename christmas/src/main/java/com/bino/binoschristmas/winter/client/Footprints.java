@@ -1,12 +1,8 @@
 package com.bino.binoschristmas.winter.client;
 
 import com.bino.binoschristmas.winter.WinterGate;
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BlockTags;
@@ -22,7 +18,6 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
-import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 
 import java.util.HashMap;
 import java.util.Iterator;
@@ -38,12 +33,11 @@ public final class Footprints {
     private Footprints() {}
 
     static final int N = 8, MAX_BLOCKS = 4000;
-    // cor do fundo do rastro (azul-acinzentado da sombra na neve) e o quanto aparece no mais fundo
-    static final int R = 196, G = 220, B = 255, ALPHA = 150;   // (16/12) a propria neve do jogo pintada de azul (desenhada como bloco)
 
     static final class Cell { final float y; final byte[] d = new byte[N * N]; int live; Cell(float y) { this.y = y; } }
     private static final Map<Long, Cell> CELLS = new HashMap<>();
     private static final Map<Integer, Vec3> LAST = new HashMap<>();
+    private static final java.util.Set<Long> TOUCHED = new java.util.HashSet<>();
 
     @SubscribeEvent
     public static void onTick(ClientTickEvent.Post e) {
@@ -61,6 +55,11 @@ public final class Footprints {
             stroke(level, was, at, r, 255);
         }
         if (LAST.size() > 300) LAST.clear();
+        if (now % 2 == 0) {
+            for (long k : TOUCHED) refresh(k, CELLS.get(k));
+            TOUCHED.clear();
+            flushDirty();
+        }
         // [treno] (so no Christmas+) os dois patins: linhas finas e fundas
         for (com.bino.binoschristmas.sleigh.SleighEntity sl : level.getEntitiesOfClass(com.bino.binoschristmas.sleigh.SleighEntity.class, mc.player.getBoundingBox().inflate(48))) {
             Vec3 at = sl.position(), was = LAST.put(sl.getId(), at);
@@ -101,7 +100,7 @@ public final class Footprints {
                 CELLS.put(p.asLong(), c = new Cell(top.floatValue()));
             }
             int k = Math.floorMod(cz, N) * N + Math.floorMod(cx, N), old = c.d[k] & 255;
-            if (v > old) { if (old == 0) c.live++; c.d[k] = (byte) v; }
+            if (v > old) { if (old == 0) c.live++; c.d[k] = (byte) v; if (tier(v) != tier(old)) TOUCHED.add(p.asLong()); }
         }
     }
 
@@ -112,7 +111,7 @@ public final class Footprints {
             Cell c = en.getValue();
             BlockPos p = BlockPos.of(en.getKey());
             Double t = snowTop(level, new Vec3(p.getX() + 0.5, c.y + 0.005, p.getZ() + 0.5));
-            if (t == null || Math.abs(t - c.y) > 0.03) { it.remove(); continue; }
+            if (t == null || Math.abs(t - c.y) > 0.03) { it.remove(); refresh(en.getKey(), null); continue; }
             for (int k = 0; k < N * N; k++) {
                 int v = c.d[k] & 255;
                 if (v == 0) continue;
@@ -120,7 +119,8 @@ public final class Footprints {
                 c.d[k] = (byte) v;
                 if (v == 0) c.live--;
             }
-            if (c.live <= 0) it.remove();
+            if (c.live <= 0) { it.remove(); refresh(en.getKey(), null); }
+            else refresh(en.getKey(), c);
         }
     }
 
@@ -136,51 +136,37 @@ public final class Footprints {
     }
 
     @SubscribeEvent
-    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { CELLS.clear(); LAST.clear(); FrostGlass.clear(); com.bino.binoschristmas.winter.ColdSnap.clientReset(); }
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut e) { CELLS.clear(); LAST.clear(); LEVELS.clear(); DIRTY.clear(); TOUCHED.clear(); FrostGlass.clear(); com.bino.binoschristmas.winter.ColdSnap.clientReset(); }
 
-    @SubscribeEvent
-    public static void onRender(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS || CELLS.isEmpty() || !WinterGate.active()) return;
-        Minecraft mc = Minecraft.getInstance();
-        if (mc.level == null) return;
-        Vec3 cam = e.getCamera().getPosition();
-        PoseStack ps = e.getPoseStack();
-        ps.pushPose();
-        ps.translate(-cam.x, -cam.y, -cam.z);
-        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
-        // (16/12) desenhado como BLOCO translucido com a textura da propria neve, tingida de azul: o shader le como
-        // terreno (mesma luz/cor da neve em volta) em vez de "bicho", que ficava cinza
-        RenderType rt = RenderType.translucent();
-        VertexConsumer vc = buf.getBuffer(rt);
-        PoseStack.Pose pose = ps.last();
-        net.minecraft.client.renderer.texture.TextureAtlasSprite sp = mc.getTextureAtlas(net.minecraft.client.renderer.texture.TextureAtlas.LOCATION_BLOCKS)
-                .apply(ResourceLocation.withDefaultNamespace("block/snow"));
-        float s = 1f / N;
-        for (Map.Entry<Long, Cell> en : CELLS.entrySet()) {
-            BlockPos p = BlockPos.of(en.getKey());
-            if (p.distToCenterSqr(cam) > 48 * 48) continue;
-            Cell c = en.getValue();
-            // luz do ar em cima da neve (a de dentro da camada vem escura)
-            int light = LevelRenderer.getLightColor(mc.level, p.above());
-            float y = c.y + 0.004f;
-            for (int k = 0; k < N * N; k++) {
-                int v = c.d[k] & 255;
-                if (v == 0) continue;
-                int a = v * ALPHA / 255;
-                int cx = k % N, cz = k / N;
-                float x = p.getX() + cx * s, z = p.getZ() + cz * s;
-                float u0 = sp.getU(cx * s), u1 = sp.getU((cx + 1) * s), v0 = sp.getV(cz * s), v1 = sp.getV((cz + 1) * s);
-                vert(vc, pose, x, y, z, u0, v0, a, light);
-                vert(vc, pose, x, y, z + s, u0, v1, a, light);
-                vert(vc, pose, x + s, y, z + s, u1, v1, a, light);
-                vert(vc, pose, x + s, y, z, u1, v0, a, light);
-            }
+    // ---------------------------------------------------------------- rastro no proprio bloco de neve (16/12)
+    // Como no Soft Imprints (ideia; codigo nosso): o rastro vira parte do modelo do bloco (SnowEdgeModel), com a textura
+    // da neve do jogo em 3 tons de azul clarinho. Assim o shader desenha como terreno, igual a neve em volta.
+    private static final Map<Long, long[]> LEVELS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.Set<Long> DIRTY = new java.util.HashSet<>();
+
+    /** niveis (2 bits por celula 8x8) do rastro nesse bloco de neve, ou null */
+    public static long[] levels(BlockPos p) { return LEVELS.get(p.asLong()); }
+
+    static int tier(int v) { return v > 150 ? 3 : v > 80 ? 2 : v > 22 ? 1 : 0; }
+
+    static void refresh(long key, Cell c) {
+        long[] now = null;
+        if (c != null) for (int k = 0; k < N * N; k++) {
+            int lv = tier(c.d[k] & 255);
+            if (lv == 0) continue;
+            if (now == null) now = new long[2];
+            now[k >> 5] |= (long) lv << ((k & 31) * 2);
         }
-        buf.endBatch(rt);
-        ps.popPose();
+        long[] old = LEVELS.get(key);
+        if (java.util.Arrays.equals(old, now)) return;
+        if (now == null) LEVELS.remove(key); else LEVELS.put(key, now);
+        DIRTY.add(key);
     }
 
-    private static void vert(VertexConsumer vc, PoseStack.Pose pose, float x, float y, float z, float u, float v, int a, int light) {
-        vc.addVertex(pose, x, y, z).setColor(R, G, B, a).setUv(u, v).setLight(light).setNormal(pose, 0, 1, 0);
+    static void flushDirty() {
+        if (DIRTY.isEmpty()) return;
+        LevelRenderer lr = Minecraft.getInstance().levelRenderer;
+        for (long k : DIRTY) { BlockPos p = BlockPos.of(k); lr.setBlocksDirty(p.getX(), p.getY(), p.getZ(), p.getX(), p.getY(), p.getZ()); }
+        DIRTY.clear();
     }
 }
