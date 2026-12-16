@@ -109,8 +109,8 @@ public final class FrostGlass {
                 long[] mem = WARM_MEMORY.get(key);
                 if (mem != null && gt < mem[1]) {
                     Direction md = Direction.from3DDataValue((int) mem[0]);
-                    BlockPos in = p.relative(md), out = p.relative(md.getOpposite());
-                    if (open(level, in) && !level.canSeeSky(in) && snowingAt(level, out)) warm = md;
+                    BlockPos inside = p.relative(md), outside = p.relative(md.getOpposite());
+                    if (open(level, inside) && !level.canSeeSky(inside) && snowingAt(level, outside)) warm = md;
                 } else if (mem != null) WARM_MEMORY.remove(key);
             }
             float fog = FOG.getOrDefault(key, 0f);
