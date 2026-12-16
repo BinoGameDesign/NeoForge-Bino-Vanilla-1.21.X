@@ -78,7 +78,7 @@ public final class SnowArmor {
             Vec3 pos = e.getPosition(partial);
             float feet = (float) (pos.y - cam.y);
             float tall = e.getBbHeight();
-            boolean firstPerson = e == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+            boolean firstPerson = SnowCoatLayer.hideHead(e);
             VertexConsumer out = inner.getBuffer(RenderType.entityTranslucentCull(DUST));
             for (int q = 0; q < quads; q++) {
                 int b = q * 32;

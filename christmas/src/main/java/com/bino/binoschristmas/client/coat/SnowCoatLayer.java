@@ -74,6 +74,19 @@ public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, Playe
         e.registerLayerDefinition(SLIM, () -> mesh(0.58f, true));
     }
 
+    // (16/12) so esconde a neve da cabeca quando o jogador e desenhado NO MUNDO em primeira pessoa (a camera fica
+    // dentro da cabeca). No inventario e no retrato do HUD a cabeca aparece com neve normalmente.
+    static boolean inWorld;
+    public static boolean hideHead(net.minecraft.world.entity.Entity e) {
+        Minecraft mc = Minecraft.getInstance();
+        return inWorld && e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+    }
+    static void stage(net.neoforged.neoforge.client.event.RenderLevelStageEvent ev) {
+        if (ev.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_SKY) inWorld = true;
+        else if (ev.getStage() == net.neoforged.neoforge.client.event.RenderLevelStageEvent.Stage.AFTER_LEVEL) inWorld = false;
+    }
+    static { net.neoforged.neoforge.common.NeoForge.EVENT_BUS.addListener(SnowCoatLayer::stage); }
+
     @SubscribeEvent
     public static void add(EntityRenderersEvent.AddLayers e) {
         for (PlayerSkin.Model m : e.getSkins())
@@ -91,7 +104,7 @@ public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, Playe
         boolean helmet = !p.getItemBySlot(EquipmentSlot.HEAD).isEmpty(), chest = !p.getItemBySlot(EquipmentSlot.CHEST).isEmpty();
         boolean legs = !p.getItemBySlot(EquipmentSlot.LEGS).isEmpty() || !p.getItemBySlot(EquipmentSlot.FEET).isEmpty();
         // primeira pessoa (shaders que desenham o proprio corpo): nada de neve na cabeca, em volta do olho
-        boolean firstPerson = p == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        boolean firstPerson = hideHead(p);
         int head = st & 7, upper = st >> 3 & 7, low = st >> 6 & 7;
         if (!helmet && !firstPerson) part(ps, buf, light, bare.head, head);
         if (!chest) {
