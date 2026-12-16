@@ -128,7 +128,8 @@ public final class SnowCoat {
         }
         sync(p, c, false);
         // mob limpo de novo: some com os dados (nao fica salvo em todo bicho do mundo)
-        if (!(p instanceof Player) && c.packed() == 0) p.removeData(COAT);
+        // (16/12) so apaga quando esta limpo de verdade (antes apagava com neve ainda invisivel e o bicho nunca juntava)
+        if (!(p instanceof Player) && c.v[HEAD] + c.v[UPPER] + c.v[LEGS] <= 0) p.removeData(COAT);
     }
 
     // fogo perto: fogo, lava, magma, fogueira, fornalhas e lareira acesas (3 blocos). Mais forte quanto mais perto.
