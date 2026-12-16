@@ -41,6 +41,7 @@ public final class WinterClient {
     static float snow, blizzard, airCold, bodyCold, exposed, frost;
     static Vec3 wind = Vec3.ZERO;
     static float windStrength;
+    static float gustNow;   // (16/12) rajada de agora 0..1 (nevasca forte)
     private static float heatNear;
     // blocos que esquentam quando acesos (ex.: a lareira do Christmas+): tag <mod>:heat_sources
     private static final net.minecraft.tags.TagKey<net.minecraft.world.level.block.Block> HEAT_SOURCES =
@@ -85,6 +86,7 @@ public final class WinterClient {
         float gust = 0.5f + 0.5f * (float) (Math.sin(t * 0.021) * Math.sin(t * 0.0137 + 1.3));
         windStrength = 0.12f + 0.3f * rain + 0.6f * thunder + gust * (0.08f + 0.35f * thunder);
         wind = new Vec3(Mth.cos(ang), 0, Mth.sin(ang)).scale(windStrength * 0.22);
+        gustNow = Mth.clamp((gust - 0.55f) / 0.45f, 0f, 1f);
 
         airCold = airColdAt(level, pos);
         boolean coldBiome = level.getBiome(pos).value().coldEnoughToSnow(pos);
@@ -117,6 +119,7 @@ public final class WinterClient {
             mc.getSoundManager().play(windSound);
         }
         WinterFx.tick(mc, p);
+        Blizzard.tick(mc, p);
     }
 
     static float windVolume() {
