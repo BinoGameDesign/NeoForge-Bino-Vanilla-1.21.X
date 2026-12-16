@@ -66,8 +66,22 @@ public final class ChristmasModels {
             BakedModel m = models.get(key);
             if (m != null) models.put(key, new com.bino.binoschristmas.client.chimney.PipeCoverModel(m));
         }
-        // (14/12) neve conectada: borda de neve por cima do chao vizinho; (16/12) montinhos guardados sao refeitos
-        com.bino.binoschristmas.client.frost.SnowEdgeModel.clearMounds();
+        // (16/12) neve na lateral de todo bloco cheio com neve em cima (como a grama com neve)
+        com.bino.binoschristmas.client.frost.SnowSideModel.reset();
+        for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
+            if (b == net.minecraft.world.level.block.Blocks.SNOW_BLOCK || b == net.minecraft.world.level.block.Blocks.POWDER_SNOW) continue;
+            for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
+                if (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY)) continue;   // grama, podzol, micelio: ja tem
+                if (!st.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO)) continue;
+                if (!st.isCollisionShapeFullBlock(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO)) continue;
+                ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
+                BakedModel m = models.get(key);
+                if (m == null || m instanceof com.bino.binoschristmas.client.frost.SnowSideModel || m.getClass() != net.minecraft.client.resources.model.SimpleBakedModel.class
+                        && !(m instanceof net.minecraft.client.resources.model.MultiPartBakedModel) && !(m instanceof net.minecraft.client.resources.model.WeightedBakedModel)) continue;
+                models.put(key, new com.bino.binoschristmas.client.frost.SnowSideModel(m));
+            }
+        }
+        // (14/12) neve conectada: borda de neve por cima do chao vizinho
         for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.SNOW, net.minecraft.world.level.block.Blocks.SNOW_BLOCK})
             for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
                 ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);

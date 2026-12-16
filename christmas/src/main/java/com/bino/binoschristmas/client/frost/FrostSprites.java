@@ -52,6 +52,8 @@ public final class FrostSprites implements SpriteSource {
 
     // (14/12) bordas de neve (SnowEdgeModel): recortes da textura de neve do jogo, com a beira irregular
     public static final ResourceLocation SNOW_EDGE = BinosChristmas.id("snow/edge"), SNOW_CORNER = BinosChristmas.id("snow/corner");
+    // (16/12) neve na lateral dos blocos com neve em cima (SnowSideModel): mascara textures/snow/side_mask.png
+    public static final ResourceLocation SNOW_SIDE = BinosChristmas.id("snow/side");
 
     @Override
     public void run(ResourceManager rm, Output out) {
@@ -71,6 +73,18 @@ public final class FrostSprites implements SpriteSource {
                     }
                 });
             }
+        });
+        rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/snow.png")).ifPresent(res -> {
+            var maskRes = rm.getResource(BinosChristmas.id("textures/snow/side_mask.png"));
+            if (maskRes.isEmpty()) return;
+            out.add(SNOW_SIDE, loader -> {
+                try (InputStream in = res.open(); NativeImage src = NativeImage.read(in);
+                     InputStream mi = maskRes.get().open(); NativeImage mask = NativeImage.read(mi)) {
+                    return new SpriteContents(SNOW_SIDE, new FrameSize(src.getWidth(), src.getWidth()), masked(src, mask), ResourceMetadata.EMPTY);
+                } catch (Exception ex) {
+                    return null;
+                }
+            });
         });
         var found = rm.listResources("textures/block", rl -> rl.getPath().endsWith(".png") && plant(rl.getPath().substring(rl.getPath().lastIndexOf('/') + 1)));
         found.forEach((file, res) -> {
