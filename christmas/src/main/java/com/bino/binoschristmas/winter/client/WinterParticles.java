@@ -16,7 +16,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
 // Particulas do inverno: floco de neve (4 desenhos, gira e balanca no vento). A respiracao usa a nuvem do jogo, igual as renas
-@EventBusSubscriber(modid = WinterGate.MODID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = WinterGate.MODID, value = Dist.CLIENT)
 public final class WinterParticles {
     private WinterParticles() {}
 

@@ -32,7 +32,7 @@ import org.jetbrains.annotations.Nullable;
 // (14/12) Folhinhas: caindo das folhas (LeavesFallMixin), levantadas pelos passos e pelo vento nas folhas caidas.
 // Cor = a mesma da folha de onde vieram. Caem balancando, seguem o vento do inverno (mais forte na tempestade),
 // pousam e ficam um pouco no chao antes de sumir.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class LeafParticles {
     private LeafParticles() {}
 

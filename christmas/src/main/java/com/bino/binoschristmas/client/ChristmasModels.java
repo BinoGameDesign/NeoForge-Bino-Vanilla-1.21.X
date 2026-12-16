@@ -18,7 +18,7 @@ import java.util.Map;
 //     e a posicao (display). Copiar/atualizar: python3 tools/blockbench/christmas/sync_bbmodels.py
 //   lampada do pisca-pisca: models/block/light_bulb.json (json do Bino, sem cubos girados)
 //   no do pisca-pisca: bbmodel/lights_knot.bbmodel (cubos girados em qualquer angulo)
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class ChristmasModels {
     private ChristmasModels() {}
 

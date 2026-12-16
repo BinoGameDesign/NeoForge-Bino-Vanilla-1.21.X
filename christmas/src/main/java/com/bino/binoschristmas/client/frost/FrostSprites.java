@@ -22,7 +22,7 @@ import net.neoforged.neoforge.client.event.RegisterSpriteSourceTypesEvent;
 // de CIMA PARA BAIXO (14/12: primeiro as linhas de cima da textura, descendo a cada nivel; um pouco de ruido na
 // beira). Vao para o atlas dos blocos como binoschristmas:frost/<mod>/<nome>_<1..5>.
 // Ligado em assets/minecraft/atlases/blocks.json. Nada e copiado: a imagem sai da textura que o jogo ja tem carregada.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class FrostSprites implements SpriteSource {
     public static final MapCodec<FrostSprites> CODEC = MapCodec.unit(new FrostSprites());
     private static SpriteSourceType TYPE;

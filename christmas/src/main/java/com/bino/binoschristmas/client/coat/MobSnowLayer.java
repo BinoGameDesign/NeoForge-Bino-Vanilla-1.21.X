@@ -35,7 +35,7 @@ import java.util.Map;
 // e daquilo sai uma mascara de neve do tamanho da textura dele -> faces de cima cobertas (neve caindo), laterais com
 // neve descendo do alto, e de baixo para cima nas partes perto do chao (andar na neve). Desenhada por cima do
 // proprio modelo, no mesmo lugar (como o brilho dos olhos da aranha). Jogador usa a casca do SnowCoatLayer.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class MobSnowLayer<T extends LivingEntity, M extends EntityModel<T>> extends RenderLayer<T, M> {
     private final LivingEntityRenderer<T, M> renderer;
     @Nullable private final EntityModel<T> own;   // modelo proprio (slime: a gelatina de fora, nao o cubinho de dentro)

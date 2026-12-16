@@ -248,7 +248,7 @@ public final class FireplaceScene {
     }
 
     // ---------------------------------------------------------------- painel (estilo menus do jogo, como bau e bancada)
-    @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+    @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
     public static final class Layers {
         @SubscribeEvent
         public static void register(RegisterGuiLayersEvent e) { e.registerAboveAll(BinosChristmas.id("fireplace_scene"), FireplaceScene::hud); }

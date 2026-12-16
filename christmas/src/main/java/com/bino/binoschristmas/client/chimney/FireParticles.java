@@ -19,7 +19,7 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 //    (textures/particle/fireplace_flame_0..N, do Bino) e encolhendo; brilha no escuro;
 //  - fireplace_spark: faisca (textura do Bino) que pula para fora nos estalos da madeira, cai em arco, quica e apaga
 //    avermelhando.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class FireParticles {
     private FireParticles() {}
 

@@ -17,7 +17,7 @@ import net.neoforged.neoforge.common.NeoForge;
 
 // Barra de gelo das bolas de neve: fininha, embaixo da mira. Enche a cada bola; congelado, ela pisca e vai esvaziando
 // conforme o gelo derrete. Some sozinha quando vazia.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class FreezeHud {
     private FreezeHud() {}
 

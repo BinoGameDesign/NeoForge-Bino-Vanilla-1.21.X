@@ -36,7 +36,7 @@ import java.util.Map;
 // as texturas snow_coat_1..4 (cada estagio com mais neve). Parte com armadura: a neve vai por cima da propria
 // armadura (SnowArmor + ArmorSnowMixin), qualquer tamanho, inclusive de outros mods. Pernas: botas OU calca.
 // Texturas 64x32 no formato da armadura do jogo (cabeca, tronco, braco, perna) para o Bino editar.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class SnowCoatLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     static final ModelLayerLocation SKIN = new ModelLayerLocation(BinosChristmas.id("snow_coat"), "skin");
     static final ModelLayerLocation SLIM = new ModelLayerLocation(BinosChristmas.id("snow_coat"), "slim");

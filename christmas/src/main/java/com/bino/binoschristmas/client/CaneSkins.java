@@ -16,7 +16,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 // o Christmas+ so le o nivel gravado no item (componente binosmining:forge_level), sem depender do Mining.
 // +4 gelo, +7 ouro com laco de azevinho, +10 esmeralda e ouro com estrela. Icone: predicado binoschristmas:forge
 // (nivel/10) nos overrides de models/item/candy_cane.json. Mao: bbmodel/candy_cane_3d_f{4,7,10}.
-@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
+@EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class CaneSkins {
     private CaneSkins() {}
     private static final ResourceLocation FORGE = ResourceLocation.fromNamespaceAndPath("binosmining", "forge_level");
