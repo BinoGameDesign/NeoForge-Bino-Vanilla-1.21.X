@@ -167,5 +167,6 @@
   "chimney.binoschristmas.paper.count": "%s / %s",
   "chimney.binoschristmas.paper.free": "%s · free",
   "chimney.binoschristmas.paper.hint": "Scroll height · Right build · Left cancel",
-  "fireplace.binoschristmas.scene.have": "you have %s"
+  "fireplace.binoschristmas.scene.have": "you have %s",
+  "block.binoschristmas.icicle": "Icicle"
 }

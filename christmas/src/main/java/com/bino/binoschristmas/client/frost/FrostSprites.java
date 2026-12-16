@@ -52,19 +52,27 @@ public final class FrostSprites implements SpriteSource {
 
     // (14/12) bordas de neve (SnowEdgeModel): recortes da textura de neve do jogo, com a beira irregular
     public static final ResourceLocation SNOW_EDGE = BinosChristmas.id("snow/edge"), SNOW_CORNER = BinosChristmas.id("snow/corner");
+    public static final int VARIANTS = 4;
+    public static ResourceLocation edgeId(int k) { return k == 0 ? SNOW_EDGE : BinosChristmas.id("snow/edge_" + k); }
+    public static ResourceLocation cornerId(int k) { return k == 0 ? SNOW_CORNER : BinosChristmas.id("snow/corner_" + k); }
     // (16/12) neve na lateral dos blocos com neve em cima (SnowSideModel): mascara textures/snow/side_mask.png
     public static final ResourceLocation SNOW_SIDE = BinosChristmas.id("snow/side");
 
     @Override
     public void run(ResourceManager rm, Output out) {
         rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/snow.png")).ifPresent(res -> {
-            for (ResourceLocation id : new ResourceLocation[]{SNOW_EDGE, SNOW_CORNER}) {
-                boolean corner = id == SNOW_CORNER;
+            for (int k = 0; k < VARIANTS; k++) for (int c = 0; c < 2; c++) {
+                boolean corner = c == 1;
+                ResourceLocation id = corner ? cornerId(k) : edgeId(k);
                 // (15/12) o formato vem de um PNG do mod que o Bino edita: textures/snow/edge_mask.png e corner_mask.png
-                var maskRes = rm.getResource(BinosChristmas.id("textures/snow/" + (corner ? "corner" : "edge") + "_mask.png"));
+                // (16/12) + variantes edge_mask_1..3 / corner_mask_1..3 (sem a variante, usa a principal)
+                String base = "textures/snow/" + (corner ? "corner" : "edge") + "_mask";
+                var maskRes = rm.getResource(BinosChristmas.id(base + (k == 0 ? "" : "_" + k) + ".png"));
+                if (maskRes.isEmpty()) maskRes = rm.getResource(BinosChristmas.id(base + ".png"));
+                final var mr = maskRes;
                 out.add(id, loader -> {
                     try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
-                        if (maskRes.isPresent()) try (InputStream mi = maskRes.get().open(); NativeImage mask = NativeImage.read(mi)) {
+                        if (mr.isPresent()) try (InputStream mi = mr.get().open(); NativeImage mask = NativeImage.read(mi)) {
                             return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), masked(src, mask), ResourceMetadata.EMPTY);
                         }
                         return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), snowEdge(src, corner), ResourceMetadata.EMPTY);
@@ -86,6 +94,18 @@ public final class FrostSprites implements SpriteSource {
                 }
             });
         });
+        // (16/12) pingente de gelo: a estalactite do jogo virando gelo azulado e translucido (feito no carregamento)
+        for (String part : new String[]{"tip", "frustum", "middle"}) {
+            ResourceLocation id = BinosChristmas.id("icicle/" + part);
+            rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/pointed_dripstone_down_" + part + ".png")).ifPresent(res ->
+                    out.add(id, loader -> {
+                        try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
+                            return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), icy(src), ResourceMetadata.EMPTY);
+                        } catch (Exception ex) {
+                            return null;
+                        }
+                    }));
+        }
         var found = rm.listResources("textures/block", rl -> rl.getPath().endsWith(".png") && plant(rl.getPath().substring(rl.getPath().lastIndexOf('/') + 1)));
         found.forEach((file, res) -> {
             String path = file.getPath();
@@ -143,6 +163,20 @@ public final class FrostSprites implements SpriteSource {
                     : 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
             boolean on = d < edge || (d < edge + 1.6f && hash(x, y, 29) < 0.25f);
             img.setPixelRGBA(x, y, on ? src.getPixelRGBA(x % src.getWidth(), y % src.getWidth()) | 0xFF000000 : 0);
+        }
+        return img;
+    }
+
+    // gelo: o claro/escuro da estalactite vira azul-gelo (claro = quase branco), meio transparente
+    static NativeImage icy(NativeImage src) {
+        int w = src.getWidth();
+        NativeImage img = new NativeImage(w, w, true);
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++) {
+            int c = src.getPixelRGBA(x, y), a = c >>> 24;
+            if (a < 16) { img.setPixelRGBA(x, y, 0); continue; }
+            float l = ((c & 255) * 0.3f + (c >> 8 & 255) * 0.59f + (c >> 16 & 255) * 0.11f) / 255f;
+            int r = (int) (165 + 90 * l), g = (int) (212 + 43 * l), b = 255, al = (int) (140 + 90 * l);
+            img.setPixelRGBA(x, y, al << 24 | b << 16 | g << 8 | r);
         }
         return img;
     }

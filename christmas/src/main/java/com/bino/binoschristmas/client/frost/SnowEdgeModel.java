@@ -34,7 +34,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     private static final float D = 8f / 16f;   // quanto a borda avanca no vizinho: metade de cima da mascara (16/12: o canto do Bino vai ate 8 px)
     private static final ChunkRenderTypeSet TYPES = ChunkRenderTypeSet.of(RenderType.solid(), RenderType.cutout());
     @SuppressWarnings("unchecked")
-    private final List<BakedQuad>[] cache = new List[256];
+    private final List<BakedQuad>[] cache = new List[256 * FrostSprites.VARIANTS];
     private final boolean full;   // bloco de neve inteiro: a borda vai no topo do vizinho (altura 1)
 
     public SnowEdgeModel(BakedModel base, boolean full) { super(base); this.full = full; }
@@ -61,6 +61,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         for (int a = 0; a < 2; a++) for (int b = 2; b < 4; b++)
             if ((m >> a & 1) != 0 && (m >> b & 1) != 0 && takes(level, pos.relative(SIDES[a]).relative(SIDES[b]), full)) c |= 1 << (4 + (a * 2 + (b - 2)));
         m |= c;
+        if (m != 0) m |= (int) (Mth.getSeed(pos) >>> 13 & 3) << 8;   // (16/12) qual variante da borda (cada lado gira a partir dela)
         ModelData.Builder bd = m == 0 ? null : d.derive().with(EDGES, m);
         // (16/12 v4) montinho arredondado: alturas dos 8 vizinhos (px); so quando algum e mais baixo que esta neve
         if (!full && state.hasProperty(SnowLayerBlock.LAYERS) && state.getValue(SnowLayerBlock.LAYERS) < 8) {
@@ -103,7 +104,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType rt) {
         Integer m = data.get(EDGES);
-        if (rt == RenderType.cutout()) return m == null || side != null ? List.of() : edges(m);
+        if (rt == RenderType.cutout()) return m == null || side != null ? List.of() : edges(m & 0x3FF);
         // (16/12 v4) neve mais alta que algum vizinho: montinho arredondado (so caixas retas, sem rampas)
         Long drift = data.get(DRIFT);
         if (drift != null && (rt == null || rt == RenderType.solid())) return side != null ? List.of() : drift(drift);
@@ -114,21 +115,26 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         List<BakedQuad> q = cache[m];
         if (q != null) return q;
         var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-        TextureAtlasSprite edge = atlas.getSprite(FrostSprites.SNOW_EDGE), corner = atlas.getSprite(FrostSprites.SNOW_CORNER);
-        if (edge.contents().name().equals(MissingTextureAtlasSprite.getLocation())) return cache[m] = List.of();
+        int v = m >> 8 & 3;
+        TextureAtlasSprite[] es = new TextureAtlasSprite[4], cs = new TextureAtlasSprite[4];
+        for (int k = 0; k < 4; k++) {   // cada lado/canto usa uma variante diferente, a partir da sorteada para o bloco
+            es[k] = atlas.getSprite(FrostSprites.edgeId((v + k) & 3));
+            cs[k] = atlas.getSprite(FrostSprites.cornerId((v + k * 3) & 3));
+        }
+        if (es[0].contents().name().equals(MissingTextureAtlasSprite.getLocation())) return cache[m] = List.of();
         List<BakedQuad> out = new ArrayList<>();
         float y = (full ? 1f : 0f) + 0.003f;
         // lados: faixa de 1 x D encostada no lado; v=0 fica junto do bloco de neve
-        if ((m & 1) != 0) out.add(flat(edge, y, new float[][]{{1, -D}, {0, -D}, {0, 0}, {1, 0}}, new float[][]{{1, D}, {0, D}, {0, 0}, {1, 0}}));   // norte
-        if ((m & 2) != 0) out.add(flat(edge, y, new float[][]{{0, 1 + D}, {1, 1 + D}, {1, 1}, {0, 1}}, new float[][]{{0, D}, {1, D}, {1, 0}, {0, 0}}));   // sul
-        if ((m & 4) != 0) out.add(flat(edge, y, new float[][]{{-D, 0}, {-D, 1}, {0, 1}, {0, 0}}, new float[][]{{0, D}, {1, D}, {1, 0}, {0, 0}}));   // oeste
-        if ((m & 8) != 0) out.add(flat(edge, y, new float[][]{{1 + D, 1}, {1 + D, 0}, {1, 0}, {1, 1}}, new float[][]{{0, D}, {1, D}, {1, 0}, {0, 0}}));   // leste
+        if ((m & 1) != 0) out.add(flat(es[0], y, new float[][]{{1, -D}, {0, -D}, {0, 0}, {1, 0}}, new float[][]{{1, D}, {0, D}, {0, 0}, {1, 0}}));   // norte
+        if ((m & 2) != 0) out.add(flat(es[1], y, new float[][]{{0, 1 + D}, {1, 1 + D}, {1, 1}, {0, 1}}, new float[][]{{0, D}, {1, D}, {1, 0}, {0, 0}}));   // sul
+        if ((m & 4) != 0) out.add(flat(es[2], y, new float[][]{{-D, 0}, {-D, 1}, {0, 1}, {0, 0}}, new float[][]{{0, D}, {1, D}, {1, 0}, {0, 0}}));   // oeste
+        if ((m & 8) != 0) out.add(flat(es[3], y, new float[][]{{1 + D, 1}, {1 + D, 0}, {1, 0}, {1, 1}}, new float[][]{{0, D}, {1, D}, {1, 0}, {0, 0}}));   // leste
         // cantos: quadrado D x D na diagonal; (0,0) do sprite fica no canto do bloco de neve
         float[][] cuv = {{D, D}, {0, D}, {0, 0}, {D, 0}};
-        if ((m & 16) != 0) out.add(flat(corner, y, new float[][]{{-D, -D}, {-D, 0}, {0, 0}, {0, -D}}, new float[][]{{D, D}, {D, 0}, {0, 0}, {0, D}}));   // NO
-        if ((m & 32) != 0) out.add(flat(corner, y, new float[][]{{1, -D}, {1, 0}, {1 + D, 0}, {1 + D, -D}}, new float[][]{{0, D}, {0, 0}, {D, 0}, {D, D}}));   // NL
-        if ((m & 64) != 0) out.add(flat(corner, y, new float[][]{{-D, 1}, {-D, 1 + D}, {0, 1 + D}, {0, 1}}, new float[][]{{D, 0}, {D, D}, {0, D}, {0, 0}}));   // SO
-        if ((m & 128) != 0) out.add(flat(corner, y, new float[][]{{1, 1}, {1, 1 + D}, {1 + D, 1 + D}, {1 + D, 1}}, cuv.length == 4 ? new float[][]{{0, 0}, {0, D}, {D, D}, {D, 0}} : cuv));   // SL
+        if ((m & 16) != 0) out.add(flat(cs[0], y, new float[][]{{-D, -D}, {-D, 0}, {0, 0}, {0, -D}}, new float[][]{{D, D}, {D, 0}, {0, 0}, {0, D}}));   // NO
+        if ((m & 32) != 0) out.add(flat(cs[1], y, new float[][]{{1, -D}, {1, 0}, {1 + D, 0}, {1 + D, -D}}, new float[][]{{0, D}, {0, 0}, {D, 0}, {D, D}}));   // NL
+        if ((m & 64) != 0) out.add(flat(cs[2], y, new float[][]{{-D, 1}, {-D, 1 + D}, {0, 1 + D}, {0, 1}}, new float[][]{{D, 0}, {D, D}, {0, D}, {0, 0}}));   // SO
+        if ((m & 128) != 0) out.add(flat(cs[3], y, new float[][]{{1, 1}, {1, 1 + D}, {1 + D, 1 + D}, {1 + D, 1}}, cuv.length == 4 ? new float[][]{{0, 0}, {0, D}, {D, D}, {D, 0}} : cuv));   // SL
         return cache[m] = List.copyOf(out);
     }
 
@@ -171,7 +177,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
             lim = Math.min(lim, corner(nh[0], nh[3], H, cz, 16 - cx, SLOPE));
             lim = Math.min(lim, corner(nh[1], nh[2], H, 16 - cz, cx, SLOPE));
             lim = Math.min(lim, corner(nh[1], nh[3], H, 16 - cz, 16 - cx, SLOPE));
-            lim += (hash(x, z, variant * 17 + 3) - 0.5f) * 1.4f;   // contorno um pouco irregular (muda com o jeito)
+            if (lim < H - 0.5f) lim += (hash(x, z, variant * 17 + 3) - 0.5f) * 1.4f;   // contorno irregular so na descida (no alto, buraquinho nao)
             int v = Math.max(Math.max(1, floor), Math.min(H, Math.round(lim)));   // nunca 0: o chao embaixo da neve nao e desenhado
             // na beira, nunca mais baixo que a neve vizinha (a lateral dela, virada para ca, o jogo nao desenha)
             if (z == 0 && nh[0] < 16) v = Math.max(v, Math.min(H, nh[0]));
@@ -180,6 +186,17 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
             if (x == G - 1 && nh[3] < 16) v = Math.max(v, Math.min(H, nh[3]));
             h[x][z] = v;
         }
+        // sem buraquinhos: celula mais baixa que todos os vizinhos sobe ate o mais baixo deles (neve de verdade nao tem)
+        for (int pass = 0; pass < 2; pass++)
+            for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+                int lo = Integer.MAX_VALUE;
+                if (x > 0) lo = Math.min(lo, h[x - 1][z]);
+                if (x < G - 1) lo = Math.min(lo, h[x + 1][z]);
+                if (z > 0) lo = Math.min(lo, h[x][z - 1]);
+                if (z < G - 1) lo = Math.min(lo, h[x][z + 1]);
+                boolean edgeCell = x == 0 || z == 0 || x == G - 1 || z == G - 1;
+                if (!edgeCell && lo != Integer.MAX_VALUE && h[x][z] < lo) h[x][z] = lo;
+            }
         List<BakedQuad> out = new ArrayList<>();
         for (int z = 0; z < G; z++) {   // topos (junta celulas iguais na linha)
             int x = 0;

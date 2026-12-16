@@ -171,7 +171,7 @@ public final class Footprints {
         ps.translate(-cam.x, -cam.y, -cam.z);
         MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
         for (Kind kind : Kind.values()) {
-            RenderType rt = RenderType.entityTranslucent(kind.tex);
+            RenderType rt = RenderType.entityTranslucent(Imprints.of(kind.tex));   // (16/12) marca afundada em tons de neve
             VertexConsumer vc = null;
             for (Iterator<Print> it = PRINTS.iterator(); it.hasNext(); ) {
                 Print p = it.next();
@@ -180,7 +180,7 @@ public final class Footprints {
                 if (p.kind != kind || p.pos.distanceToSqr(cam) > 48 * 48) continue;
                 if (vc == null) vc = buf.getBuffer(rt);
                 // (15/12) mais clara: menos opaca e com a luz do ar em cima da neve (a luz de dentro da camada de neve vinha escura)
-                int alpha = (int) (150 * (age < 0.6f ? 1 : 1 - (age - 0.6f) / 0.4f));
+                int alpha = (int) (255 * (age < 0.6f ? 1 : 1 - (age - 0.6f) / 0.4f));   // a textura ja tem a transparencia
                 BlockPos lp = BlockPos.containing(p.pos.add(0, 0.1, 0));
                 int l1 = LevelRenderer.getLightColor(mc.level, lp), l2 = LevelRenderer.getLightColor(mc.level, lp.above());
                 int light = net.minecraft.client.renderer.LightTexture.pack(

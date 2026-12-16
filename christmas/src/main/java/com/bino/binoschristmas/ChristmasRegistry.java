@@ -166,6 +166,12 @@ public final class ChristmasRegistry {
                     .noCollission().instabreak().sound(SoundType.AZALEA_LEAVES).noOcclusion().replaceable()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY).randomTicks()));
 
+    // (16/12) pingente de gelo: forma em beiradas nas nevascas e cai como a estalactite
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.icicle.IcicleBlock> ICICLE = BLOCKS.register("icicle",
+            () -> new com.bino.binoschristmas.icicle.IcicleBlock(BlockBehaviour.Properties.of().mapColor(net.minecraft.world.level.material.MapColor.ICE)
+                    .noCollission().strength(0.2f).sound(SoundType.GLASS).noOcclusion().noLootTable().randomTicks()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+
     // ------------------------------------------------------------------ presentes
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Wrap>> WRAP = COMPONENTS.register("wrap",
             () -> DataComponentType.<Wrap>builder().persistent(Wrap.CODEC).networkSynchronized(Wrap.STREAM).build());

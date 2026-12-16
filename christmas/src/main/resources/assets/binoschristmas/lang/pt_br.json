@@ -167,5 +167,6 @@
   "chimney.binoschristmas.paper.count": "%s / %s",
   "chimney.binoschristmas.paper.free": "%s · grátis",
   "chimney.binoschristmas.paper.hint": "Rodinha altura · Dir. monta · Esq. cancela",
-  "fireplace.binoschristmas.scene.have": "tem %s"
+  "fireplace.binoschristmas.scene.have": "tem %s",
+  "block.binoschristmas.icicle": "Pingente de Gelo"
 }
