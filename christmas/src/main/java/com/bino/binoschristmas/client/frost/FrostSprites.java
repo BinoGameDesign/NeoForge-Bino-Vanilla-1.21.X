@@ -108,6 +108,20 @@ public final class FrostSprites implements SpriteSource {
                 });
             }
         });
+        // (16/12) gelo em estados (fino, novo, firme): o gelo do jogo com outra cor e transparencia
+        rm.getResource(ResourceLocation.withDefaultNamespace("textures/block/ice.png")).ifPresent(res -> {
+            for (int st = 0; st < 3; st++) {
+                final int S = st;
+                ResourceLocation id = iceId(S);
+                out.add(id, loader -> {
+                    try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
+                        return new SpriteContents(id, new FrameSize(src.getWidth(), src.getWidth()), iceStage(src, S), ResourceMetadata.EMPTY);
+                    } catch (Exception ex) {
+                        return null;
+                    }
+                });
+            }
+        });
         // (16/12) pingente de gelo: a estalactite do jogo virando gelo azulado e translucido (feito no carregamento)
         for (String part : new String[]{"tip", "frustum", "middle"}) {
             ResourceLocation id = BinosChristmas.id("icicle/" + part);
@@ -177,6 +191,25 @@ public final class FrostSprites implements SpriteSource {
                     : 3.6f + 1.4f * (float) Math.sin(along * 0.9f + 1.3f) + 0.9f * (float) Math.sin(along * 2.3f) + (hash((int) along, 3, 11) - 0.5f) * 1.2f;
             boolean on = d < edge || (d < edge + 1.6f && hash(x, y, 29) < 0.25f);
             img.setPixelRGBA(x, y, on ? src.getPixelRGBA(x % src.getWidth(), y % src.getWidth()) | 0xFF000000 : 0);
+        }
+        return img;
+    }
+
+    public static ResourceLocation iceId(int stage) { return BinosChristmas.id("ice/" + new String[]{"thin", "fresh", "firm"}[stage]); }
+
+    // fino: escuro e bem transparente (a agua aparece); novo: azul claro; firme: quase branco e mais opaco
+    static NativeImage iceStage(NativeImage src, int st) {
+        int w = src.getWidth();
+        float[][] mul = {{0.45f, 0.62f, 0.90f}, {0.80f, 0.92f, 1.0f}, {0.97f, 0.99f, 1.0f}};
+        float[] white = {0f, 0.08f, 0.30f};
+        int[] alpha = {95, 150, 200};
+        NativeImage img = new NativeImage(w, w, true);
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++) {
+            int c = src.getPixelRGBA(x, y);
+            float r = (c & 255) * mul[st][0], g = (c >> 8 & 255) * mul[st][1], b = (c >> 16 & 255) * mul[st][2];
+            r += (255 - r) * white[st]; g += (255 - g) * white[st]; b += (255 - b) * white[st];
+            int a = Math.min(255, (int) (((c >>> 24) / 255f) * alpha[st] + (st == 0 ? 0 : 20)));
+            img.setPixelRGBA(x, y, a << 24 | (int) b << 16 | (int) g << 8 | (int) r);
         }
         return img;
     }

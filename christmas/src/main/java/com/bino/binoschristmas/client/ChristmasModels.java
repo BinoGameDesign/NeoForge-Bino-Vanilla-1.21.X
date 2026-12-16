@@ -79,7 +79,7 @@ public final class ChristmasModels {
         // (16/12) neve na lateral de todo bloco cheio com neve em cima (como a grama com neve)
         com.bino.binoschristmas.client.frost.SnowSideModel.reset();
         for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {
-            if (b == net.minecraft.world.level.block.Blocks.SNOW_BLOCK || b == net.minecraft.world.level.block.Blocks.POWDER_SNOW) continue;
+            if (b == net.minecraft.world.level.block.Blocks.SNOW_BLOCK || b == net.minecraft.world.level.block.Blocks.POWDER_SNOW || b == com.bino.binoschristmas.ChristmasRegistry.DRIFT_SNOW.get()) continue;
             for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
                 if (st.hasProperty(net.minecraft.world.level.block.state.properties.BlockStateProperties.SNOWY)) continue;   // grama, podzol, micelio: ja tem
                 if (!st.isSolidRender(net.minecraft.world.level.EmptyBlockGetter.INSTANCE, net.minecraft.core.BlockPos.ZERO)) continue;
@@ -93,12 +93,12 @@ public final class ChristmasModels {
         }
         com.bino.binoschristmas.client.frost.SnowEdgeModel.clearDrifts();
         // (14/12) neve conectada: borda de neve por cima do chao vizinho
-        for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.SNOW, net.minecraft.world.level.block.Blocks.SNOW_BLOCK})
+        for (net.minecraft.world.level.block.Block b : new net.minecraft.world.level.block.Block[]{net.minecraft.world.level.block.Blocks.SNOW, net.minecraft.world.level.block.Blocks.SNOW_BLOCK, com.bino.binoschristmas.ChristmasRegistry.DRIFT_SNOW.get()})
             for (net.minecraft.world.level.block.state.BlockState st : b.getStateDefinition().getPossibleStates()) {
                 ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
                 BakedModel m = models.get(key);
                 if (m != null && !(m instanceof com.bino.binoschristmas.client.frost.SnowEdgeModel))
-                    models.put(key, new com.bino.binoschristmas.client.frost.SnowEdgeModel(m, b == net.minecraft.world.level.block.Blocks.SNOW_BLOCK));
+                    models.put(key, new com.bino.binoschristmas.client.frost.SnowEdgeModel(m, b != net.minecraft.world.level.block.Blocks.SNOW));
             }
         // (14/12) gelo na nevasca: folhas e plantas (tudo que e folha ou "arbusto" do jogo: flores, mudas, grama, plantacoes...)
         for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {

@@ -168,5 +168,9 @@
   "chimney.binoschristmas.paper.free": "%s · grátis",
   "chimney.binoschristmas.paper.hint": "Rodinha altura · Dir. monta · Esq. cancela",
   "fireplace.binoschristmas.scene.have": "tem %s",
-  "block.binoschristmas.icicle": "Pingente de Gelo"
+  "block.binoschristmas.icicle": "Pingente de Gelo",
+  "block.binoschristmas.drift_snow": "Neve Acumulada",
+  "block.binoschristmas.thin_ice": "Gelo Fino",
+  "block.binoschristmas.fresh_ice": "Gelo Novo",
+  "block.binoschristmas.firm_ice": "Gelo Firme"
 }

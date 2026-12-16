@@ -73,13 +73,13 @@ public final class SnowDrifts {
         else {
             BlockState below = level.getBlockState(top.below());
             if (below.is(Blocks.SNOW)) { at = top.below(); s = below; layers = s.getValue(SnowLayerBlock.LAYERS); }
-            else if (below.is(Blocks.SNOW_BLOCK) && s.isAir()) layers = 0;   // monte: bloco de neve com ar em cima
+            else if ((below.is(Blocks.SNOW_BLOCK) || below.is(drift())) && s.isAir()) layers = 0;   // monte: bloco de neve com ar em cima
             else return;
         }
         if (!level.canSeeSky(at.above()) && !level.canSeeSky(at)) return;
         if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW) return;
         int blocks = 0;
-        while (blocks < 4 && level.getBlockState(at.below(blocks + 1)).is(Blocks.SNOW_BLOCK)) blocks++;
+        while (blocks < 4 && (level.getBlockState(at.below(blocks + 1)).is(Blocks.SNOW_BLOCK) || level.getBlockState(at.below(blocks + 1)).is(drift()))) blocks++;
         // bloco de neve que nao veio do acumulo (ex.: construcao do jogador) conta igual; o alvo limita
         if (blocks * 8 + layers >= target(level, at)) return;
         if (layers == 0) {
@@ -89,10 +89,12 @@ public final class SnowDrifts {
             BlockState next = s.setValue(SnowLayerBlock.LAYERS, layers + 1);
             if (next.canSurvive(level, at)) level.setBlock(at, next, net.minecraft.world.level.block.Block.UPDATE_CLIENTS);   // so manda ao cliente (mais leve)
         } else if (level.getBlockState(at.above()).isAir()) {
-            level.setBlockAndUpdate(at, Blocks.SNOW_BLOCK.defaultBlockState());
+            level.setBlockAndUpdate(at, drift().defaultBlockState());   // (16/12) neve acumulada: derrete com calor
             level.setBlockAndUpdate(at.above(), Blocks.SNOW.defaultBlockState());
         }
     }
+
+    static net.minecraft.world.level.block.Block drift() { return com.bino.binoschristmas.ChristmasRegistry.DRIFT_SNOW.get(); }
 
     // quanto a nevasca ja acumulou neste mundo (camadas extras possiveis); sobe nevando, desce devagar sem neve
     public static final class Snowfall extends net.minecraft.world.level.saveddata.SavedData {
@@ -123,15 +125,21 @@ public final class SnowDrifts {
             if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
             BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z)).below();
             BlockState s = level.getBlockState(at);
-            if (!s.is(Blocks.WATER) || !s.getFluidState().isSource()) continue;
             if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW || !level.canSeeSky(at.above())) continue;
             if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.above()) > 10) continue;   // tocha/fogo perto nao deixa
+            // (16/12) gelo em estados: fino -> novo -> firme -> gelo do jogo, cada um com um pouco de frio
+            if (s.getBlock() instanceof com.bino.binoschristmas.ice.StageIceBlock ice) {
+                if (s.getValue(com.bino.binoschristmas.ice.StageIceBlock.STRESS) == 0 && rnd.nextFloat() < chance * 0.6f) level.setBlockAndUpdate(at, ice.next());
+                continue;
+            }
+            if (!s.is(Blocks.WATER) || !s.getFluidState().isSource()) continue;
             boolean edge = false;
             for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
                 BlockState n = level.getBlockState(at.relative(d));
                 if (n.is(Blocks.ICE) || !n.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) { edge = true; break; }
             }
-            if (edge && rnd.nextFloat() < chance) level.setBlockAndUpdate(at, Blocks.ICE.defaultBlockState());
+            // agua vira primeiro gelo FINO (da para ver a agua embaixo; quebra se alguem subir)
+            if (edge && rnd.nextFloat() < chance) level.setBlockAndUpdate(at, com.bino.binoschristmas.ChristmasRegistry.THIN_ICE.get().defaultBlockState());
         }
     }
 

@@ -138,7 +138,7 @@ public final class SnowCoat {
     }
 
     // fogo perto: fogo, lava, magma, fogueira, fornalhas e lareira acesas (3 blocos). Mais forte quanto mais perto.
-    static int heat(Level lvl, BlockPos c) {
+    public static int heat(Level lvl, BlockPos c) {
         int best = 0;
         for (BlockPos p : BlockPos.betweenClosed(c.offset(-3, -1, -3), c.offset(3, 2, 3))) {
             BlockState s = lvl.getBlockState(p);

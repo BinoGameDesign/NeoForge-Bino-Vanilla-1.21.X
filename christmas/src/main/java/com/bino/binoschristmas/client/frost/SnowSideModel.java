@@ -35,7 +35,7 @@ public class SnowSideModel extends BakedModelWrapper<BakedModel> {
 
     public static void reset() { sprite = null; java.util.Arrays.fill(QUADS, null); }
 
-    static boolean snowAbove(BlockState up) { return up.is(Blocks.SNOW) || up.is(Blocks.SNOW_BLOCK) || up.is(Blocks.POWDER_SNOW); }
+    static boolean snowAbove(BlockState up) { return up.is(Blocks.SNOW) || up.is(Blocks.SNOW_BLOCK) || up.is(Blocks.POWDER_SNOW) || up.is(com.bino.binoschristmas.ChristmasRegistry.DRIFT_SNOW.get()); }
 
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {

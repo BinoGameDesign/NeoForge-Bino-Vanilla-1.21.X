@@ -1,8 +1,11 @@
 {
- "replace": false,
- "values": [
-  "binoschristmas:fireplace",
-  "binoschristmas:chimney_pipe",
-  "binoschristmas:chimney_top"
- ]
+  "replace": false,
+  "values": [
+    "binoschristmas:fireplace",
+    "binoschristmas:chimney_pipe",
+    "binoschristmas:chimney_top",
+    "binoschristmas:thin_ice",
+    "binoschristmas:fresh_ice",
+    "binoschristmas:firm_ice"
+  ]
 }

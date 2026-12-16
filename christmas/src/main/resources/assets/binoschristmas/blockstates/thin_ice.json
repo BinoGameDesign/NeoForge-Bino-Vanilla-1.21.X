@@ -1,0 +1,9 @@
+{
+  "multipart": [
+    {
+      "apply": {
+        "model": "binoschristmas:block/thin_ice"
+      }
+    }
+  ]
+}

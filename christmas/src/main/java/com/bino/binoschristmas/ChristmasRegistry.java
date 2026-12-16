@@ -172,6 +172,19 @@ public final class ChristmasRegistry {
                     .noCollission().strength(0.2f).sound(SoundType.GLASS).noOcclusion().noLootTable().randomTicks()
                     .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
 
+    // (16/12) neve acumulada (forma nas nevascas, derrete com calor) e gelo em estados (fino, novo, firme)
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.ice.DriftSnowBlock> DRIFT_SNOW = BLOCKS.register("drift_snow",
+            () -> new com.bino.binoschristmas.ice.DriftSnowBlock(BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.SNOW_BLOCK).randomTicks()));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.ice.StageIceBlock> THIN_ICE = BLOCKS.register("thin_ice",
+            () -> new com.bino.binoschristmas.ice.StageIceBlock(iceProps(0.1f), 0));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.ice.StageIceBlock> FRESH_ICE = BLOCKS.register("fresh_ice",
+            () -> new com.bino.binoschristmas.ice.StageIceBlock(iceProps(0.3f), 1));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.ice.StageIceBlock> FIRM_ICE = BLOCKS.register("firm_ice",
+            () -> new com.bino.binoschristmas.ice.StageIceBlock(iceProps(0.45f), 2));
+    private static BlockBehaviour.Properties iceProps(float strength) {
+        return BlockBehaviour.Properties.ofFullCopy(net.minecraft.world.level.block.Blocks.ICE).strength(strength).noLootTable();
+    }
+
     // ------------------------------------------------------------------ presentes
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Wrap>> WRAP = COMPONENTS.register("wrap",
             () -> DataComponentType.<Wrap>builder().persistent(Wrap.CODEC).networkSynchronized(Wrap.STREAM).build());

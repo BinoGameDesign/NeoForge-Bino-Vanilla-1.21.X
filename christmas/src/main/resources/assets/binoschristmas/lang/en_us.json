@@ -168,5 +168,9 @@
   "chimney.binoschristmas.paper.free": "%s · free",
   "chimney.binoschristmas.paper.hint": "Scroll height · Right build · Left cancel",
   "fireplace.binoschristmas.scene.have": "you have %s",
-  "block.binoschristmas.icicle": "Icicle"
+  "block.binoschristmas.icicle": "Icicle",
+  "block.binoschristmas.drift_snow": "Drifted Snow",
+  "block.binoschristmas.thin_ice": "Thin Ice",
+  "block.binoschristmas.fresh_ice": "Fresh Ice",
+  "block.binoschristmas.firm_ice": "Firm Ice"
 }
