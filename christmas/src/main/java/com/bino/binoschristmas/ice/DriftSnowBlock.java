@@ -16,6 +16,32 @@ import net.minecraft.world.level.block.state.BlockState;
 public class DriftSnowBlock extends Block {
     public DriftSnowBlock(Properties p) { super(p); }
 
+    // (16/12) agua encostando leva a neve acumulada embora, como faz com as camadas
+    @Override
+    protected BlockState updateShape(BlockState state, Direction dir, BlockState other, net.minecraft.world.level.LevelAccessor level, BlockPos pos, BlockPos otherPos) {
+        if (dir != Direction.DOWN && other.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) level.scheduleTick(pos, this, 4);
+        return state;
+    }
+
+    @Override
+    public void onPlace(BlockState state, net.minecraft.world.level.Level level, BlockPos pos, BlockState old, boolean moving) {
+        super.onPlace(state, level, pos, old, moving);
+        if (touchesWater(level, pos)) level.scheduleTick(pos, this, 4);
+    }
+
+    static boolean touchesWater(net.minecraft.world.level.BlockGetter level, BlockPos pos) {
+        for (Direction d : Direction.values())
+            if (d != Direction.DOWN && level.getFluidState(pos.relative(d)).is(net.minecraft.tags.FluidTags.WATER)) return true;
+        return false;
+    }
+
+    @Override
+    protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+        if (!touchesWater(level, pos)) return;
+        level.levelEvent(2001, pos, Block.getId(state));   // som e pedacos de neve
+        level.removeBlock(pos, false);
+    }
+
     @Override
     protected void randomTick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
         boolean warm = com.bino.binoschristmas.coat.SnowCoat.heat(level, pos) > 0

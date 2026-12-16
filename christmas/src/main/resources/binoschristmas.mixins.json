@@ -6,7 +6,8 @@
   "mixins": [
     "ServerGamePacketListenerAccessor",
     "SnowOnLeavesMixin",
-    "SnowGolemMixin"
+    "SnowGolemMixin",
+    "VanillaFreezeMixin"
   ],
   "client": [
     "client.HumanoidModelZiplineMixin",

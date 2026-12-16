@@ -71,7 +71,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
             for (int i = 0; i < 8; i++) {
                 int[] o = AROUND[i];
                 int nh = neighborHeight(level, pos.offset(o[0], 0, o[1]));
-                if (nh < H || i < 4 && nh >= 16) lower = true;   // (16/12) mais baixo, ou parede/bloco de neve do lado: escora
+                if (nh < H || i < 4 && nh >= 17) lower = true;   // (16/12) mais baixo, ou bloco cheio do lado: escora
                 key |= (long) nh << (4 + i * 5);
             }
             if (lower) {
@@ -119,7 +119,8 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         BlockState s = l.getBlockState(n);
         if (s.is(Blocks.SNOW)) return s.getValue(SnowLayerBlock.LAYERS) * 2;
         if (s.hasProperty(com.bino.binoschristmas.leaves.FallenLeavesBlock.SNOW)) return s.getValue(com.bino.binoschristmas.leaves.FallenLeavesBlock.SNOW) * 2;   // folhas em cima da neve
-        if (s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.isSolidRender(l, n)) return 16;
+        if (s.is(Blocks.POWDER_SNOW)) return 16;
+        if (s.is(Blocks.SNOW_BLOCK) || s.isSolidRender(l, n)) return 17;   // 17 = bloco cheio de verdade (a neve pode escorar nele)
         return 0;
     }
 
@@ -223,19 +224,20 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         }
         // (16/12) escorada: com bloco cheio do lado (parede, bloco de neve), a neve sobe encostada nele.
         // 4 jeitos (o mesmo sorteio do montinho): alcance 5/7/9/12 px, subida ate 4/6/6/8 px, curva reta/funda/cheia
-        int[] reach = {5, 7, 9, 12}, rise = {4, 6, 6, 8};
+        // (16/12 v2) mais baixa (nao vira parede) e so em bloco cheio de verdade (nao em camada de 8, folhas...)
+        int[] reach = {4, 6, 8, 10}, rise = {3, 4, 5, 6};
         float[] pw = {1.0f, 1.6f, 0.7f, 1.2f};
         for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
             float cx = x * 2 + 1, cz = z * 2 + 1, lean = 0;
             float[] dist = {cz, 16 - cz, cx, 16 - cx};
             for (int sd = 0; sd < 4; sd++) {
-                if (nh[sd] < 16) continue;
+                if (nh[sd] < 17) continue;
                 float t = 1 - dist[sd] / reach[variant];
                 if (t > 0) lean = Math.max(lean, rise[variant] * (float) Math.pow(t, pw[variant]));
             }
             if (lean > 0) {
                 lean += (hash(x, z, variant * 31 + 7) - 0.5f) * 0.8f;   // um pouco irregular
-                h[x][z] = Math.max(h[x][z], Math.min(16, Math.round(H + lean)));
+                h[x][z] = Math.max(h[x][z], Math.min(Math.min(14, H + 6), Math.round(H + lean)));
             }
         }
         // sem buraquinhos: celula mais baixa que todos os vizinhos sobe ate o mais baixo deles (neve de verdade nao tem)

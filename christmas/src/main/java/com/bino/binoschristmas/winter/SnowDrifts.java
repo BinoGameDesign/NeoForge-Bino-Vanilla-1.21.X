@@ -82,6 +82,10 @@ public final class SnowDrifts {
         while (blocks < 4 && (level.getBlockState(at.below(blocks + 1)).is(Blocks.SNOW_BLOCK) || level.getBlockState(at.below(blocks + 1)).is(drift()))) blocks++;
         // bloco de neve que nao veio do acumulo (ex.: construcao do jogador) conta igual; o alvo limita
         if (blocks * 8 + layers >= target(level, at)) return;
+        // (16/12) sem paredes: a neve so sobe se nao ficar mais de meio bloco acima do vizinho mais baixo (desce em rampa)
+        int mine = at.getY() * 16 + (layers + 1) * 2, low = Integer.MAX_VALUE;
+        for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) low = Math.min(low, surface(level, at.relative(d)));
+        if (low != Integer.MAX_VALUE && mine - low > 8) return;
         if (layers == 0) {
             BlockState one = Blocks.SNOW.defaultBlockState();
             if (one.canSurvive(level, at)) level.setBlockAndUpdate(at, one);
@@ -92,6 +96,19 @@ public final class SnowDrifts {
             level.setBlockAndUpdate(at, drift().defaultBlockState());   // (16/12) neve acumulada: derrete com calor
             level.setBlockAndUpdate(at.above(), Blocks.SNOW.defaultBlockState());
         }
+    }
+
+    // altura (px) do chao/neve na coluna vizinha; parede mais alta que a neve nao conta (MAX)
+    static int surface(ServerLevel level, BlockPos n) {
+        if (!level.isLoaded(n)) return Integer.MAX_VALUE;
+        BlockPos top = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, n);
+        BlockState s = level.getBlockState(top);
+        if (s.is(Blocks.SNOW)) return top.getY() * 16 + s.getValue(SnowLayerBlock.LAYERS) * 2;
+        BlockState b = level.getBlockState(top.below());
+        if (b.is(Blocks.SNOW)) return (top.getY() - 1) * 16 + b.getValue(SnowLayerBlock.LAYERS) * 2;
+        if (b.is(Blocks.SNOW_BLOCK) || b.is(drift()) || b.isAir()) return top.getY() * 16;
+        // coluna de outra coisa (parede, arvore, casa): se e mais alta que a neve daqui, e encosto e nao conta
+        return top.getY() > n.getY() + 1 ? Integer.MAX_VALUE : top.getY() * 16;
     }
 
     static net.minecraft.world.level.block.Block drift() { return com.bino.binoschristmas.ChristmasRegistry.DRIFT_SNOW.get(); }
