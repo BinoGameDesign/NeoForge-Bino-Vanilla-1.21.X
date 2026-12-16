@@ -78,7 +78,11 @@ public final class GolemEvents {
                 for (Iterator<Placed> it = PUMPKINS.values().iterator(); it.hasNext(); ) {
                     Placed p = it.next();
                     if (now - p.time > 4) { it.remove(); continue; }
-                    if (p.pos.distSqr(g.blockPosition()) <= 9) { d.owner = p.who; d.mode = GolemData.FOLLOW; it.remove(); break; }
+                    if (p.pos.distSqr(g.blockPosition()) <= 9) {
+                        d.owner = p.who; d.mode = GolemData.FOLLOW; it.remove();
+                        if (g.level().getPlayerByUUID(p.who) instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.GOLEM);   // missao
+                        break;
+                    }
                 }
             }
         }

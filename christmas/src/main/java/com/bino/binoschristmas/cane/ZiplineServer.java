@@ -25,6 +25,7 @@ public final class ZiplineServer {
     public static void onState(ServerPlayer p, boolean on) {
         if (on && !(p.getMainHandItem().getItem() instanceof CandyCaneItem)) on = false;
         if (!on) p.noPhysics = false;
+        if (on) com.bino.binoschristmas.missions.Missions.award(p, com.bino.binoschristmas.missions.Missions.ZIPLINE);   // missao
         if (on ? RIDING.add(p.getUUID()) : RIDING.remove(p.getUUID()))
             PacketDistributor.sendToPlayersTrackingEntity(p, new ZiplineSeen(p.getId(), on));
         p.fallDistance = 0;

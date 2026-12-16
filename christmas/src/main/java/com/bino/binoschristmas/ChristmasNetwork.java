@@ -47,6 +47,7 @@ public final class ChristmasNetwork {
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.golem.FreezeHud.sync(m)));
         r.playToClient(com.bino.binoschristmas.coat.SnowCoat.Sync.TYPE, com.bino.binoschristmas.coat.SnowCoat.Sync.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.coat.SnowCoatLayer.sync(m.id(), m.stages())));
+        r.playToClient(com.bino.binoschristmas.missions.Missions.Scene.TYPE, com.bino.binoschristmas.missions.Missions.Scene.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.SantaNight.start(m.fire())));
         r.playToClient(ZiplineSeen.TYPE, ZiplineSeen.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.ziplineSeen(m)));
     }
 }

@@ -198,6 +198,7 @@ public class ReindeerEntity extends Animal {
     public boolean running() { return entityData.get(RUNNING); }
     // idade: 0 filhote, 1 jovem (1o dia adulta), 2 adulta, 3 velha (3+ dias). A galhada acompanha (femeas param na 2)
     public int ageDays() { return entityData.get(AGE_DAYS); }
+    public void setAgeDays(int d) { entityData.set(AGE_DAYS, d); }   // (16/12) usado pela cena da noite de Natal (renas velhas)
     public int ageStage() { int d = ageDays(); return isBaby() || d < 0 ? 0 : d < 1 ? 1 : d < 3 ? 2 : 3; }
     public int antlerStage() { return male() ? ageStage() : Math.min(ageStage(), 2); }
     public boolean hitched() { return getVehicle() instanceof SleighEntity; }

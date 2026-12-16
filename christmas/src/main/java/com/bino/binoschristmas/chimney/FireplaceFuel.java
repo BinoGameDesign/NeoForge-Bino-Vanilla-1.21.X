@@ -38,6 +38,7 @@ public final class FireplaceFuel {
         int want = Math.max(1, Math.min(64, m.planks()));
         if (!creative) want = Math.min(want, planks(p));
         int n = fire.addFuel(want);
+        if (n > 0) com.bino.binoschristmas.missions.Missions.award(p, com.bino.binoschristmas.missions.Missions.FIREPLACE);   // missao: lareira acesa
         if (n <= 0) return;
         if (!creative) {   // tira as tabuas (de qualquer madeira), comecando pela mao
             int left = n;

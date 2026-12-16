@@ -46,6 +46,7 @@ public class PresentLoomMenu extends AbstractContainerMenu {
                 if (selected.get() != CLEAR) input.removeItem(1, 1);
                 access.execute((level, pos) -> level.playSound(null, pos, SoundEvents.UI_LOOM_TAKE_RESULT, SoundSource.BLOCKS, 1f, 1f));
                 setupResult();
+                if (p instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.PRESENT);   // missao
                 super.onTake(p, s);
             }
         });

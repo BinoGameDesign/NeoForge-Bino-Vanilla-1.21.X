@@ -93,6 +93,7 @@ public final class LightsServer {
         }
         if (!start.linkedTo(knot)) {
             start.addLink(knot);
+            if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.LIGHTS);   // missao
             if (!player.getAbilities().instabuild) stack.shrink(1);
             player.level().playSound(null, knot.getX(), knot.getY(), knot.getZ(), SoundEvents.CHAIN_PLACE, SoundSource.BLOCKS, 0.8f, 1.5f);
         }

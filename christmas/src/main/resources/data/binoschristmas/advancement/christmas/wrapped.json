@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "binoschristmas:present"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.wrapped.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.wrapped.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30,
+    "loot": [
+      "binoschristmas:missions/reward"
+    ]
+  },
+  "parent": "binoschristmas:christmas/warm_home"
+}

@@ -252,6 +252,7 @@ public class SleighEntity extends Entity {
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
+        if (!level().isClientSide && e instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.SLEIGH);   // missao
         if (level().isClientSide || seatOf(e) >= 0) return;
         if (e instanceof SnowGolem) {   // golem: bancos de tras primeiro, nunca o do motorista
             for (int i : new int[]{3, 2, 1}) if (inSeat(i) == null) { entityData.set(SEAT_IDS[i], e.getId() + 1); return; }

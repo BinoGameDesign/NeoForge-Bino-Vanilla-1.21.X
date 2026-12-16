@@ -1,0 +1,26 @@
+{
+  "display": {
+    "icon": {
+      "id": "binoschristmas:present"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.silent_night.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.silent_night.description"
+    },
+    "frame": "challenge",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 500
+  },
+  "parent": "binoschristmas:christmas/wrapped"
+}
