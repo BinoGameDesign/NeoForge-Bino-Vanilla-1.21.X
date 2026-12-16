@@ -98,7 +98,10 @@ public final class Temperature {
             else if (pr == Biome.Precipitation.SNOW) temp -= 4f;
         }
         if (wet(p)) temp -= 3f;
-        return temp + sources(level, pos);
+        // (15/12) comodo fechado guarda o calor do fogo por um tempo (RoomHeat); vale o maior: a fonte perto ou o comodo
+        float src = sources(level, pos);
+        float room = p instanceof ServerPlayer sp ? RoomHeat.warmth(sp) : 0f;
+        return temp + Math.max(src, room);
     }
 
     // {dia, noite} de cada bioma; os outros pela temperatura do bioma no jogo

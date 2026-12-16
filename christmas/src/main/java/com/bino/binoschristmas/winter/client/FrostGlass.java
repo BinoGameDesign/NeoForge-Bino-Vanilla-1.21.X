@@ -58,7 +58,9 @@ public final class FrostGlass {
     static final ResourceLocation FOG_TEX = Winter.id("textures/winter/glass_fog.png"), DROPS_TEX = Winter.id("textures/winter/glass_drops.png"),
             BREATH_TEX = Winter.id("textures/winter/breath_fog.png");
     static final float FOG_TICKS = 1200f, UNFOG_TICKS = 900f;
-    private static final Map<Long, Float> FOG = new HashMap<>();     // vidro -> embacado (0..1) e suando (1..2)
+    private static final Map<Long, Float> FOG = new HashMap<>();
+    private static final Map<Long, long[]> WARM_MEMORY = new HashMap<>();   // vidro -> {lado quente, ate quando}
+    static final long WARM_KEEP = 5400L;     // vidro -> embacado (0..1) e suando (1..2)
     private static List<Face> fogFaces = new ArrayList<>();
     // mancha do bafo: ponto, direita/cima (ja com o tamanho), quando nasceu
     record Breath(Vec3 at, Vec3 right, Vec3 up, BlockPos light, long born) {}
@@ -72,7 +74,7 @@ public final class FrostGlass {
     private static long scanned;
     private static BlockPos scannedAt = BlockPos.ZERO;
 
-    static void clear() { LEVEL.clear(); FOG.clear(); BREATHS.clear(); faces = new ArrayList<>(); fogFaces = new ArrayList<>(); scanned = 0; }
+    static void clear() { LEVEL.clear(); FOG.clear(); WARM_MEMORY.clear(); BREATHS.clear(); faces = new ArrayList<>(); fogFaces = new ArrayList<>(); scanned = 0; }
 
     private static boolean isBlock(BlockState s) { return s.is(Tags.Blocks.GLASS_BLOCKS); }
     private static boolean isPane(BlockState s) { return s.is(Tags.Blocks.GLASS_PANES) && s.getBlock() instanceof IronBarsBlock; }
@@ -100,6 +102,17 @@ public final class FrostGlass {
             if (heat == null) heat = heatSources(level, c);
             // embacado: lado quente (fechado, com fogo perto) x lado frio (ar livre, nevando)
             Direction warm = warmSide(level, p, heat);
+            // (15/12) o comodo guarda o calor: o lado quente continua valendo ~4,5 min depois que o fogo apaga
+            long gt = level.getGameTime();
+            if (warm != null) WARM_MEMORY.put(key, new long[]{warm.get3DDataValue(), gt + WARM_KEEP});
+            else {
+                long[] mem = WARM_MEMORY.get(key);
+                if (mem != null && gt < mem[1]) {
+                    Direction md = Direction.from3DDataValue((int) mem[0]);
+                    BlockPos in = p.relative(md), out = p.relative(md.getOpposite());
+                    if (open(level, in) && !level.canSeeSky(in) && snowingAt(level, out)) warm = md;
+                } else if (mem != null) WARM_MEMORY.remove(key);
+            }
             float fog = FOG.getOrDefault(key, 0f);
             fog = warm != null ? Math.min(2f, fog + dt / FOG_TICKS) : fog - dt / UNFOG_TICKS;
             if (fog <= 0f) FOG.remove(key); else FOG.put(key, fog);
@@ -131,6 +144,7 @@ public final class FrostGlass {
         }
         faces = out;
         fogFaces = fogOut;
+        if (WARM_MEMORY.size() > 6000) WARM_MEMORY.entrySet().removeIf(en -> BlockPos.of(en.getKey()).distManhattan(c) > 64);
         if (FOG.size() > 6000) FOG.entrySet().removeIf(en -> BlockPos.of(en.getKey()).distManhattan(c) > 64);
         if (LEVEL.size() > 6000) LEVEL.entrySet().removeIf(en -> BlockPos.of(en.getKey()).distManhattan(c) > 64);
     }
