@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -60,6 +61,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         for (int a = 0; a < 2; a++) for (int b = 2; b < 4; b++)
             if ((m >> a & 1) != 0 && (m >> b & 1) != 0 && takes(level, pos.relative(SIDES[a]).relative(SIDES[b]), full)) c |= 1 << (4 + (a * 2 + (b - 2)));
         m |= c;
+        if (m != 0) m |= (int) (Mth.getSeed(pos) >>> 7 & 3) << 8;   // bits 8-9: qual dos 4 desenhos de montinho
         return m == 0 ? d : d.derive().with(EDGES, m).build();
     }
 
@@ -71,7 +73,11 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     @Override
     public List<BakedQuad> getQuads(@Nullable BlockState state, @Nullable Direction side, RandomSource rand, ModelData data, @Nullable RenderType rt) {
         Integer m = data.get(EDGES);
-        if (rt == RenderType.cutout()) return m == null || side != null ? List.of() : edges(m);
+        if (rt == RenderType.cutout()) return m == null || side != null ? List.of() : edges(m & 0xFF);
+        // (16/12) camada de neve com lado livre: montinho arredondado em vez da caixa quadrada
+        if (!full && m != null && (m & 15) != 0 && state != null && state.hasProperty(SnowLayerBlock.LAYERS)
+                && state.getValue(SnowLayerBlock.LAYERS) < 8 && (rt == null || rt == RenderType.solid()))
+            return side != null ? List.of() : mound(state.getValue(SnowLayerBlock.LAYERS), m & 15, m >> 8 & 3);
         return super.getQuads(state, side, rand, data, rt == RenderType.cutout() ? null : rt);
     }
 
@@ -96,6 +102,101 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         if ((m & 128) != 0) out.add(flat(corner, y, new float[][]{{1, 1}, {1, 1 + D}, {1 + D, 1 + D}, {1 + D, 1}}, cuv.length == 4 ? new float[][]{{0, 0}, {0, D}, {D, D}, {D, 0}} : cuv));   // SL
         return cache[m] = List.copyOf(out);
     }
+
+    // ------------------------------------------------------------------ montinho (16/12, desenho do Bino)
+    // A neve da camada vira um monte: alto no meio, baixando em degraus de 1 px ate a beira dos lados livres (sem neve),
+    // com o contorno irregular (4 desenhos, sorteados pela posicao). Lado com neve ou parede continua cheio ate a beira.
+    // Grade de 8x8 (celulas de 2 px); fica guardado por (camadas, lados livres, desenho).
+    @SuppressWarnings("unchecked")
+    private static final List<BakedQuad>[] MOUNDS = new List[8 * 16 * 4];
+    static final int G = 8;
+
+    private static List<BakedQuad> mound(int layers, int open, int variant) {
+        int idx = (layers - 1) * 64 + open * 4 + variant;
+        List<BakedQuad> q = MOUNDS[idx];
+        if (q != null) return q;
+        var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
+        TextureAtlasSprite snow = atlas.getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/snow"));
+        int H = layers * 2;   // altura em px
+        int[][] h = new int[G][G];
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            float cx = x * 2 + 1, cz = z * 2 + 1;   // centro da celula em px
+            float d = 99;
+            if ((open & 1) != 0) d = Math.min(d, cz);        // norte
+            if ((open & 2) != 0) d = Math.min(d, 16 - cz);   // sul
+            if ((open & 4) != 0) d = Math.min(d, cx);        // oeste
+            if ((open & 8) != 0) d = Math.min(d, 16 - cx);   // leste
+            // cantos com os dois lados livres ficam redondos
+            if ((open & 1) != 0 && (open & 4) != 0) d = Math.min(d, round(cx, cz));
+            if ((open & 1) != 0 && (open & 8) != 0) d = Math.min(d, round(16 - cx, cz));
+            if ((open & 2) != 0 && (open & 4) != 0) d = Math.min(d, round(cx, 16 - cz));
+            if ((open & 2) != 0 && (open & 8) != 0) d = Math.min(d, round(16 - cx, 16 - cz));
+            float noise = (hash(x, z, variant * 31 + 7) - 0.5f) * 1.6f;
+            h[x][z] = Math.max(0, Math.min(H, (int) Math.floor((d + noise) * 1.15f)));
+        }
+        List<BakedQuad> out = new ArrayList<>();
+        // topos: junta celulas vizinhas da mesma altura na linha
+        for (int z = 0; z < G; z++) {
+            int x = 0;
+            while (x < G) {
+                int hh = h[x][z], x1 = x + 1;
+                while (x1 < G && h[x1][z] == hh) x1++;
+                if (hh > 0) out.add(box(snow, Direction.UP, x * 2, hh, z * 2, x1 * 2, hh, z * 2 + 2));
+                x = x1;
+            }
+        }
+        // degraus: lado de cada celula mais alta que a vizinha (na beira livre, a vizinha e 0; na beira fechada nao desenha)
+        for (int x = 0; x < G; x++) for (int z = 0; z < G; z++) {
+            int hh = h[x][z];
+            if (hh == 0) continue;
+            int n = z > 0 ? h[x][z - 1] : ((open & 1) != 0 ? 0 : hh);
+            int sO = z < G - 1 ? h[x][z + 1] : ((open & 2) != 0 ? 0 : hh);
+            int w = x > 0 ? h[x - 1][z] : ((open & 4) != 0 ? 0 : hh);
+            int e = x < G - 1 ? h[x + 1][z] : ((open & 8) != 0 ? 0 : hh);
+            if (n < hh) out.add(box(snow, Direction.NORTH, x * 2, n, z * 2, x * 2 + 2, hh, z * 2));
+            if (sO < hh) out.add(box(snow, Direction.SOUTH, x * 2, sO, z * 2 + 2, x * 2 + 2, hh, z * 2 + 2));
+            if (w < hh) out.add(box(snow, Direction.WEST, x * 2, w, z * 2, x * 2, hh, z * 2 + 2));
+            if (e < hh) out.add(box(snow, Direction.EAST, x * 2 + 2, e, z * 2, x * 2 + 2, hh, z * 2 + 2));
+        }
+        return MOUNDS[idx] = List.copyOf(out);
+    }
+
+    private static float round(float a, float b) {   // distancia ate o canto, arredondada (raio 6 px)
+        float r = 6f;
+        if (a >= r || b >= r) return 99;
+        return r - (float) Math.sqrt((r - a) * (r - a) + (r - b) * (r - b));
+    }
+
+    private static float hash(int x, int y, int seed) {
+        int h = x * 374761393 + y * 668265263 + seed * 982451653;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0xFFFF) / 65535f;
+    }
+
+    // uma face de um retangulo em px (0..16); a textura e a da neve do jogo, no mesmo lugar do bloco
+    private static BakedQuad box(TextureAtlasSprite s, Direction dir, float x0, float y0, float z0, float x1, float y1, float z1) {
+        float[][] p;
+        switch (dir) {
+            case UP -> p = new float[][]{{x0, y1, z0}, {x0, y1, z1}, {x1, y1, z1}, {x1, y1, z0}};
+            case NORTH -> p = new float[][]{{x1, y1, z0}, {x1, y0, z0}, {x0, y0, z0}, {x0, y1, z0}};
+            case SOUTH -> p = new float[][]{{x0, y1, z1}, {x0, y0, z1}, {x1, y0, z1}, {x1, y1, z1}};
+            case WEST -> p = new float[][]{{x0, y1, z0}, {x0, y0, z0}, {x0, y0, z1}, {x0, y1, z1}};
+            default -> p = new float[][]{{x1, y1, z1}, {x1, y0, z1}, {x1, y0, z0}, {x1, y1, z0}};   // leste
+        }
+        QuadBakingVertexConsumer b = new QuadBakingVertexConsumer();
+        b.setSprite(s); b.setDirection(dir); b.setTintIndex(-1); b.setShade(true);
+        for (float[] v : p) {
+            float u, vv;
+            if (dir == Direction.UP) { u = v[0]; vv = v[2]; }
+            else if (dir.getAxis() == Direction.Axis.Z) { u = dir == Direction.NORTH ? 16 - v[0] : v[0]; vv = 16 - v[1]; }
+            else { u = dir == Direction.EAST ? 16 - v[2] : v[2]; vv = 16 - v[1]; }
+            b.addVertex(v[0] / 16f, v[1] / 16f, v[2] / 16f).setColor(-1).setUv(s.getU(u / 16f), s.getV(vv / 16f))
+                    .setNormal(dir.getStepX(), dir.getStepY(), dir.getStepZ());
+        }
+        return b.bakeQuad();
+    }
+
+    public static void clearMounds() { java.util.Arrays.fill(MOUNDS, null); }
 
     // quad deitado virado para cima: xz em blocos, uv em fracao do sprite (0..1; D = 8/16 do sprite)
     private static BakedQuad flat(TextureAtlasSprite s, float y, float[][] xz, float[][] uv) {
