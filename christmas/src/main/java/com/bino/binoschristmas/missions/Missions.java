@@ -40,9 +40,9 @@ import java.util.UUID;
 public final class Missions {
     private Missions() {}
 
-    public static final String LIGHTS = "lights", GOLEM = "snow_friend", ZIPLINE = "zipline", SLEIGH = "sleigh_ride",
-            FIREPLACE = "warm_home", PRESENT = "wrapped", GINGER = "gingerbread", CAROLS = "carols", FINAL = "silent_night";
-    public static final List<String> ALL = List.of(LIGHTS, GOLEM, ZIPLINE, SLEIGH, FIREPLACE, PRESENT, GINGER, CAROLS);
+    public static final String LIGHTS = "lights", GOLEM = "snow_friend", SLEIGH = "sleigh_ride",
+            FIREPLACE = "warm_home", PRESENT = "wrapped", CAROLS = "carols", FINAL = "silent_night";
+    public static final List<String> ALL = List.of(LIGHTS, GOLEM, SLEIGH, FIREPLACE, PRESENT, CAROLS)   // (16/12) sem biscoito e tirolesa: precisam da bengala, que vem no fim;
 
     public static void award(ServerPlayer p, String name) {
         AdvancementHolder a = p.server.getAdvancements().get(BinosChristmas.id("christmas/" + name));
