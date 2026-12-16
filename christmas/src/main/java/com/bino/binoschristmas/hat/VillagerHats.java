@@ -43,6 +43,9 @@ public final class VillagerHats {
         }
     }
 
+    /** (16/12) o aldeao esta de toca de Natal agora? (so esses cantam: Carolers) */
+    public static boolean hasHat(AbstractVillager v) { return v.getPersistentData().getLong(UNTIL) > v.level().getGameTime(); }
+
     // quem passa a ver um aldeao de toca recebe a toca dele
     @SubscribeEvent
     public static void onTrack(PlayerEvent.StartTracking e) {

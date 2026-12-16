@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 // Aldeoes cantando musicas de Natal (16/12, pedido do Bino): no fim da tarde/comeco da noite (ou nevando de dia),
-// um grupo de 3+ aldeoes adultos perto um do outro para, se vira para o meio da roda e "canta" murmurando: o proprio
+// um grupo de 3+ aldeoes adultos DE TOQUINHA DE NATAL (ganham do jogador de toca: VillagerHats) perto um do outro para, se vira para o meio da roda e "canta" murmurando: o proprio
 // "hmm" do aldeao em notas diferentes, seguindo melodias originais nossas (nada de musica com direitos), com
 // notinhas no ar. Uma segunda voz canta uma terca acima em parte das notas. Uma roda por vez perto de cada jogador,
 // no maximo uma nova a cada ~1,5 min.
@@ -84,7 +84,8 @@ public final class Carolers {
         for (Song s : ACTIVE) if (s.center.distanceToSqr(p.position()) < 48 * 48) return;
         if (level.random.nextInt(4) != 0) return;
         List<Villager> near = level.getEntitiesOfClass(Villager.class, p.getBoundingBox().inflate(32),
-                v -> !v.isBaby() && !v.isSleeping() && v.getTradingPlayer() == null && v.isAlive());
+                v -> !v.isBaby() && !v.isSleeping() && v.getTradingPlayer() == null && v.isAlive()
+                        && com.bino.binoschristmas.hat.VillagerHats.hasHat(v));   // (16/12) so canta quem esta de toquinha
         for (Villager lead : near) {
             List<Villager> group = new ArrayList<>();
             for (Villager v : near) if (v.distanceToSqr(lead) < 6 * 6) group.add(v);
