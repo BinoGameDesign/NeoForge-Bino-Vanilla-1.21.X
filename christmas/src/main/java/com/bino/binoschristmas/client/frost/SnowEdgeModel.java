@@ -11,6 +11,7 @@ import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.client.resources.model.BakedModel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.BlockAndTintGetter;
 import net.minecraft.world.level.block.Blocks;
@@ -73,6 +74,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
                 key |= (long) nh << (4 + i * 5);
             }
             if (lower) {
+                key |= (Mth.getSeed(pos) >>> 11 & 3L) << 44;   // (16/12) 4 jeitos de montinho, sorteados pela posicao
                 if (bd == null) bd = d.derive();
                 bd.with(DRIFT, key);
             }
@@ -88,6 +90,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     private static int neighborHeight(BlockAndTintGetter l, BlockPos n) {
         BlockState s = l.getBlockState(n);
         if (s.is(Blocks.SNOW)) return s.getValue(SnowLayerBlock.LAYERS) * 2;
+        if (s.hasProperty(com.bino.binoschristmas.leaves.FallenLeavesBlock.SNOW)) return s.getValue(com.bino.binoschristmas.leaves.FallenLeavesBlock.SNOW) * 2;   // folhas em cima da neve
         if (s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.isSolidRender(l, n)) return 16;
         return 0;
     }
@@ -136,6 +139,7 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
     // Guardado por (camadas + alturas dos 8 vizinhos): campos de neve repetem muito, entao quase tudo vem pronto.
     private static final java.util.Map<Long, List<BakedQuad>> DRIFTS = new java.util.concurrent.ConcurrentHashMap<>();
     static final float SLOPE = 1.1f;
+    static final float[] SLOPES = {0.85f, 1.05f, 1.25f, 1.5f};   // monte mais espalhado ... mais redondinho
 
     public static void clearDrifts() { DRIFTS.clear(); }
 
@@ -144,7 +148,8 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         if (got != null) return got;
         var atlas = Minecraft.getInstance().getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
         TextureAtlasSprite snow = atlas.getSprite(net.minecraft.resources.ResourceLocation.withDefaultNamespace("block/snow"));
-        int H = (int) (key & 15) * 2;
+        int H = (int) (key & 15) * 2, variant = (int) (key >>> 44 & 3);
+        float SLOPE = SLOPES[variant];
         int[] nh = new int[8];
         for (int i = 0; i < 8; i++) nh[i] = (int) (key >>> (4 + i * 5) & 31);
         int G = 8;
@@ -162,11 +167,18 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
             lim = Math.min(lim, nh[6] + SLOPE * (float) Math.hypot(cx, 16 - cz));
             lim = Math.min(lim, nh[7] + SLOPE * (float) Math.hypot(16 - cx, 16 - cz));
             // quinas com os dois lados mais baixos: arredonda com raio de meio bloco
-            lim = Math.min(lim, corner(nh[0], nh[2], H, cz, cx));
-            lim = Math.min(lim, corner(nh[0], nh[3], H, cz, 16 - cx));
-            lim = Math.min(lim, corner(nh[1], nh[2], H, 16 - cz, cx));
-            lim = Math.min(lim, corner(nh[1], nh[3], H, 16 - cz, 16 - cx));
-            h[x][z] = Math.max(floor, Math.min(H, Math.round(lim)));   // 0 = sem neve nessa celula (o chao aparece)
+            lim = Math.min(lim, corner(nh[0], nh[2], H, cz, cx, SLOPE));
+            lim = Math.min(lim, corner(nh[0], nh[3], H, cz, 16 - cx, SLOPE));
+            lim = Math.min(lim, corner(nh[1], nh[2], H, 16 - cz, cx, SLOPE));
+            lim = Math.min(lim, corner(nh[1], nh[3], H, 16 - cz, 16 - cx, SLOPE));
+            lim += (hash(x, z, variant * 17 + 3) - 0.5f) * 1.4f;   // contorno um pouco irregular (muda com o jeito)
+            int v = Math.max(Math.max(1, floor), Math.min(H, Math.round(lim)));   // nunca 0: o chao embaixo da neve nao e desenhado
+            // na beira, nunca mais baixo que a neve vizinha (a lateral dela, virada para ca, o jogo nao desenha)
+            if (z == 0 && nh[0] < 16) v = Math.max(v, Math.min(H, nh[0]));
+            if (z == G - 1 && nh[1] < 16) v = Math.max(v, Math.min(H, nh[1]));
+            if (x == 0 && nh[2] < 16) v = Math.max(v, Math.min(H, nh[2]));
+            if (x == G - 1 && nh[3] < 16) v = Math.max(v, Math.min(H, nh[3]));
+            h[x][z] = v;
         }
         List<BakedQuad> out = new ArrayList<>();
         for (int z = 0; z < G; z++) {   // topos (junta celulas iguais na linha)
@@ -195,11 +207,17 @@ public class SnowEdgeModel extends BakedModelWrapper<BakedModel> {
         return got;
     }
 
-    private static float corner(int na, int nb, int H, float a, float b) {
+    private static float hash(int x, int y, int seed) {
+        int h = x * 374761393 + y * 668265263 + seed * 982451653;
+        h = (h ^ (h >>> 13)) * 1274126177;
+        return ((h ^ (h >>> 16)) & 0xFFFF) / 65535f;
+    }
+
+    private static float corner(int na, int nb, int H, float a, float b, float slope) {
         if (na >= H || nb >= H) return 99;
         float r = 8f;
         if (a >= r || b >= r) return 99;
-        return Math.min(na, nb) + SLOPE * (r - (float) Math.hypot(r - a, r - b));
+        return Math.min(na, nb) + slope * (r - (float) Math.hypot(r - a, r - b));
     }
 
     // uma face de um retangulo em px (0..16), na ordem de vertices das faces do jogo; textura da neve no mesmo lugar do bloco

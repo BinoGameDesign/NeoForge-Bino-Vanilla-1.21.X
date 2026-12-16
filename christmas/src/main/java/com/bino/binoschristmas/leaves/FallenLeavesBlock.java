@@ -27,16 +27,25 @@ public class FallenLeavesBlock extends HorizontalDirectionalBlock {
     public static final MapCodec<FallenLeavesBlock> CODEC = simpleCodec(FallenLeavesBlock::new);
     public static final IntegerProperty AMOUNT = IntegerProperty.create("amount", 1, 4);
     public static final EnumProperty<LeafKind> KIND = EnumProperty.create("kind", LeafKind.class);
+    // (16/12) folhas caidas por cima de uma camada de neve: quantas camadas de neve tem embaixo (0 = chao)
+    public static final IntegerProperty SNOW = IntegerProperty.create("snow", 0, 7);
     private static final VoxelShape SHAPE = box(0, 0, 0, 16, 1, 16);
 
     public FallenLeavesBlock(Properties p) {
         super(p);
-        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(AMOUNT, 1).setValue(KIND, LeafKind.OAK));
+        registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH).setValue(AMOUNT, 1).setValue(KIND, LeafKind.OAK).setValue(SNOW, 0));
     }
 
     @Override protected MapCodec<? extends HorizontalDirectionalBlock> codec() { return CODEC; }
-    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, AMOUNT, KIND); }
-    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPE; }
+    @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(FACING, AMOUNT, KIND, SNOW); }
+    private static final VoxelShape[] SHAPES = new VoxelShape[8];
+    static { for (int i = 0; i < 8; i++) SHAPES[i] = box(0, 0, 0, 16, i * 2 + 1, 16); }
+    @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return SHAPES[s.getValue(SNOW)]; }
+    // com neve embaixo, pisa na neve como na camada do jogo (camadas - 1) x 2 px
+    @Override protected VoxelShape getCollisionShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) {
+        int n = s.getValue(SNOW);
+        return n <= 1 ? net.minecraft.world.phys.shapes.Shapes.empty() : box(0, 0, 0, 16, (n - 1) * 2, 16);
+    }
     @Override protected boolean canBeReplaced(BlockState s, BlockPlaceContext c) { return true; }
     @Override protected boolean isRandomlyTicking(BlockState s) { return true; }
 
@@ -56,8 +65,12 @@ public class FallenLeavesBlock extends HorizontalDirectionalBlock {
     protected void randomTick(BlockState s, ServerLevel level, BlockPos pos, RandomSource r) {
         if (!FallingLeaves.decaying(level) || r.nextFloat() > 0.25f) return;
         int a = s.getValue(AMOUNT);
-        if (a <= 1) level.removeBlock(pos, false);
-        else level.setBlock(pos, s.setValue(AMOUNT, a - 1), 2);
+        if (a <= 1) {   // a ultima camada de folha some; se tinha neve embaixo, a neve fica
+            int n = s.getValue(SNOW);
+            if (n > 0) level.setBlock(pos, net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, n), 2);
+            else level.removeBlock(pos, false);
+        } else level.setBlock(pos, s.setValue(AMOUNT, a - 1), 2);
     }
 
     // passos: quem anda por cima levanta folhinhas (so o desenho, no cliente)

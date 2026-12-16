@@ -66,6 +66,16 @@ public final class ChristmasModels {
             BakedModel m = models.get(key);
             if (m != null) models.put(key, new com.bino.binoschristmas.client.chimney.PipeCoverModel(m));
         }
+        // (16/12) folhas caidas por cima da neve: neve do jogo + folhas levantadas
+        for (net.minecraft.world.level.block.state.BlockState st : com.bino.binoschristmas.ChristmasRegistry.FALLEN_LEAVES.get().getStateDefinition().getPossibleStates()) {
+            int n = st.getValue(com.bino.binoschristmas.leaves.FallenLeavesBlock.SNOW);
+            if (n == 0) continue;
+            ModelResourceLocation key = net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(st);
+            net.minecraft.world.level.block.state.BlockState snowSt = net.minecraft.world.level.block.Blocks.SNOW.defaultBlockState()
+                    .setValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS, n);
+            BakedModel leaves = models.get(key), snow = models.get(net.minecraft.client.renderer.block.BlockModelShaper.stateToModelLocation(snowSt));
+            if (leaves != null && snow != null) models.put(key, new com.bino.binoschristmas.client.leaves.LeavesOnSnowModel(leaves, snow, snowSt, n));
+        }
         // (16/12) neve na lateral de todo bloco cheio com neve em cima (como a grama com neve)
         com.bino.binoschristmas.client.frost.SnowSideModel.reset();
         for (net.minecraft.world.level.block.Block b : net.minecraft.core.registries.BuiltInRegistries.BLOCK) {

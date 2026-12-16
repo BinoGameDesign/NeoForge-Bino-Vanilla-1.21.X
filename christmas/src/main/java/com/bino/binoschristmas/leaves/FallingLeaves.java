@@ -54,13 +54,22 @@ public final class FallingLeaves {
     static void pile(ServerLevel level, BlockPos pos, LeafKind kind, RandomSource r) {
         Block fallen = ChristmasRegistry.FALLEN_LEAVES.get();
         BlockState here = level.getBlockState(pos);
+        // a camada de neve pode contar como "chao" para o mapa de alturas: entao as folhas vao no lugar dela
+        if (here.isAir() && (level.getBlockState(pos.below()).is(net.minecraft.world.level.block.Blocks.SNOW) || level.getBlockState(pos.below()).is(fallen))) {
+            pos = pos.below();
+            here = level.getBlockState(pos);
+        }
         if (here.is(fallen)) {
             int a = here.getValue(FallenLeavesBlock.AMOUNT);
             if (a < 4) level.setBlock(pos, here.setValue(FallenLeavesBlock.AMOUNT, a + 1), 2);
             return;
         }
-        if (!here.isAir() || !level.getFluidState(pos).isEmpty()) return;
-        BlockState st = fallen.defaultBlockState().setValue(FallenLeavesBlock.KIND, kind)
+        int snow = 0;
+        if (here.is(net.minecraft.world.level.block.Blocks.SNOW)) {   // (16/12) cai por cima da neve: a neve fica embaixo das folhas
+            snow = here.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS);
+            if (snow >= 8) return;
+        } else if (!here.isAir() || !level.getFluidState(pos).isEmpty()) return;
+        BlockState st = fallen.defaultBlockState().setValue(FallenLeavesBlock.KIND, kind).setValue(FallenLeavesBlock.SNOW, snow)
                 .setValue(FallenLeavesBlock.FACING, Direction.Plane.HORIZONTAL.getRandomDirection(r));
         if (st.canSurvive(level, pos)) level.setBlock(pos, st, 2);
     }

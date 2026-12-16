@@ -36,10 +36,12 @@ public final class SnowDrifts {
 
     @SubscribeEvent
     public static void tick(LevelTickEvent.Post e) {
-        if (!(e.getLevel() instanceof ServerLevel level) || !WinterGate.active() || !level.isRaining() || level.getGameTime() % 20 != 0) return;
+        if (!(e.getLevel() instanceof ServerLevel level) || !WinterGate.active() || level.getGameTime() % 20 != 0) return;
         var rnd = level.random;
         for (ServerPlayer pl : level.players()) {
             if (pl.isSpectator()) continue;
+            freeze(level, pl, rnd);
+            if (!level.isRaining()) continue;
             for (int i = 0; i < TRIES; i++) {
                 int x = pl.getBlockX() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS, z = pl.getBlockZ() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS;
                 if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
@@ -58,6 +60,29 @@ public final class SnowDrifts {
                 BlockState next = s.setValue(SnowLayerBlock.LAYERS, layers + 1);
                 if (next.canSurvive(level, at)) level.setBlockAndUpdate(at, next);
             }
+        }
+    }
+
+    // (16/12) agua congela no frio: a partir da beira (gelo ou chao do lado), para dentro, aos poucos.
+    // Onde neva (bioma frio ou onda de frio), ao ar livre; mais rapido de noite e nevando. O gelo derrete como o do jogo.
+    public static final int FREEZE_TRIES = 12;
+
+    private static void freeze(ServerLevel level, ServerPlayer pl, net.minecraft.util.RandomSource rnd) {
+        float chance = 0.35f + (level.isNight() ? 0.25f : 0f) + (level.isRaining() ? 0.25f : 0f);
+        for (int i = 0; i < FREEZE_TRIES; i++) {
+            int x = pl.getBlockX() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS, z = pl.getBlockZ() + rnd.nextInt(RADIUS * 2 + 1) - RADIUS;
+            if (!level.isLoaded(new BlockPos(x, 0, z))) continue;
+            BlockPos at = level.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(x, 0, z)).below();
+            BlockState s = level.getBlockState(at);
+            if (!s.is(Blocks.WATER) || !s.getFluidState().isSource()) continue;
+            if (level.getBiome(at).value().getPrecipitationAt(at) != Biome.Precipitation.SNOW || !level.canSeeSky(at.above())) continue;
+            if (level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, at.above()) > 10) continue;   // tocha/fogo perto nao deixa
+            boolean edge = false;
+            for (var d : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+                BlockState n = level.getBlockState(at.relative(d));
+                if (n.is(Blocks.ICE) || !n.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) { edge = true; break; }
+            }
+            if (edge && rnd.nextFloat() < chance) level.setBlockAndUpdate(at, Blocks.ICE.defaultBlockState());
         }
     }
 
