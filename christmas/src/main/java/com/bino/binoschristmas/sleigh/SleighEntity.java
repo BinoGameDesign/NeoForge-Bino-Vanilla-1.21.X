@@ -209,21 +209,26 @@ public class SleighEntity extends Entity {
         level().playLocalSound(getX(), getY(), getZ(), SoundEvents.LEASH_KNOT_PLACE, SoundSource.NEUTRAL, 0.7f, 1.6f, false);
     }
 
-    // ------------------------------------------------------------------ tremor (18/12, so no cliente, so visual)
-    // Mola amortecida que leva trancos: chao (mais na terra, menos na neve/gelo), degrau, queda, decolagem e pouso.
-    // Voando soma um balanco lento. Vale para o modelo, as redeas e quem esta sentado (renas nao: elas andam sozinhas).
+    /** segundos desde o ultimo estalo das redeas */
+    public float flickSec(float pt) { return (level().getGameTime() - flickAt + pt) / 20f; }
+
+    // ------------------------------------------------------------------ tremor e animacoes (18/12, so no cliente, so visual)
+    // Tremor do chao (mais na terra, menos na neve/gelo): mola amortecida em codigo, porque depende da velocidade e do bloco.
+    // Degrau, pouso, decolagem e o balanco voando: animacoes do Blockbench (sleigh.bbmodel, osso "body"), tocadas pelo
+    // client/sleigh/SleighAnim, que escreve o resultado em anim[]. Vale para o modelo, as redeas e quem esta sentado
+    // (renas nao: elas andam sozinhas).
     private final float[] sh = new float[3], shO = new float[3], shV = new float[3];   // 0 = altura (blocos), 1 = nariz, 2 = lado (graus)
-    private float flyK, flyKO;
+    public final float[] anim = new float[3], animO = new float[3];
+    /** animacoes de uma vez tocando: nome -> tick do jogo em que comecou */
+    public final java.util.Map<String, Long> played = new java.util.HashMap<>();
+    public static java.util.function.Consumer<SleighEntity> clientAnim = s -> {};
+    private float flyK;
+    public float flyK() { return flyK; }
     private boolean wasGround = true, wasFlying;
     private double lastDy;
     private int bumpCd;
-    private float sway(int i, float pt) {
-        float k = Mth.lerp(pt, flyKO, flyK);
-        if (k < 0.001f) return 0;
-        float t = tickCount + pt;
-        return k * (i == 0 ? Mth.sin(t * 0.09f) * 0.05f : i == 1 ? Mth.sin(t * 0.06f + 1f) * 1.5f : Mth.sin(t * 0.045f) * 2.5f);
-    }
-    private float shake(int i, float pt) { return Mth.lerp(pt, shO[i], sh[i]) + sway(i, pt); }
+    private void play(String name) { played.put(name, level().getGameTime()); }
+    private float shake(int i, float pt) { return Mth.lerp(pt, shO[i], sh[i]) + Mth.lerp(pt, animO[i], anim[i]); }
     public float shakeY(float pt) { return shake(0, pt); }
     public float shakePitch(float pt) { return shake(1, pt); }
     public float shakeRoll(float pt) { return shake(2, pt); }
@@ -232,7 +237,6 @@ public class SleighEntity extends Entity {
 
     private void shakeTick(double v) {
         System.arraycopy(sh, 0, shO, 0, 3);
-        flyKO = flyK;
         boolean fly = flying(), ground = onGround() && !floating;
         flyK += ((fly ? 1 : 0) - flyK) * 0.08f;
         double dy = getY() - yo;
@@ -242,22 +246,17 @@ public class SleighEntity extends Entity {
                 float r = (float) v * (surface() > 1 ? 0.5f : 1.3f);
                 kick(r * 0.05f * rnd(), r * 4f * rnd(), r * 3f * rnd());
             }
-            if (wasGround && dy > 0.08 && bumpCd == 0) {   // subiu um bloco: tranco com o nariz para cima
-                float k = (float) Math.min(1, dy * 2.5);
-                kick(0.09f * k, -8f * k, 3f * k * rnd());
-                bumpCd = 6;
-            }
-            if (!wasGround) {   // caiu ou pousou: afunda, o nariz bate e volta
-                float k = (float) Math.min(1, -lastDy * 1.5 + (wasFlying ? 0.6 : 0));
-                if (k > 0.05f) kick(-0.13f * k, 7f * k, 4f * k * rnd());
-            }
+            if (wasGround && dy > 0.08 && bumpCd == 0) { play("bump"); bumpCd = 10; }   // subiu um bloco
+            if (!wasGround && (wasFlying || lastDy < -0.25)) play("land");              // pousou ou caiu
         }
-        if (fly && !wasFlying) {   // decolou: o nariz empina e as redeas estalam
-            kick(-0.05f, -10f, 3f * rnd());
+        if (fly && !wasFlying) {   // decolou: o treno empina e as redeas estalam
+            play("takeoff");
             if (getControllingPassenger() != null) snapReins();
         }
         wasGround = ground; wasFlying = fly; lastDy = dy;
         for (int i = 0; i < 3; i++) { shV[i] += -sh[i] * 0.3f - shV[i] * 0.3f; sh[i] += shV[i]; }
+        System.arraycopy(anim, 0, animO, 0, 3);
+        clientAnim.accept(this);
     }
 
     // ------------------------------------------------------------------ subindo no treno (18/12, cliente)
@@ -412,7 +411,7 @@ public class SleighEntity extends Entity {
             Board b = boarding.get(e.getId());
             float t = boarding(e, 0);
             if (b != null && t < 1) local = boardPath(b.from, local, t);
-            return position().add(0, sh[0] + sway(0, 0), 0).add(rot(local, getYRot(), getXRot() + sh[1] + sway(1, 0), bank + sh[2] + sway(2, 0)));
+            return position().add(0, sh[0] + anim[0], 0).add(rot(local, getYRot(), getXRot() + sh[1] + anim[1], bank + sh[2] + anim[2]));
         }
         return position().add(rot(localOffset(e), getYRot(), getXRot(), bank));
     }

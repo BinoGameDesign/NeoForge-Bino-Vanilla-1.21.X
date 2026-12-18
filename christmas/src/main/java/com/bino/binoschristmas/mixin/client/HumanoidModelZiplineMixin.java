@@ -33,10 +33,10 @@ public abstract class HumanoidModelZiplineMixin {
         }
         if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl && sl.getControllingPassenger() == p) {
             float pt = age - p.tickCount;
-            // dirigindo o treno: bracos para a frente segurando as redeas, alternando com o trote, sacudindo no estalo
-            // e puxando para tras quando freia (ReinPose.lift; as redeas saem da mao nessa mesma conta)
-            rightArm.xRot = -0.95f - com.bino.binoschristmas.client.sleigh.ReinPose.lift(p, sl, -1, pt); rightArm.yRot = -0.2f; rightArm.zRot = 0.05f;
-            leftArm.xRot = -0.95f - com.bino.binoschristmas.client.sleigh.ReinPose.lift(p, sl, 1, pt); leftArm.yRot = 0.2f; leftArm.zRot = -0.05f;
+            // dirigindo o treno: bracos nas redeas pelas animacoes do Blockbench (player_sleigh.bbmodel; ReinPose.poseArms).
+            // As redeas saem da mao nessa mesma conta
+            rightArm.xRot = rightArm.yRot = rightArm.zRot = leftArm.xRot = leftArm.yRot = leftArm.zRot = 0;
+            com.bino.binoschristmas.client.sleigh.ReinPose.poseArms(p, sl, pt, rightArm, leftArm, false);
             return;
         }
         // (07/12) carregando a bola doce: braco da bengala erguido para tras da cabeca (pronto para arremessar)
@@ -59,16 +59,12 @@ public abstract class HumanoidModelZiplineMixin {
     // lateral, levanta a perna por cima e senta (a ultima fase mistura com a pose de sentado do jogo).
     // O corpo vira de lado para o treno no SleighRiderPose.
     private void binoschristmas$board(float b, float age) {
-        float sw = Mth.sin(age * 0.9f) * 0.6f, reach;
-        float rl, ll;
-        if (b < 0.35f) { float k = b / 0.35f; rl = sw * (1 - k); ll = -sw * (1 - k); reach = -0.9f * k; }
-        else { float k = com.bino.binoschristmas.sleigh.SleighEntity.smooth((b - 0.35f) / 0.35f); rl = -1.7f * k; ll = 0.3f * k; reach = -0.9f - 0.3f * k; }
-        float sit = com.bino.binoschristmas.sleigh.SleighEntity.smooth((b - 0.7f) / 0.3f);   // 0 ate 70%, depois vai para a pose do jogo
-        rightLeg.xRot = Mth.lerp(sit, rl, rightLeg.xRot); rightLeg.yRot = Mth.lerp(sit, 0, rightLeg.yRot); rightLeg.zRot = Mth.lerp(sit, 0, rightLeg.zRot);
-        leftLeg.xRot = Mth.lerp(sit, ll, leftLeg.xRot); leftLeg.yRot = Mth.lerp(sit, 0, leftLeg.yRot); leftLeg.zRot = Mth.lerp(sit, 0, leftLeg.zRot);
-        rightArm.xRot = Mth.lerp(sit, reach, rightArm.xRot); rightArm.yRot = Mth.lerp(sit, -0.15f, rightArm.yRot); rightArm.zRot = Mth.lerp(sit, 0, rightArm.zRot);
-        leftArm.xRot = Mth.lerp(sit, reach, leftArm.xRot); leftArm.yRot = Mth.lerp(sit, 0.15f, leftArm.yRot); leftArm.zRot = Mth.lerp(sit, 0, leftArm.zRot);
-        head.yRot *= sit;   // de lado para o treno a cabeca olharia para a frente torta: olha para onde o corpo vai
+        // animacao "board" do player_sleigh.bbmodel (comeca em pe e termina na pose de sentado do jogo)
+        for (ModelPart m : new ModelPart[]{rightArm, leftArm, rightLeg, leftLeg}) m.xRot = m.yRot = m.zRot = 0;
+        com.bino.binoschristmas.client.sleigh.BoneAnim.apply(com.bino.binoschristmas.client.sleigh.PlayerSleighAnimations.BOARD,
+                b * com.bino.binoschristmas.client.sleigh.PlayerSleighAnimations.BOARD.lengthInSeconds(),
+                n -> switch (n) { case "right_arm" -> rightArm; case "left_arm" -> leftArm; case "right_leg" -> rightLeg; case "left_leg" -> leftLeg; default -> null; }, 1f);
+        head.yRot *= com.bino.binoschristmas.sleigh.SleighEntity.smooth((b - 0.7f) / 0.3f);   // de lado para o treno: olha para onde o corpo vai
         hat.copyFrom(head);
     }
 
