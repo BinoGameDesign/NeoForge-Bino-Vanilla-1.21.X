@@ -94,22 +94,25 @@ anims = []
 lengths = []
 for a in m["animations"]:
     cname = const(a["name"])
-    b = [f"    public static final AnimationDefinition {cname} = AnimationDefinition.Builder.withLength({f(a['length'])})" + (".looping()" if a["loop"] == "loop" else "")]
+    # cada animacao no seu proprio metodo: tudo junto no inicializador estoura o limite de 64 KB por metodo do Java
+    b = [f"    public static final AnimationDefinition {cname} = {cname.lower()}Anim();\n    private static AnimationDefinition {cname.lower()}Anim() {{\n        return AnimationDefinition.Builder.withLength({f(a['length'])})" + (".looping()" if a["loop"] == "loop" else "")]
     for uid, an in a["animators"].items():
         kfs = an.get("keyframes", [])
         for ch, target, fn in (("rotation", "ROTATION", "degreeVec"), ("position", "POSITION", "posVec"), ("scale", "SCALE", "scaleVec")):
             ks = sorted([k for k in kfs if k["channel"] == ch], key=lambda k: float(k["time"]))
             if not ks: continue
             items = []
-            for k in ks:
+            for i, k in enumerate(ks):
                 d = k["data_points"][0]; x, y, z = (float(d[c]) for c in "xyz")
                 if ch == "rotation": x, y = -x, -y
                 elif ch == "position": x = -x
                 ip = "CATMULLROM" if k.get("interpolation") == "catmullrom" else "LINEAR"
                 items.append(f"new Keyframe({f(k['time'])}, KeyframeAnimations.{fn}({f(x)}, {f(y)}, {f(z)}), AnimationChannel.Interpolations.{ip})")
+                if k.get("interpolation") == "step" and i + 1 < len(ks):   # o jogo nao tem "step": segura o valor ate 1 ms antes da proxima chave
+                    items.append(f"new Keyframe({f(float(ks[i + 1]['time']) - 0.001)}, KeyframeAnimations.{fn}({f(x)}, {f(y)}, {f(z)}), AnimationChannel.Interpolations.LINEAR)")
             b.append(f"            .addAnimation(\"{an['name']}\", new AnimationChannel(AnimationChannel.Targets.{target},\n                " + ",\n                ".join(items) + "))")
-    b[-1] += "\n            .build();"
-    if len(b) == 1: b[0] += ".build();"
+    b[-1] += "\n            .build();\n    }"
+    if len(b) == 1: b[0] += ".build();\n    }"
     anims.append("\n".join(b))
     lengths.append(f"        case \"{a['name'].split('.')[-1]}\" -> {int(round(float(a['length']) * 20))};")
 
@@ -124,7 +127,7 @@ import net.minecraft.client.animation.KeyframeAnimations;
 public final class {name}Animations {{
     private {name}Animations() {{}}
 
-{chr(10).join(anims)}
+{(chr(10) * 2).join(anims)}
 
     // duracao em ticks de cada animacao
     public static int lengthTicks(String anim) {{

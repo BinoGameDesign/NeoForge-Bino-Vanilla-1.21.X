@@ -96,6 +96,10 @@ public final class GolemGoals {
 
     /** bola de neve de brincadeira (nao gela, nao empurra: so faz a festa ao bater) */
     static void throwPlay(SnowGolem from, LivingEntity to) {
+        Release.later(from, () -> { if (to.isAlive()) shootPlay(from, to); });
+    }
+
+    private static void shootPlay(SnowGolem from, LivingEntity to) {
         Snowball ball = new Snowball(from.level(), from);
         ball.addTag(PLAY_TAG);
         double dx = to.getX() - from.getX(), dz = to.getZ() - from.getZ();
@@ -103,7 +107,6 @@ public final class GolemGoals {
         ball.shoot(dx, dy + Math.sqrt(dx * dx + dz * dz) * 0.2, dz, 1.2f, 6f);
         from.playSound(SoundEvents.SNOW_GOLEM_SHOOT, 0.8f, 1.2f + from.getRandom().nextFloat() * 0.3f);
         from.level().addFreshEntity(ball);
-        GolemEvents.anim(from, GolemEvents.ANIM_THROW);
     }
 
     // ------------------------------------------------------------------ ataque (o do jogo, com travas)

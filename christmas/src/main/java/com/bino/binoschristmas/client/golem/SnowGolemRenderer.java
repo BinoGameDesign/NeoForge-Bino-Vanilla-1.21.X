@@ -40,7 +40,7 @@ public class SnowGolemRenderer extends MobRenderer<SnowGolem, SnowGolemModel> {
         public void render(PoseStack ps, MultiBufferSource buf, int light, SnowGolem g, float limb, float limbAmt, float pt, float age, float yaw, float pitch) {
             if (!g.hasPumpkin() || g.isInvisible()) return;
             ps.pushPose();
-            getParentModel().head.translateAndRotate(ps);
+            getParentModel().toHead(ps);
             // abobora do tamanho do jogo (10 px), mesmo encaixe
             // (sem o giro de 180 do jogo: o modelo inteiro ja esta girado)
             ps.translate(0f, -0.34375f, 0f);
