@@ -42,7 +42,11 @@ Em `LightsKnotRenderer.PALETTE` (vermelho, verde, azul, amarelo, laranja). Jeito
 - O jogo desenha o trenó **1,6x maior** que o modelo (`SleighEntity.SCALE`). Lugares e renas já estão nessa escala.
 - Gerado por `gen_sleigh.py` (textura `textures/entity/sleigh.png`, 256x128).
 - Bancos: frente em z -8..-2 px, trás em z 4..10 px, assento a 10 px de altura; a vara dos arreios vai até z -30. Se mudar isso, ajuste `SleighEntity.SEATS` e `SleighEntity.POLE_TIP`.
-- Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/sleigh.bbmodel com.bino.binoschristmas.client.sleigh Sleigh christmas/src/main/java/com/bino/binoschristmas/client/sleigh` e apague o `SleighAnimations.java`.
+- Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/sleigh.bbmodel com.bino.binoschristmas.client.sleigh Sleigh christmas/src/main/java/com/bino/binoschristmas/client/sleigh`. Desde 18/12 o `SleighAnimations.java` fica (o jogo usa).
+- **Animações do trenó** (18/12, no osso `body`): `bump` (subiu um bloco), `land` (pousou ou caiu), `takeoff` (decolou) e `fly` (balanço voando, em loop). O jogo usa só altura (posição y), nariz (rotação x, positivo = nariz para cima) e lado (rotação z) do `body`, e leva junto quem está sentado e as rédeas. O tremor do chão continua no código (depende da velocidade e do bloco). Os nomes não podem mudar.
+- **Jogador no trenó** (18/12, `player_sleigh.bbmodel`, boneco com a skin do Bino; ossos com os nomes do jogo, que não podem mudar): `board` (subindo no trenó; o fim tem que ser a pose de sentado, perna x 81), `reins_hold` (pose de segurar as rédeas), `reins_trot` (soma em cima, mais forte quanto mais rápido), `reins_snap` (estalo) e `reins_pull` (freando). Rotação x positiva = braço ou perna para a frente. O caminho da subida (do chão ao banco) e o giro do corpo ficam no código.
+  - Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/player_sleigh.bbmodel com.bino.binoschristmas.client.sleigh PlayerSleigh christmas/src/main/java/com/bino/binoschristmas/client/sleigh` e apague o `PlayerSleighModelData.java` (o jogo usa o boneco de verdade do jogador).
+- `sleigh_anims.py` criou essas animações uma vez. Rodar de novo só acrescenta o que estiver faltando, sem mexer no que foi editado.
 - Correia: `textures/entity/harness.png`. Item: `textures/item/sleigh.png`.
 
 ## Sons

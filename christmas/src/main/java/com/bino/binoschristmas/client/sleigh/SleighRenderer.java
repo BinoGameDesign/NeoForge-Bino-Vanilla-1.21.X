@@ -39,9 +39,10 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
     @Override
     public void render(SleighEntity e, float yaw, float pt, PoseStack ps, MultiBufferSource buf, int light) {
         ps.pushPose();
+        ps.translate(0f, e.shakeY(pt), 0f);                  // (18/12) tremor (chao, degrau, pouso, balanco no ar)
         ps.mulPose(Axis.YP.rotationDegrees(180f - yaw));
-        ps.mulPose(Axis.XP.rotationDegrees(-e.pitch(pt)));   // nariz para cima/baixo (voando)
-        ps.mulPose(Axis.ZP.rotationDegrees(-e.bank(pt)));    // inclina de lado nas curvas
+        ps.mulPose(Axis.XP.rotationDegrees(-e.pitch(pt) - e.shakePitch(pt)));   // nariz para cima/baixo (voando)
+        ps.mulPose(Axis.ZP.rotationDegrees(-e.bank(pt) - e.shakeRoll(pt)));     // inclina de lado nas curvas
         float hurt = e.hurtTime() - pt;
         if (hurt > 0) ps.mulPose(Axis.ZP.rotationDegrees(Mth.sin(hurt) * hurt * 0.8f));
         ps.scale(SleighEntity.SCALE * SleighEntity.WIDE, SleighEntity.SCALE, SleighEntity.SCALE);
@@ -53,7 +54,7 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
 
         // correias: da ponta da vara ate o peito de cada rena (com uma barriguinha). Tudo segue a inclinacao do treno
         Vec3 origin = e.getPosition(pt);
-        Vec3 tip = origin.add(e.rot(SleighEntity.POLE_TIP, pt));
+        Vec3 tip = e.at(SleighEntity.POLE_TIP, pt);
         VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(STRAP));
         PoseStack.Pose pose = ps.last();
         for (ReindeerEntity r : e.reindeer()) {
@@ -63,8 +64,9 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
         }
         // redeas: das maos de quem dirige, por cima do painel da frente (guia), ate a cabeca das renas.
         // (04/12) antes iam reto e atravessavam o treno
-        if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && !e.reindeer().isEmpty()) {
-            float flick = e.flick(pt);
+        // (18/12) subindo no treno: as redeas so aparecem depois de sentar
+        if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && !e.reindeer().isEmpty() && e.boarding(driver, pt) >= 1) {
+            float flick = e.flick(pt), pull = e.pull(pt);
             // (09/12) cada mao leva as redeas das renas do seu lado (mao esquerda = coluna +X; a rena sozinha do meio
             // recebe das duas), passando por uma guia no painel bem na frente de quem dirige. Antes as duas maos iam
             // para todas as renas e as tiras se cruzavam.
@@ -72,16 +74,12 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
             Vec3 g = SleighEntity.REIN_GUIDE;
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
-                Vec3 guide = origin.add(e.rot(new Vec3(seatX + side * g.x, g.y, g.z), pt));
-                strap(vc, pose, new Catenary(hand, guide, 1.004 - flick * 0.003), origin, light, 0.018);
-                for (ReindeerEntity r : e.reindeer()) {
-                    double rx = e.localOffset(r).x;
-                    if (rx * side < -0.01) continue;   // rena do outro lado
-                    float s = (r.isBaby() ? 0.55f : r.male() ? 1.04f : 0.96f);
-                    // argola do cabresto, do lado de fora do focinho (medido no modelo: 1,54 de altura, 1,0 para a frente)
-                    Vec3 bit = r.getPosition(pt).add(e.rot(new Vec3(side * 0.14 * s, 1.53 * s, 1.0 * s), pt));
-                    strap(vc, pose, new Catenary(guide, bit, 1.015 - flick * 0.01), origin, light, 0.018);
-                }
+                Vec3 guide = e.at(new Vec3(seatX + side * g.x, g.y, g.z), pt);
+                strap(vc, pose, new Catenary(hand, guide, 1.004 - flick * 0.003 - pull * 0.002), origin, light, 0.018);
+                // (18/12) da guia ate a ponta da vara (onde saem as correias), e nao mais ate a cabeca de cada rena:
+                // ligadas nas renas as tiras atravessavam tudo e ficavam tremendo
+                Vec3 tip2 = e.at(SleighEntity.POLE_TIP.add(side * 0.12, 0, 0), pt);
+                strap(vc, pose, new Catenary(guide, tip2, 1.015 - flick * 0.01 - pull * 0.008), origin, light, 0.018);
             }
         }
         super.render(e, yaw, pt, ps, buf, light);

@@ -20,18 +20,23 @@ public abstract class HumanoidModelZiplineMixin {
     @Shadow @Final public ModelPart leftArm;
     @Shadow @Final public ModelPart rightLeg;
     @Shadow @Final public ModelPart leftLeg;
+    @Shadow @Final public ModelPart head;
+    @Shadow @Final public ModelPart hat;
 
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void binoschristmas$zipline(LivingEntity e, float swing, float amount, float age, float yaw, float pitch, CallbackInfo ci) {
         if (!(e instanceof Player p)) return;
-        if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl && sl.getControllingPassenger() == p) {
-            // dirigindo o treno: bracos para a frente segurando as redeas, balancando com o trote e sacudindo no estalo
+        if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl) {
             float pt = age - p.tickCount;
-            float flick = sl.flick(pt);
-            float bob = Mth.sin(age * 0.35f) * 0.06f * (float) Math.min(1, sl.visualSpeed() * 5 + 0.2);
-            float x = -0.95f + bob - flick * 0.55f;
-            rightArm.xRot = x; rightArm.yRot = -0.2f; rightArm.zRot = 0.05f;
-            leftArm.xRot = x; leftArm.yRot = 0.2f; leftArm.zRot = -0.05f;
+            float b = sl.boarding(p, pt);
+            if (b < 1) { binoschristmas$board(b, age); return; }
+        }
+        if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl && sl.getControllingPassenger() == p) {
+            float pt = age - p.tickCount;
+            // dirigindo o treno: bracos nas redeas pelas animacoes do Blockbench (player_sleigh.bbmodel; ReinPose.poseArms).
+            // As redeas saem da mao nessa mesma conta
+            rightArm.xRot = rightArm.yRot = rightArm.zRot = leftArm.xRot = leftArm.yRot = leftArm.zRot = 0;
+            com.bino.binoschristmas.client.sleigh.ReinPose.poseArms(p, sl, pt, rightArm, leftArm, false);
             return;
         }
         // (07/12) carregando a bola doce: braco da bengala erguido para tras da cabeca (pronto para arremessar)
@@ -47,6 +52,23 @@ public abstract class HumanoidModelZiplineMixin {
             return;
         }
         if (!ZiplineClient.riding(p)) return;
+        binoschristmas$hangZipline(age);
+    }
+
+    // (18/12) subindo no treno (b = 0..1, mesmas fases do SleighEntity.boardPath): anda ate o patim com as maos na
+    // lateral, levanta a perna por cima e senta (a ultima fase mistura com a pose de sentado do jogo).
+    // O corpo vira de lado para o treno no SleighRiderPose.
+    private void binoschristmas$board(float b, float age) {
+        // animacao "board" do player_sleigh.bbmodel (comeca em pe e termina na pose de sentado do jogo)
+        for (ModelPart m : new ModelPart[]{rightArm, leftArm, rightLeg, leftLeg}) m.xRot = m.yRot = m.zRot = 0;
+        com.bino.binoschristmas.client.sleigh.BoneAnim.apply(com.bino.binoschristmas.client.sleigh.PlayerSleighAnimations.BOARD,
+                b * com.bino.binoschristmas.client.sleigh.PlayerSleighAnimations.BOARD.lengthInSeconds(),
+                n -> switch (n) { case "right_arm" -> rightArm; case "left_arm" -> leftArm; case "right_leg" -> rightLeg; case "left_leg" -> leftLeg; default -> null; }, 1f);
+        head.yRot *= com.bino.binoschristmas.sleigh.SleighEntity.smooth((b - 0.7f) / 0.3f);   // de lado para o treno: olha para onde o corpo vai
+        hat.copyFrom(head);
+    }
+
+    private void binoschristmas$hangZipline(float age) {
         // (07/12) as duas maos apontam para a haste da bengala (em cima da cabeca, um tiquinho para a esquerda)
         rightArm.xRot = (float) -Math.PI + 0.1f;
         rightArm.yRot = 0f;

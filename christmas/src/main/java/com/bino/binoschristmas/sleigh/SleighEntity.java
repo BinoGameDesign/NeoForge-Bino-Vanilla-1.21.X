@@ -138,6 +138,8 @@ public class SleighEntity extends Entity {
             level().playLocalSound(getX(), getY(), getZ(), open ? net.minecraft.sounds.SoundEvents.CHEST_OPEN : net.minecraft.sounds.SoundEvents.CHEST_CLOSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.5f, 1.05f, false);
         }
         if (lidTicks < 100) lidTicks++;
+        long now = level().getGameTime();
+        boarding.values().removeIf(b -> now - b.at > BOARD_TICKS);
     }
 
     private void openDoor(int seat) {
@@ -174,7 +176,8 @@ public class SleighEntity extends Entity {
     public int hurtTime() { return entityData.get(HURT); }
 
     // voando (com o Rudolph e fora do chao). Quem dirige sabe na hora; os outros recebem do servidor
-    public boolean flying() { return isControlledByLocalInstance() ? canFly() && !onGround() && !floating : entityData.get(FLYING); }
+    // (18/12) o valor do servidor vale sempre: em replay (Flashback) o motorista pode parecer "local" sem estar dirigindo
+    public boolean flying() { return entityData.get(FLYING) || isControlledByLocalInstance() && canFly() && !onGround() && !floating; }
 
     // ------------------------------------------------------------------ boiar (08/12): na agua o treno flutua como um barco
     private boolean floating;
@@ -199,6 +202,87 @@ public class SleighEntity extends Entity {
         float t = (float) (level().getGameTime() - flickAt) + pt;
         return t < 0 || t > 10 ? 0 : Mth.sin(t / 10f * Mth.PI);
     }
+    // (18/12) puxando as redeas para frear (0..1, cliente)
+    private float pull, pullO;
+    public float pull(float pt) { return Mth.lerp(pt, pullO, pull); }
+    private void snapReins() {
+        flickAt = level().getGameTime();
+        level().playLocalSound(getX(), getY(), getZ(), SoundEvents.LEASH_KNOT_PLACE, SoundSource.NEUTRAL, 0.7f, 1.6f, false);
+    }
+
+    /** segundos desde o ultimo estalo das redeas */
+    public float flickSec(float pt) { return (level().getGameTime() - flickAt + pt) / 20f; }
+
+    // ------------------------------------------------------------------ tremor e animacoes (18/12, so no cliente, so visual)
+    // Tremor do chao (mais na terra, menos na neve/gelo): mola amortecida em codigo, porque depende da velocidade e do bloco.
+    // Degrau, pouso, decolagem e o balanco voando: animacoes do Blockbench (sleigh.bbmodel, osso "body"), tocadas pelo
+    // client/sleigh/SleighAnim, que escreve o resultado em anim[]. Vale para o modelo, as redeas e quem esta sentado
+    // (renas nao: elas andam sozinhas).
+    private final float[] sh = new float[3], shO = new float[3], shV = new float[3];   // 0 = altura (blocos), 1 = nariz, 2 = lado (graus)
+    public final float[] anim = new float[3], animO = new float[3];
+    /** animacoes de uma vez tocando: nome -> tick do jogo em que comecou */
+    public final java.util.Map<String, Long> played = new java.util.HashMap<>();
+    public static java.util.function.Consumer<SleighEntity> clientAnim = s -> {};
+    private float flyK;
+    public float flyK() { return flyK; }
+    private boolean wasGround = true, wasFlying;
+    private double lastDy;
+    private int bumpCd;
+    private void play(String name) { played.put(name, level().getGameTime()); }
+    private float shake(int i, float pt) { return Mth.lerp(pt, shO[i], sh[i]) + Mth.lerp(pt, animO[i], anim[i]); }
+    public float shakeY(float pt) { return shake(0, pt); }
+    public float shakePitch(float pt) { return shake(1, pt); }
+    public float shakeRoll(float pt) { return shake(2, pt); }
+    private void kick(float y, float pitch, float roll) { shV[0] += y; shV[1] += pitch; shV[2] += roll; }
+    private float rnd() { return random.nextFloat() - 0.5f; }
+
+    private void shakeTick(double v) {
+        System.arraycopy(sh, 0, shO, 0, 3);
+        boolean fly = flying(), ground = onGround() && !floating;
+        flyK += ((fly ? 1 : 0) - flyK) * 0.08f;
+        double dy = getY() - yo;
+        if (bumpCd > 0) bumpCd--;
+        if (ground) {
+            if (v > 0.03) {   // patins batendo no chao
+                float r = (float) v * (surface() > 1 ? 0.5f : 1.3f);
+                kick(r * 0.05f * rnd(), r * 4f * rnd(), r * 3f * rnd());
+            }
+            if (wasGround && dy > 0.08 && bumpCd == 0) { play("bump"); bumpCd = 10; }   // subiu um bloco
+            if (!wasGround && (wasFlying || lastDy < -0.25)) play("land");              // pousou ou caiu
+        }
+        if (fly && !wasFlying) {   // decolou: o treno empina e as redeas estalam
+            play("takeoff");
+            if (getControllingPassenger() != null) snapReins();
+        }
+        wasGround = ground; wasFlying = fly; lastDy = dy;
+        for (int i = 0; i < 3; i++) { shV[i] += -sh[i] * 0.3f - shV[i] * 0.3f; sh[i] += shV[i]; }
+        System.arraycopy(anim, 0, animO, 0, 3);
+        clientAnim.accept(this);
+    }
+
+    // ------------------------------------------------------------------ subindo no treno (18/12, cliente)
+    // Quem senta nao aparece mais no banco de repente: sai de onde estava, pisa no patim, passa a perna por cima da
+    // lateral (ou entra pela porta, nos bancos de tras) e senta. Visual: o servidor ja poe no banco na hora.
+    public static final int BOARD_TICKS = 24;
+    private record Board(long at, Vec3 from) {}
+    private final java.util.Map<Integer, Board> boarding = new java.util.HashMap<>();
+    /** 0..1 da subida (1 = sentado) */
+    public float boarding(Entity e, float pt) {
+        Board b = boarding.get(e.getId());
+        return b == null ? 1 : Mth.clamp((level().getGameTime() - b.at + pt) / BOARD_TICKS, 0, 1);
+    }
+    /** lado de fora do banco (+1 = +X, a esquerda do treno) */
+    public int seatSide(Entity e) { return localOffset(e).x >= 0 ? 1 : -1; }
+    // caminho no espaco do treno, no ponto de montaria (pe + 0,6)
+    private Vec3 boardPath(Vec3 from, Vec3 seat, float t) {
+        double sx = seat.x >= 0 ? 1 : -1;
+        Vec3 edge = new Vec3(sx * (HALF_W + 0.3), seat.y - 0.15, seat.z);                       // em pe no patim
+        Vec3 over = new Vec3(sx * (HALF_W - 0.25), seat.y + (seat.z < 0 ? 0.15 : 0.6), seat.z);  // perna por cima da lateral
+        if (t < 0.35f) { float k = smooth(t / 0.35f); return from.lerp(edge, k).add(0, Mth.sin(k * Mth.PI) * 0.15, 0); }
+        if (t < 0.7f) return edge.lerp(over, smooth((t - 0.35f) / 0.35f));
+        return over.lerp(seat, smooth((t - 0.7f) / 0.3f));
+    }
+    public static float smooth(float k) { k = Mth.clamp(k, 0, 1); return k * k * (3 - 2 * k); }
 
     // ------------------------------------------------------------------ passageiros
 
@@ -252,6 +336,11 @@ public class SleighEntity extends Entity {
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
+        if (level().isClientSide && e instanceof Player) {   // de onde ele vem (antes do jogo colocar no banco)
+            Vec3 from = e.position().subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD).add(0, 0.6, 0);
+            double d = from.distanceTo(SEATS[1]);
+            if (d > 0.8 && d < 6) boarding.put(e.getId(), new Board(level().getGameTime(), from));
+        }
         if (!level().isClientSide && e instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.SLEIGH);   // missao
         if (level().isClientSide || seatOf(e) >= 0) return;
         if (e instanceof SnowGolem) {   // golem: bancos de tras primeiro, nunca o do motorista
@@ -275,6 +364,8 @@ public class SleighEntity extends Entity {
     @Override
     protected void removePassenger(Entity e) {
         super.removePassenger(e);
+        boarding.remove(e.getId());
+        climbs.remove(e.getId());
         if (!level().isClientSide) { int i = seatOf(e); if (i >= 0) entityData.set(SEAT_IDS[i], 0); }
     }
 
@@ -310,15 +401,54 @@ public class SleighEntity extends Entity {
     }
     public float pitch(float pt) { return Mth.lerp(pt, xRotO, getXRot()); }
     public float bank(float pt) { return Mth.lerp(pt, bankO, bank); }
+    /** ponto do treno no mundo, com o tremor (para o que fica preso no modelo: vara, guia das redeas) */
+    public Vec3 at(Vec3 local, float pt) {
+        return getPosition(pt).add(0, shakeY(pt), 0).add(rot(local, Mth.rotLerp(pt, yRotO, getYRot()), pitch(pt) + shakePitch(pt), bank(pt) + shakeRoll(pt)));
+    }
 
     @Override
     public Vec3 getPassengerRidingPosition(Entity e) {
+        if (level().isClientSide && !(e instanceof ReindeerEntity)) {   // sentados acompanham o tremor; quem esta subindo, o caminho
+            Vec3 local = localOffset(e);
+            Board b = boarding.get(e.getId());
+            float t = boarding(e, 0);
+            if (b != null && t < 1) local = boardPath(b.from, local, t);
+            return position().add(0, sh[0] + anim[0], 0).add(rot(local, getYRot(), getXRot() + sh[1] + anim[1], bank + sh[2] + anim[2]));
+        }
         return position().add(rot(localOffset(e), getYRot(), getXRot(), bank));
+    }
+
+    // ------------------------------------------------------------------ renas subindo blocos (18/12)
+    // Antes as renas (passageiras, sem colisao) atravessavam paredes. Agora sobem degraus de ate 1,25 bloco no lugar delas,
+    // e uma parede mais alta na frente de uma rena para o treno.
+    static final double REINDEER_STEP = 1.25;
+    private final java.util.Map<Integer, Double> climbs = new java.util.HashMap<>();
+    /** quanto a rena precisa subir para caber em p (pes), ou NaN se nem subindo cabe */
+    private double climb(ReindeerEntity r, Vec3 p) {
+        net.minecraft.world.phys.AABB box = r.getDimensions(r.getPose()).makeBoundingBox(p).deflate(0.1, 0, 0.1);
+        for (double dy = 0; dy <= REINDEER_STEP + 1e-6; dy += 0.25) if (level().noCollision(r, box.move(0, dy, 0))) return dy;
+        return Double.NaN;
+    }
+    private Vec3 reindeerFeet(ReindeerEntity r, Vec3 at) {
+        return at.add(rot(localOffset(r), getYRot(), getXRot(), bank)).subtract(r.getVehicleAttachmentPoint(this));
+    }
+    /** alguma rena bate numa parede alta se o treno andar delta (e antes nao batia) */
+    private boolean reindeerBlocked(Vec3 delta) {
+        for (ReindeerEntity r : reindeer())
+            if (Double.isNaN(climb(r, reindeerFeet(r, position().add(delta)))) && !Double.isNaN(climb(r, reindeerFeet(r, position())))) return true;
+        return false;
     }
 
     @Override
     protected void positionRider(Entity e, MoveFunction move) {
-        super.positionRider(e, move);
+        if (e instanceof ReindeerEntity r) {   // sobe o degrau aos poucos (e desce aos poucos)
+            Vec3 p = reindeerFeet(r, position());
+            double want = climb(r, p);
+            double cur = climbs.getOrDefault(r.getId(), 0.0);
+            cur += Mth.clamp((Double.isNaN(want) ? cur : want) - cur, -0.2, 0.35);
+            climbs.put(r.getId(), cur);
+            move.accept(r, p.x, p.y + cur, p.z);
+        } else super.positionRider(e, move);
         if (e instanceof ReindeerEntity r) {   // as renas olham para a frente do treno
             r.setYRot(getYRot());
             r.setYBodyRot(getYRot());
@@ -481,6 +611,7 @@ public class SleighEntity extends Entity {
             vy *= 0.98;
         }
         setDeltaMovement(dir.scale(speed).add(0, vy, 0));
+        if (reindeerBlocked(new Vec3(getDeltaMovement().x, 0, getDeltaMovement().z))) { speed = 0; setDeltaMovement(0, vy, 0); }
     }
 
     // ---- voando, estilo elytra (com o Rudolph). O treno persegue o olhar de quem dirige, com embalo
@@ -516,6 +647,7 @@ public class SleighEntity extends Entity {
         Vec3 target = dir.scale(Mth.cos(pr) * speed).add(0, vy, 0);
         if (driver && speed < 0.05) target = target.add(0, Mth.sin(tickCount * 0.08f) * 0.012, 0);   // pairando: sobe e desce de leve
         setDeltaMovement(getDeltaMovement().lerp(target, 0.14));   // fluidez: a velocidade de verdade persegue a desejada
+        if (reindeerBlocked(getDeltaMovement())) { speed = 0; setDeltaMovement(Vec3.ZERO); }
     }
 
     // ---- batida: o treno e solido e empurra quem esta no caminho (no servidor). Rapido, da um tranco e machuca os bichos
@@ -547,7 +679,7 @@ public class SleighEntity extends Entity {
     }
 
     // neve e gelo deslizam melhor
-    private double surface() {
+    double surface() {
         if (!onGround()) return 1;
         BlockState s = getBlockStateOn();
         if (s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || level().getBlockState(blockPosition()).is(net.minecraft.world.level.block.Blocks.SNOW)) return 1.15;
@@ -557,20 +689,27 @@ public class SleighEntity extends Entity {
     public double speed() { return speed; }
 
     // velocidade total (com a vertical), vista por qualquer cliente
-    public double speed3d() { return isControlledByLocalInstance() ? getDeltaMovement().length() : position().subtract(xo, yo, zo).length(); }
+    // (18/12) sempre pelo quanto andou: vale para quem dirige, para os outros e em replay (antes, no Flashback, dava 0 e as renas paravam)
+    public double speed3d() { return position().subtract(xo, yo, zo).length(); }
 
     // velocidade vista por qualquer cliente (quem dirige sabe a sua; os outros medem quanto andou)
-    public double visualSpeed() { return isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length(); }
+    public double visualSpeed() { return new Vec3(getX() - xo, 0, getZ() - zo).length(); }
 
     private void clientFx() {
         double v = isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length();
         // arrancou (ou acelerou de novo depois de ir devagar): estalo das redeas
         boolean pushing = isControlledByLocalInstance() ? inForward > 0 && v < SPEED[Math.min(5, reindeer().size())] * 0.6 : v - lastSpeedSeen > 0.015;
-        if (pushing && getControllingPassenger() != null && level().getGameTime() - flickAt > 30 && !reindeer().isEmpty()) {
-            flickAt = level().getGameTime();
-            level().playLocalSound(getX(), getY(), getZ(), SoundEvents.LEASH_KNOT_PLACE, SoundSource.NEUTRAL, 0.7f, 1.6f, false);
-        }
+        boolean driven = getControllingPassenger() != null && !reindeer().isEmpty();
+        long since = level().getGameTime() - flickAt;
+        if (driven && pushing && since > 30) snapReins();
+        // (18/12) embalado, de vez em quando sacode as redeas para manter o ritmo
+        else if (driven && v > 0.1 && since > 90 && random.nextFloat() < 0.03f) snapReins();
+        // freando (S/Ctrl; quem nao dirige ve o treno perdendo velocidade): puxa as redeas
+        boolean braking = isControlledByLocalInstance() ? (inForward < 0 || inDown) && v > 0.03 : v - lastSpeedSeen < -0.008;
+        pullO = pull;
+        pull += ((driven && braking ? 1 : 0) - pull) * 0.25f;
         lastSpeedSeen = v;
+        shakeTick(v);
         if (v > 0.04 && --bellTimer <= 0) {   // sinos tocando conforme anda
             bellTimer = Math.max(3, (int) (12 - v * 22));
             level().playLocalSound(getX(), getY(), getZ(), ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL,

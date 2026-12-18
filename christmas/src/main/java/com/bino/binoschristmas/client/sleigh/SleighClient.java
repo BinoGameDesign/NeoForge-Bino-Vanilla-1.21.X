@@ -19,5 +19,6 @@ public final class SleighClient {
             s.inYaw = p.getYRot();
             s.inDown = Minecraft.getInstance().options.keySprint.isDown();   // Ctrl freia aos poucos (07/12)
         };
+        SleighEntity.clientAnim = SleighAnim::tick;   // (18/12) animacoes do Blockbench no treno
     }
 }
