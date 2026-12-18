@@ -29,9 +29,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.Random;
+import java.util.WeakHashMap;
 import java.util.function.Predicate;
 
 // Rosto vivo (30/11, refeito no estilo do video do Punchy! que o Bino mandou): o rosto e' redesenhado por cima com
@@ -67,7 +67,7 @@ public final class Face {
 
     /** pisca agora (o Combat chama no instante do impacto de um golpe) */
     public static void blinkNow(LivingEntity e) {
-        State s = STATES.get(e.getId());
+        State s = STATES.get(e);
         if (s != null && s.lastAge >= 0 && s.lastAge - s.blinkAt > 4f) s.blinkAt = s.lastAge;
     }
 
@@ -101,12 +101,12 @@ public final class Face {
         float pendingAt, lastLookChange = -100;
         State(int id) { rnd = new Random(id * 31L + 7); nextBlink = 20 + rnd.nextInt(60); }
     }
-    private static final Map<Integer, State> STATES = new HashMap<>();
-    private static int cleanTick;
+    // (17/12) uma entrada por criatura, que some sozinha quando ela sai do mundo. Antes o mapa era zerado a cada 6000
+    // desenhos: numa vila, a cada poucos segundos, e todo mundo piscava junto e os olhos voltavam para o meio
+    private static final Map<LivingEntity, State> STATES = new WeakHashMap<>();
 
     private static State state(LivingEntity e) {
-        if (++cleanTick > 6000) { cleanTick = 0; STATES.clear(); }
-        return STATES.computeIfAbsent(e.getId(), State::new);
+        return STATES.computeIfAbsent(e, k -> new State(k.getId()));
     }
 
     private static float approach(float v, float target, float speed, float dt) {
@@ -118,7 +118,7 @@ public final class Face {
         State s = state(e);
         // (30/11) o tempo voltou (renasceu, ou outra entidade com o mesmo id): comeca do zero - antes a piscada/olhar
         // marcados na vida anterior (tempo maior) deixavam os olhos fechados por um bom tempo depois de renascer
-        if (s.lastAge >= 0 && age < s.lastAge - 1) { s = new State(e.getId()); STATES.put(e.getId(), s); }
+        if (s.lastAge >= 0 && age < s.lastAge - 1) { s = new State(e.getId()); STATES.put(e, s); }
         float dt = s.lastAge < 0 ? 0f : Mth.clamp((age - s.lastAge) / 20f, 0f, 0.25f);
         s.lastAge = age;
         boolean undead = e instanceof Zombie;
@@ -216,6 +216,8 @@ public final class Face {
             if (!MovementConfig.faceAnimations() || e.isInvisible()) return;
             var head = getParentModel().getHead();
             if (!head.visible) return;   // primeira pessoa (a cabeca nao aparece)
+            // (17/12) longe demais o rosto vira 1 ou 2 pixels de tela: nao calcula nem desenha
+            if (e.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > FAR * FAR) return;
             ResourceLocation tex = getTextureLocation(e);
             FaceMap f = FaceMap.of(tex, faceH, hat);
             if (f == null) return;
@@ -230,20 +232,25 @@ public final class Face {
             head.translateAndRotate(ps);
             VertexConsumer vc = buf.getBuffer(RenderType.entityCutoutNoCull(tex));
             int overlay = LivingEntityRenderer.getOverlayCoords(e, 0f);
-            Quads q = new Quads(ps.last(), vc, light, overlay, faceH == 10 ? -10f : -8f, f.texH);
+            Quads q = new Quads(ps.last(), vc, light, overlay, faceH == 10 ? -10f : -8f, f);
             draw(q, f, st);
             ps.popPose();
         }
     }
 
+    private static final double FAR = 48;
+
     // camadas (cada uma um pouco mais para fora do rosto, para nao brigar)
     private static final float Z_ERASE = 0.02f, Z_EYE = 0.03f, Z_PUPIL = 0.04f, Z_LID = 0.05f, Z_BROW = 0.06f, Z_MOUTH = 0.03f;
 
     private static void draw(Quads q, FaceMap f, State s) {
-        int er = f.eyeRow;
-        boolean hat = f.grid[f.eyes[0][0]][er].hat();
+        int er = f.eyeRow, k = f.s;   // medidas em pixels da textura (k = escala da skin HD)
+        // (17/12) se qualquer pixel dos olhos vem da camada de cima (cilios desenhados no "chapeu"), tudo vai na frente
+        // dela; antes valia so o primeiro pixel, e os cilios do chapeu ficavam por cima da palpebra fechada
+        boolean hat = false;
+        for (int[] eye : f.eyes) for (int c = eye[0]; c <= eye[1]; c++) for (int j = 0; j < eye[5]; j++) hat |= f.grid[c][er + j].hat();
         q.hat = hat;
-        float lift = Mth.clamp(s.browY, -1f, 0.5f);
+        float lift = Mth.clamp(s.browY, -1f, 0.5f) * k;
         for (int side = 0; side < 2; side++) {
             int[] eye = f.eyes[side];
             int eh = eye[5];
@@ -267,16 +274,17 @@ public final class Face {
                 float ly = y0 + eh * shut;   // (altura deste olho)
                 q.rect(x0, y0, x1, ly, f.lid[side], 1f, Z_LID, 0f);
                 FaceMap.Px lash = browPx(f, side);
-                float lw = 0.22f + 0.15f * shut;
+                float lw = (0.22f + 0.15f * shut) * k;
                 q.rect(x0, Math.max(y0, ly - lw), x1, ly, lash != null ? lash : f.lid[side], lash != null ? 1f : 0.45f, Z_LID + 0.005f, 0f);
             }
             // 4) sobrancelha: retangulo que sobe/desce e inclina (franzida: ponta de dentro para baixo)
             int[] bx = browSpan(f, side);
-            if (bx != null && er >= 1) {
-                FaceMap.Px b = f.grid[bx[0]][er - 1];
-                q.rect(bx[0], er - 1, bx[1] + 1f, er, f.lid[side], 1f, Z_ERASE, 0f);   // apaga a original
+            if (bx != null) {
+                int bt = f.browTop, bb = f.browBot;
+                FaceMap.Px b = f.grid[bx[0]][bb - 1];
+                q.rect(bx[0], bt, bx[1] + 1f, bb, f.lid[side], 1f, Z_ERASE, 0f);   // apaga a original
                 float ang = (side == 0 ? 1f : -1f) * s.tilt * 0.38f;                     // ~22 graus no maximo
-                q.rect(bx[0], er - 1 + lift, bx[1] + 1f, er + lift, b, 1f, Z_BROW, ang);
+                q.rect(bx[0], bt + lift, bx[1] + 1f, bb + lift, b, 1f, Z_BROW, ang);
             }
         }
         // 5) boca: escurece e abre para baixo; sem boca na skin, aparece uma pequena no meio
@@ -284,17 +292,17 @@ public final class Face {
             float ml, mr, my;
             FaceMap.Px mp;
             if (f.mouthRow >= 0) { ml = f.mouthL; mr = f.mouthR + 1f; my = f.mouthRow; mp = f.grid[f.mouthL][f.mouthRow]; }
-            else { ml = 3f; mr = 5f; my = Math.min(f.faceH - 2, er + f.eyeH + 2); mp = f.skin; }
-            float h = 0.35f + 1.1f * s.mouth;
+            else { ml = 3f * k; mr = 5f * k; my = Math.max(er + f.eyeH, Math.min(f.rows - 2 * k, er + f.eyeH + 2 * k)); mp = f.skin; }
+            float h = (0.35f + 1.1f * s.mouth) * k;
             float w = (mr - ml) * (0.7f + 0.3f * s.mouth), cx = (ml + mr) / 2f;
-            q.rect(cx - w / 2f, my + 0.3f, cx + w / 2f, Math.min(f.faceH, my + 0.3f + h), mp, mp == f.skin ? 0.3f : 0.45f, Z_MOUTH, 0f);
+            q.rect(cx - w / 2f, my + 0.3f * k, cx + w / 2f, Math.min(f.rows, my + 0.3f * k + h), mp, mp == f.skin ? 0.3f : 0.45f, Z_MOUTH, 0f);
         }
         // 6) bochechas coradas (pele avermelhada embaixo dos olhos)
-        if (s.blush > 0.05f && er + f.eyeH < f.faceH) {
-            float y = er + f.eyeH + 0.15f, a = s.blush;
+        if (s.blush > 0.05f && er + f.eyeH < f.rows) {
+            float y = er + f.eyeH + 0.15f * k, a = s.blush;
             for (int side = 0; side < 2; side++) {
-                float c = side == 0 ? f.eyes[0][0] : f.eyes[1][1] + 1f - 1.4f;
-                q.tint(c, y, c + 1.4f, y + 0.7f, f.skin, 1f, 1f - 0.35f * a, 1f - 0.35f * a, Z_MOUTH);
+                float c = side == 0 ? f.eyes[0][0] : f.eyes[1][1] + 1f - 1.4f * k;
+                q.tint(c, y, c + 1.4f * k, y + 0.7f * k, f.skin, 1f, 1f - 0.35f * a, 1f - 0.35f * a, Z_MOUTH);
             }
         }
     }
@@ -302,21 +310,23 @@ public final class Face {
     // sobrancelha: colunas com sobrancelha neste lado (linha de cima dos olhos)
     private static int[] browSpan(FaceMap f, int side) {
         int a = -1, b = -1;
-        for (int c = side * 4; c < side * 4 + 4; c++) if (f.brow[c]) { if (a < 0) a = c; b = c; }
+        int half = 4 * f.s;
+        for (int c = side * half; c < side * half + half; c++) if (f.brow[c]) { if (a < 0) a = c; b = c; }
         return a < 0 ? null : new int[]{a, b};
     }
 
     private static FaceMap.Px browPx(FaceMap f, int side) {
         int[] b = browSpan(f, side);
-        return b == null ? null : f.grid[b[0]][f.eyeRow - 1];
+        return b == null ? null : f.grid[b[0]][f.browBot - 1];
     }
 
     /** desenha retangulos em "pixels do rosto" (coluna, linha; podem ser fracionarios) com a cor de um pixel da textura */
     private static final class Quads {
-        final PoseStack.Pose pose; final VertexConsumer vc; final int light, overlay, texH; final float top;
+        final PoseStack.Pose pose; final VertexConsumer vc; final int light, overlay, texW, texH, k; final float top;
         boolean hat;
-        Quads(PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, float top, int texH) {
-            this.pose = pose; this.vc = vc; this.light = light; this.overlay = overlay; this.top = top; this.texH = texH;
+        Quads(PoseStack.Pose pose, VertexConsumer vc, int light, int overlay, float top, FaceMap f) {
+            this.pose = pose; this.vc = vc; this.light = light; this.overlay = overlay; this.top = top;
+            this.texW = f.texW; this.texH = f.texH; this.k = f.s;
         }
 
         void rect(float c0, float r0, float c1, float r1, FaceMap.Px from, float shade, float zOut, float angle) {
@@ -329,15 +339,15 @@ public final class Face {
 
         void tint(float c0, float r0, float c1, float r1, FaceMap.Px from, float r, float g, float b, float zOut, float angle) {
             if (c1 <= c0 || r1 <= r0) return;
-            float u = (from.u() + 0.5f) / 64f, v = (from.v() + 0.5f) / texH;
+            float u = (from.u() + 0.5f) / texW, v = (from.v() + 0.5f) / texH;
             int cr = Math.round(255 * r), cg = Math.round(255 * g), cb = Math.round(255 * b);
             float cx = (c0 + c1) / 2f, cy = (r0 + r1) / 2f, cos = Mth.cos(angle), sin = Mth.sin(angle);
             float[][] pts = {{c1, r0}, {c0, r0}, {c0, r1}, {c1, r1}};
+            float size = (hat ? 1.125f : 1f) / k, off = hat ? -0.5f : 0f;   // pixel da textura -> pixel do modelo
             for (float[] p : pts) {
                 float dx = p[0] - cx, dy = p[1] - cy;
                 float pc = cx + dx * cos - dy * sin, pr = cy + dx * sin + dy * cos;
-                // pixel do rosto -> modelo (camada de baixo: cubo de 8; chapeu: 9 de largura, meio pixel para fora)
-                float size = hat ? 1.125f : 1f, off = hat ? -0.5f : 0f;
+                // camada de baixo: cubo de 8; chapeu: 9 de largura, meio pixel para fora
                 float x = -4f + off + pc * size, y = top + off + pr * size, z = (hat ? -4.5f : -4f) - zOut;
                 vc.addVertex(pose, x / 16f, y / 16f, z / 16f).setColor(cr, cg, cb, 255).setUv(u, v).setOverlay(overlay).setLight(light)
                         .setNormal(pose, 0f, 0f, -1f);

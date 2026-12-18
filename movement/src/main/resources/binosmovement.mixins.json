@@ -10,7 +10,8 @@
         "client.ItemInHandLayerBodyMixin",
         "client.HumanoidArmorLayerBodyMixin",
         "client.CustomHeadLayerBodyMixin",
-        "client.ItemInHandRendererInvoker"
+        "client.ItemInHandRendererInvoker",
+        "client.AbstractClientPlayerSkinMixin"
     ],
     "injectors": {
         "defaultRequire": 1
