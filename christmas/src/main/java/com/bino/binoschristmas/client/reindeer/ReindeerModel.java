@@ -78,13 +78,13 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         animate(e.nuzzle, ReindeerAnimations.NUZZLE, age);
         animate(e.spar, ReindeerAnimations.SPAR, age);
         animate(e.discovery, ReindeerAnimations.DISCOVERY, age);
-        // atrelada ao treno (ReindeerExtraAnimations, gerado por gen_reindeer_extra.py)
-        animate(e.toss, ReindeerExtraAnimations.HEAD_TOSS, age);
-        animate(e.stomp, ReindeerExtraAnimations.STOMP, age);
-        animate(e.look, ReindeerExtraAnimations.LOOK, age);
-        animate(e.takeoff, ReindeerExtraAnimations.TAKEOFF, age);
-        animate(e.fly, ReindeerExtraAnimations.FLY, age);
-        animate(e.hover, ReindeerExtraAnimations.HOVER, age);
+        // atrelada ao treno
+        animate(e.toss, ReindeerAnimations.HEAD_TOSS, age);
+        animate(e.stomp, ReindeerAnimations.STOMP, age);
+        animate(e.look, ReindeerAnimations.LOOK, age);
+        animate(e.takeoff, ReindeerAnimations.TAKEOFF, age);
+        animate(e.fly, ReindeerAnimations.FLY, age);
+        animate(e.hover, ReindeerAnimations.HOVER, age);
 
         // galhada: cresce com a idade; femeas menores; cada rena tem o seu tamanho
         float s = ANTLER[Mth.clamp(e.antlerStage(), 0, 3)] * e.antlerScale() * (e.male() ? 1f : 0.7f);
