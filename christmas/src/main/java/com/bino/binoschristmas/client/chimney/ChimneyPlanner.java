@@ -160,7 +160,11 @@ public final class ChimneyPlanner {
         if (fireplace == null || e.getStage() != RenderLevelStageEvent.Stage.AFTER_LEVEL) return;
         var mc = Minecraft.getInstance();
         com.mojang.blaze3d.systems.RenderSystem.clear(org.lwjgl.opengl.GL11.GL_DEPTH_BUFFER_BIT, Minecraft.ON_OSX);
-        paper(e.getPoseStack(), e.getCamera(), mc.renderBuffers().bufferSource(), blocked());
+        // AFTER_LEVEL roda depois do renderLevel, quando a rotacao da camera ja saiu do model-view: sem isto o papel
+        // aparecia torto e cortado num canto da tela. Poe a rotacao de volta na pose.
+        PoseStack ps = new PoseStack();
+        ps.mulPose(e.getModelViewMatrix());
+        paper(ps, e.getCamera(), mc.renderBuffers().bufferSource(), blocked());
     }
 
     private static final net.minecraft.resources.ResourceLocation WHITE = BinosChristmas.id("textures/misc/white.png");
