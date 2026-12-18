@@ -176,7 +176,8 @@ public class SleighEntity extends Entity {
     public int hurtTime() { return entityData.get(HURT); }
 
     // voando (com o Rudolph e fora do chao). Quem dirige sabe na hora; os outros recebem do servidor
-    public boolean flying() { return isControlledByLocalInstance() ? canFly() && !onGround() && !floating : entityData.get(FLYING); }
+    // (18/12) o valor do servidor vale sempre: em replay (Flashback) o motorista pode parecer "local" sem estar dirigindo
+    public boolean flying() { return entityData.get(FLYING) || isControlledByLocalInstance() && canFly() && !onGround() && !floating; }
 
     // ------------------------------------------------------------------ boiar (08/12): na agua o treno flutua como um barco
     private boolean floating;
@@ -364,6 +365,7 @@ public class SleighEntity extends Entity {
     protected void removePassenger(Entity e) {
         super.removePassenger(e);
         boarding.remove(e.getId());
+        climbs.remove(e.getId());
         if (!level().isClientSide) { int i = seatOf(e); if (i >= 0) entityData.set(SEAT_IDS[i], 0); }
     }
 
@@ -416,9 +418,37 @@ public class SleighEntity extends Entity {
         return position().add(rot(localOffset(e), getYRot(), getXRot(), bank));
     }
 
+    // ------------------------------------------------------------------ renas subindo blocos (18/12)
+    // Antes as renas (passageiras, sem colisao) atravessavam paredes. Agora sobem degraus de ate 1,25 bloco no lugar delas,
+    // e uma parede mais alta na frente de uma rena para o treno.
+    static final double REINDEER_STEP = 1.25;
+    private final java.util.Map<Integer, Double> climbs = new java.util.HashMap<>();
+    /** quanto a rena precisa subir para caber em p (pes), ou NaN se nem subindo cabe */
+    private double climb(ReindeerEntity r, Vec3 p) {
+        net.minecraft.world.phys.AABB box = r.getDimensions(r.getPose()).makeBoundingBox(p).deflate(0.1, 0, 0.1);
+        for (double dy = 0; dy <= REINDEER_STEP + 1e-6; dy += 0.25) if (level().noCollision(r, box.move(0, dy, 0))) return dy;
+        return Double.NaN;
+    }
+    private Vec3 reindeerFeet(ReindeerEntity r, Vec3 at) {
+        return at.add(rot(localOffset(r), getYRot(), getXRot(), bank)).subtract(r.getVehicleAttachmentPoint(this));
+    }
+    /** alguma rena bate numa parede alta se o treno andar delta (e antes nao batia) */
+    private boolean reindeerBlocked(Vec3 delta) {
+        for (ReindeerEntity r : reindeer())
+            if (Double.isNaN(climb(r, reindeerFeet(r, position().add(delta)))) && !Double.isNaN(climb(r, reindeerFeet(r, position())))) return true;
+        return false;
+    }
+
     @Override
     protected void positionRider(Entity e, MoveFunction move) {
-        super.positionRider(e, move);
+        if (e instanceof ReindeerEntity r) {   // sobe o degrau aos poucos (e desce aos poucos)
+            Vec3 p = reindeerFeet(r, position());
+            double want = climb(r, p);
+            double cur = climbs.getOrDefault(r.getId(), 0.0);
+            cur += Mth.clamp((Double.isNaN(want) ? cur : want) - cur, -0.2, 0.35);
+            climbs.put(r.getId(), cur);
+            move.accept(r, p.x, p.y + cur, p.z);
+        } else super.positionRider(e, move);
         if (e instanceof ReindeerEntity r) {   // as renas olham para a frente do treno
             r.setYRot(getYRot());
             r.setYBodyRot(getYRot());
@@ -581,6 +611,7 @@ public class SleighEntity extends Entity {
             vy *= 0.98;
         }
         setDeltaMovement(dir.scale(speed).add(0, vy, 0));
+        if (reindeerBlocked(new Vec3(getDeltaMovement().x, 0, getDeltaMovement().z))) { speed = 0; setDeltaMovement(0, vy, 0); }
     }
 
     // ---- voando, estilo elytra (com o Rudolph). O treno persegue o olhar de quem dirige, com embalo
@@ -616,6 +647,7 @@ public class SleighEntity extends Entity {
         Vec3 target = dir.scale(Mth.cos(pr) * speed).add(0, vy, 0);
         if (driver && speed < 0.05) target = target.add(0, Mth.sin(tickCount * 0.08f) * 0.012, 0);   // pairando: sobe e desce de leve
         setDeltaMovement(getDeltaMovement().lerp(target, 0.14));   // fluidez: a velocidade de verdade persegue a desejada
+        if (reindeerBlocked(getDeltaMovement())) { speed = 0; setDeltaMovement(Vec3.ZERO); }
     }
 
     // ---- batida: o treno e solido e empurra quem esta no caminho (no servidor). Rapido, da um tranco e machuca os bichos
@@ -657,10 +689,11 @@ public class SleighEntity extends Entity {
     public double speed() { return speed; }
 
     // velocidade total (com a vertical), vista por qualquer cliente
-    public double speed3d() { return isControlledByLocalInstance() ? getDeltaMovement().length() : position().subtract(xo, yo, zo).length(); }
+    // (18/12) sempre pelo quanto andou: vale para quem dirige, para os outros e em replay (antes, no Flashback, dava 0 e as renas paravam)
+    public double speed3d() { return position().subtract(xo, yo, zo).length(); }
 
     // velocidade vista por qualquer cliente (quem dirige sabe a sua; os outros medem quanto andou)
-    public double visualSpeed() { return isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length(); }
+    public double visualSpeed() { return new Vec3(getX() - xo, 0, getZ() - zo).length(); }
 
     private void clientFx() {
         double v = isControlledByLocalInstance() ? Math.abs(speed) : new Vec3(getX() - xo, 0, getZ() - zo).length();

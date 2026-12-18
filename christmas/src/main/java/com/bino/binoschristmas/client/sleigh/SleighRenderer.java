@@ -76,14 +76,10 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
                 Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
                 Vec3 guide = e.at(new Vec3(seatX + side * g.x, g.y, g.z), pt);
                 strap(vc, pose, new Catenary(hand, guide, 1.004 - flick * 0.003 - pull * 0.002), origin, light, 0.018);
-                for (ReindeerEntity r : e.reindeer()) {
-                    double rx = e.localOffset(r).x;
-                    if (rx * side < -0.01) continue;   // rena do outro lado
-                    float s = (r.isBaby() ? 0.55f : r.male() ? 1.04f : 0.96f);
-                    // argola do cabresto, do lado de fora do focinho (medido no modelo: 1,54 de altura, 1,0 para a frente)
-                    Vec3 bit = r.getPosition(pt).add(e.rot(new Vec3(side * 0.14 * s, 1.53 * s, 1.0 * s), pt));
-                    strap(vc, pose, new Catenary(guide, bit, 1.015 - flick * 0.01 - pull * 0.008), origin, light, 0.018);
-                }
+                // (18/12) da guia ate a ponta da vara (onde saem as correias), e nao mais ate a cabeca de cada rena:
+                // ligadas nas renas as tiras atravessavam tudo e ficavam tremendo
+                Vec3 tip2 = e.at(SleighEntity.POLE_TIP.add(side * 0.12, 0, 0), pt);
+                strap(vc, pose, new Catenary(guide, tip2, 1.015 - flick * 0.01 - pull * 0.008), origin, light, 0.018);
             }
         }
         super.render(e, yaw, pt, ps, buf, light);

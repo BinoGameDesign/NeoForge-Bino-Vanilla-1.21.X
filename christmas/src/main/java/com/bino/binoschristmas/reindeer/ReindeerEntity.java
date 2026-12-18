@@ -484,7 +484,7 @@ public class ReindeerEntity extends Animal {
 
     // atrelada ao treno: anda/corre conforme a velocidade, decola e voa com ele, e parada fica inquieta
     private void hitchedClient(SleighEntity sl) {
-        double v = sl.isControlledByLocalInstance() ? Math.abs(sl.speed()) : new Vec3(sl.getX() - sl.xo, 0, sl.getZ() - sl.zo).length();
+        double v = sl.visualSpeed();
         boolean flying = sl.flying();
         walkAnimation.update(flying ? 0f : (float) Math.min(1, v * 4), 0.4f);
         hitchRunning = v > 0.2;
