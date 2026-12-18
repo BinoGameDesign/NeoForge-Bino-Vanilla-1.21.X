@@ -176,8 +176,8 @@ public class SleighEntity extends Entity {
     public int hurtTime() { return entityData.get(HURT); }
 
     // voando (com o Rudolph e fora do chao). Quem dirige sabe na hora; os outros recebem do servidor
-    // (18/12) o valor do servidor vale sempre: em replay (Flashback) o motorista pode parecer "local" sem estar dirigindo
-    public boolean flying() { return entityData.get(FLYING) || isControlledByLocalInstance() && canFly() && !onGround() && !floating; }
+    // (18/12) quem dirige usa o que ve na hora: misturar com o valor do servidor (atrasado) fazia o treno "voar" no chao ao pousar
+    public boolean flying() { return isControlledByLocalInstance() ? canFly() && !onGround() && !floating : entityData.get(FLYING); }
 
     // ------------------------------------------------------------------ boiar (08/12): na agua o treno flutua como um barco
     private boolean floating;
@@ -426,7 +426,8 @@ public class SleighEntity extends Entity {
     /** quanto a rena precisa subir para caber em p (pes), ou NaN se nem subindo cabe */
     private double climb(ReindeerEntity r, Vec3 p) {
         net.minecraft.world.phys.AABB box = r.getDimensions(r.getPose()).makeBoundingBox(p).deflate(0.1, 0, 0.1);
-        for (double dy = 0; dy <= REINDEER_STEP + 1e-6; dy += 0.25) if (level().noCollision(r, box.move(0, dy, 0))) return dy;
+        double max = onGround() ? REINDEER_STEP : 3;   // no ar, descendo de nariz baixo, as renas ficam mais abaixo do treno
+        for (double dy = 0; dy <= max + 1e-6; dy += 0.25) if (level().noCollision(r, box.move(0, dy, 0))) return dy;
         return Double.NaN;
     }
     private Vec3 reindeerFeet(ReindeerEntity r, Vec3 at) {
@@ -647,7 +648,8 @@ public class SleighEntity extends Entity {
         Vec3 target = dir.scale(Mth.cos(pr) * speed).add(0, vy, 0);
         if (driver && speed < 0.05) target = target.add(0, Mth.sin(tickCount * 0.08f) * 0.012, 0);   // pairando: sobe e desce de leve
         setDeltaMovement(getDeltaMovement().lerp(target, 0.14));   // fluidez: a velocidade de verdade persegue a desejada
-        if (reindeerBlocked(getDeltaMovement())) { speed = 0; setDeltaMovement(Vec3.ZERO); }
+        // (18/12) voando NAO para por causa das renas: descendo para pousar, o nariz baixo poe as renas no chao antes do
+        // treno, e isso travava o treno no ar (tremendo, sem conseguir pousar). No ar elas so sobem por cima do chao.
     }
 
     // ---- batida: o treno e solido e empurra quem esta no caminho (no servidor). Rapido, da um tranco e machuca os bichos
