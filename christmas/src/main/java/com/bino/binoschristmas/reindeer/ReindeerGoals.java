@@ -277,6 +277,7 @@ final class ReindeerGoals {
     static final class DigSnow extends Goal {
         final ReindeerEntity r;
         BlockPos snow;
+        static final int DIG_TICKS = 84;   // uma volta da animacao "paw"
         int digTicks, phase;
         DigSnow(ReindeerEntity r) { this.r = r; setFlags(MOVE_LOOK); }
         @Override public boolean canUse() {
@@ -301,11 +302,12 @@ final class ReindeerGoals {
                 r.getNavigation().stop();
                 r.setState(ReindeerEntity.DIG);
                 phase = 1;
-                digTicks = 50 + r.getRandom().nextInt(30);
+                digTicks = DIG_TICKS;
             }
             ServerLevel sl = (ServerLevel) r.level();
             if (phase == 1) {
-                if (digTicks % 8 == 0) {
+                int beat = (DIG_TICKS - digTicks) % 42;   // 3 patadas de cada pata, a cada 12 ticks (animacao "paw")
+                if (beat % 12 == 11 && beat < 36) {
                     sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()), c.x, c.y + 0.2, c.z, 10, 0.3, 0.1, 0.3, 0.12);
                     sl.playSound(null, c.x, c.y, c.z, SoundEvents.SNOW_BREAK, SoundSource.NEUTRAL, 0.6f, 0.8f + r.getRandom().nextFloat() * 0.3f);
                 }
@@ -356,7 +358,10 @@ final class ReindeerGoals {
             return !(r.hungry() && !r.level().isNight());
         }
         @Override public void tick() { if (r.getRandom().nextInt(200) == 0) r.getLookControl().setLookAt(r.getX() + r.getRandom().nextGaussian() * 5, r.getEyeY(), r.getZ() + r.getRandom().nextGaussian() * 5); }
-        @Override public void stop() { if (r.state() == ReindeerEntity.REST) r.setState(ReindeerEntity.IDLE); r.restCooldown = 400 + r.getRandom().nextInt(600); }
+        @Override public void stop() {
+            if (r.state() == ReindeerEntity.REST) { r.setState(ReindeerEntity.IDLE); if (r.busyTicks <= 0) r.busyTicks = 28; }   // termina de levantar antes de andar
+            r.restCooldown = 400 + r.getRandom().nextInt(600);
+        }
     }
 
     // ------------------------------------------------------------------ social: carinho (mae e filhote, amigas) e briga de galhada entre machos

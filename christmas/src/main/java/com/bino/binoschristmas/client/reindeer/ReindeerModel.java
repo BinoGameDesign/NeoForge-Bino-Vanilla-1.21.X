@@ -2,10 +2,14 @@ package com.bino.binoschristmas.client.reindeer;
 
 import com.bino.binoschristmas.BinosChristmas;
 import com.bino.binoschristmas.reindeer.ReindeerEntity;
+import net.minecraft.client.animation.AnimationDefinition;
+import net.minecraft.client.animation.KeyframeAnimations;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelLayerLocation;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.AnimationState;
+import org.joml.Vector3f;
 
 // Modelo da rena (formato e animacoes vem do Blockbench: ReindeerModelData / ReindeerAnimations, gerados pelo
 // bbmodel_to_java.py a partir de tools/blockbench/christmas/reindeer.bbmodel).
@@ -16,6 +20,7 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
     private static final float DEG = Mth.DEG_TO_RAD;
     private static final float[] ANTLER = {0f, 0.45f, 0.75f, 1f};   // tamanho por idade (filhote, jovem, adulta, velha)
 
+    private final Vector3f tmp = new Vector3f();
     private final ModelPart mesh, neck, head, antlerL, antlerR, harness;
 
     // base da galhada (onde ela encosta na cabeca), em pixels a partir do pivo do antler_r (o esquerdo e espelhado).
@@ -51,26 +56,27 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
             head.yRot += yaw * 0.6f;
             head.xRot += Mth.clamp(headPitch, -30, 30) * DEG * 0.5f;
         }
-        if (e.isPassenger()) {
-            // atrelada: o jogo zera as pernas de quem esta "sentado" num veiculo; aqui elas andam com o treno
-            float pt = age - e.tickCount;
-            // (14/12) + defasagem propria: as renas da parelha nao andam/correm no mesmo passo
-            swing = e.walkAnimation.position(pt) + e.phaseTicks() * 0.37f;
-            amount = e.walkAnimation.speed(pt);
+        float pt = age - e.tickCount;
+        // passo, trote, galope e nado: o tempo da animacao e a distancia andada, entao o casco no chao nao escorrega.
+        // (14/12) + defasagem propria: as renas da parelha nao andam no mesmo passo
+        float px = (Mth.lerp(pt, e.walkedO, e.walked)) * 16 + e.phaseTicks();
+        float speed = e.isPassenger() ? e.walkAnimation.speed(pt) : amount;   // o jogo zera as pernas de quem esta "sentado" num veiculo
+        float moving = Math.min(1f, speed * 6f), gait = Mth.lerp(pt, e.gaitO, e.gait), air = Mth.lerp(pt, e.airO, e.air);
+        if (e.isInWater() && !e.isPassenger()) stride(ReindeerAnimations.SWIM, 22, px, moving);
+        else {
+            stride(ReindeerAnimations.WALK, 24, px, moving * Math.max(0, 1 - gait));
+            stride(ReindeerAnimations.TROT, 38, px, moving * (1 - Math.abs(gait - 1)));
+            stride(ReindeerAnimations.RUN, 58, px, moving * Math.max(0, gait - 1));
         }
-        if (e.hitchFlying) { /* voando: so as animacoes de voo (takeoff / fly / hover) */ }
-        else if (e.isInWater()) animateWalk(ReindeerAnimations.SWIM, swing, amount, 2f, 2.5f);
-        else if (e.running() || e.hitchRunning) animateWalk(ReindeerAnimations.RUN, swing, amount, 1.4f, 2f);
-        else animateWalk(ReindeerAnimations.WALK, swing, amount, 2f, 2.5f);
 
-        animate(e.idleAnim, ReindeerAnimations.IDLE, age);
+        play(e.idleAnim, ReindeerAnimations.IDLE, age, 1 - moving);
         animate(e.headDown, ReindeerAnimations.HEAD_DOWN, age);
         animate(e.headUp, ReindeerAnimations.HEAD_UP, age);
         animate(e.chew, ReindeerAnimations.CHEW, age);
         animate(e.paw, ReindeerAnimations.PAW, age);
         animate(e.lieDown, ReindeerAnimations.LIE_DOWN, age);
         animate(e.breathe, ReindeerAnimations.BREATHE, age);
-        animate(e.standUp, ReindeerAnimations.STAND_UP, age);
+        animate(e.standUp, ReindeerAnimations.STAND_UP, age, e.running() ? 2.2f : 1f);   // assustada levanta num pulo
         animate(e.alertIn, ReindeerAnimations.ALERT_IN, age);
         animate(e.alertLook, ReindeerAnimations.ALERT_LOOK, age);
         animate(e.alertOut, ReindeerAnimations.ALERT_OUT, age);
@@ -82,9 +88,10 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         animate(e.toss, ReindeerAnimations.HEAD_TOSS, age);
         animate(e.stomp, ReindeerAnimations.STOMP, age);
         animate(e.look, ReindeerAnimations.LOOK, age);
-        animate(e.takeoff, ReindeerAnimations.TAKEOFF, age);
-        animate(e.fly, ReindeerAnimations.FLY, age);
-        animate(e.hover, ReindeerAnimations.HOVER, age);
+        float hovering = Mth.lerp(pt, e.hoveringO, e.hovering);
+        play(e.takeoff, ReindeerAnimations.TAKEOFF, age, 1 - air);
+        play(e.fly, ReindeerAnimations.FLY, age, air * (1 - hovering));
+        play(e.hover, ReindeerAnimations.HOVER, age, air * hovering);
 
         // galhada: cresce com a idade; femeas menores; cada rena tem o seu tamanho
         float s = ANTLER[Mth.clamp(e.antlerStage(), 0, 3)] * e.antlerScale() * (e.male() ? 1f : 0.7f);
@@ -97,5 +104,16 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
             a.x += (1 - k) * bx; a.y += (1 - k) * baseY; a.z += (1 - k) * baseZ;
         }
         harness.visible = e.hitched();
+    }
+
+    // um passo: a animacao inteira cobre "length" pixels de chao (os mesmos numeros de STRIDE em reindeer_anims.py)
+    private void stride(AnimationDefinition a, float length, float px, float weight) {
+        if (weight > 0.001f) KeyframeAnimations.animate(this, a, (long) (px / length * a.lengthInSeconds() * 1000), weight, tmp);
+    }
+
+    // como animate(), mas com peso (para entrar e sair aos poucos)
+    private void play(AnimationState st, AnimationDefinition a, float age, float weight) {
+        st.updateTime(age, 1f);
+        if (weight > 0.001f) st.ifStarted(x -> KeyframeAnimations.animate(this, a, x.getAccumulatedTime(), weight, tmp));
     }
 }

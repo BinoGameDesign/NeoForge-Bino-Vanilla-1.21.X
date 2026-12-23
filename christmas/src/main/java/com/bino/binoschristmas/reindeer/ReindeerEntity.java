@@ -127,6 +127,9 @@ public class ReindeerEntity extends Animal {
             standUp = new AnimationState(), alertIn = new AnimationState(), alertLook = new AnimationState(), alertOut = new AnimationState(),
             shake = new AnimationState(), nuzzle = new AnimationState(), spar = new AnimationState(), discovery = new AnimationState(),
             toss = new AnimationState(), stomp = new AnimationState(), look = new AnimationState(), takeoff = new AnimationState(), fly = new AnimationState(), hover = new AnimationState();
+    // cliente (23/12): distancia andada (o casco no chao nao escorrega) e misturas suaves, com o valor do tick anterior (O):
+    // gait 0 = passo, 1 = trote, 2 = galope; air = quanto do voo ja entrou; hovering = pairando (1) ou galopando no ar (0)
+    public float walked, walkedO, gait, gaitO, air, airO, hovering, hoveringO;
     public boolean hitchRunning;   // cliente: o treno esta rapido (pernas correndo)
     public boolean hitchFlying;    // cliente: o treno esta voando
     private int fidget = 60, takeoffEnd;
@@ -469,14 +472,30 @@ public class ReindeerEntity extends Animal {
     private void clientTick() {
         int s = state();
         if (s != shownState) {
-            leave(shownState);
-            enter(s);
+            if (shownState == DIG && s == GRAZE) { paw.stop(); chew.start(tickCount); }   // achou a comida: a cabeca ja esta embaixo
+            else { leave(shownState); enter(s); }
             shownState = s;
         }
-        idleAnim.animateWhen(s == IDLE && !isInWater() && walkAnimation.speed() < 0.1f, tickCount);
-        if (getVehicle() instanceof SleighEntity sl) hitchedClient(sl);
-        else if (hitchFlying || takeoff.isStarted() || fly.isStarted() || hover.isStarted()) { hitchFlying = false; takeoff.stop(); fly.stop(); hover.stop(); }
+        idleAnim.animateWhen(s == IDLE && !isInWater(), tickCount);   // some aos poucos andando (peso no ReindeerModel)
+        SleighEntity sleigh = getVehicle() instanceof SleighEntity sl ? sl : null;
+        gaitClient(sleigh != null ? sleigh.visualSpeed() : new Vec3(getX() - xo, 0, getZ() - zo).length());
+        if (sleigh != null) hitchedClient(sleigh);
+        else { hitchRunning = hitchFlying = false; takeoff.stop(); }
+        airO = air;
+        air = Mth.clamp(air + (hitchFlying && (!takeoff.isStarted() || tickCount >= takeoffEnd - 8) ? 0.125f : -0.125f), 0f, 1f);
+        if (air == 0 && !hitchFlying) { fly.stop(); hover.stop(); }
         clientFx();
+    }
+
+    // tamanho desenhado (o mesmo do ReindeerRenderer): filhote da mais passos para andar o mesmo tanto
+    public float size() { return isBaby() ? 0.55f : male() ? 1.04f : 0.96f; }
+
+    // passo, trote ou galope pela velocidade em relacao ao tamanho; com folga para nao ficar trocando
+    private void gaitClient(double v) {
+        walkedO = walked; gaitO = gait;
+        walked += (float) (v / size());
+        int target = running() || hitchRunning ? 2 : v / size() > (gait > 0.5f ? 0.11 : 0.13) ? 1 : 0;
+        gait += Mth.clamp(target - gait, -0.15f, 0.15f);
     }
 
     // (14/12) defasagem propria de cada rena (0-39 ticks), fixa: vem do UUID
@@ -488,16 +507,18 @@ public class ReindeerEntity extends Animal {
         boolean flying = sl.flying();
         walkAnimation.update(flying ? 0f : (float) Math.min(1, v * 4), 0.4f);
         hitchRunning = v > 0.2;
-        if (flying && !hitchFlying) { takeoff.start(tickCount); takeoffEnd = tickCount + 20; fly.stop(); hover.stop(); }   // decolando
-        if (!flying && hitchFlying) { takeoff.stop(); fly.stop(); hover.stop(); }
+        if (flying && !hitchFlying) { takeoff.start(tickCount); takeoffEnd = tickCount + 20; }   // decolando
+        if (!flying && hitchFlying) takeoff.stop();
         hitchFlying = flying;
-        if (flying && !takeoff.isStarted()) {
+        hoveringO = hovering;
+        if (flying) {
             // (04/12) parado no ar: paira (remando devagar); andando: galopa no ar. Com folga para nao ficar trocando
-            double v3 = sl.speed3d();
-            boolean still = hover.isStarted() ? v3 < 0.09 : v3 < 0.05;
+            // (23/12) os dois tocam juntos durante o voo e so o peso muda (ReindeerModel), sem tranco na troca
+            boolean still = sl.speed3d() < (hovering > 0.5f ? 0.09 : 0.05);
+            hovering = Mth.clamp(hovering + (still ? 0.1f : -0.1f), 0f, 1f);
             // (14/12) cada rena comeca o ciclo num ponto diferente: a parelha nao bate as pernas junto
-            if (still && !hover.isStarted()) { fly.stop(); hover.start(tickCount - phaseTicks()); }
-            if (!still && !fly.isStarted()) { hover.stop(); fly.start(tickCount - phaseTicks()); }
+            fly.startIfStopped(tickCount - phaseTicks());
+            hover.startIfStopped(tickCount - phaseTicks());
         }
         if (takeoff.isStarted() && tickCount >= takeoffEnd) takeoff.stop();
         // parada: mexe a cabeca, bate a pata, olha em volta (cada uma no seu tempo)
@@ -576,7 +597,7 @@ public class ReindeerEntity extends Animal {
         double s = getScale() * (isBaby() ? 0.55 : 1);
         boolean down = state() == GRAZE || state() == DIG;
         boolean lying = state() == REST;
-        double fwd = (down ? 1.25 : 1.05) * s, up = (down ? 0.45 : lying ? 1.2 : 1.68) * s;
+        double fwd = (down ? 0.8 : lying ? 1.28 : 1.25) * s, up = (down ? 0.1 : lying ? 0.8 : 1.45) * s;
         return getPosition(pt).add(-Mth.sin(yaw) * fwd, up, Mth.cos(yaw) * fwd);
     }
 

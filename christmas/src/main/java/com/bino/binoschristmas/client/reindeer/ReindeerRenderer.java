@@ -56,7 +56,7 @@ public class ReindeerRenderer extends MobRenderer<ReindeerEntity, ReindeerModel>
 
     @Override
     protected void scale(ReindeerEntity e, PoseStack ps, float pt) {
-        float s = e.isBaby() ? 0.55f : e.male() ? 1.04f : 0.96f;
+        float s = e.size();
         ps.scale(s, s, s);
     }
 

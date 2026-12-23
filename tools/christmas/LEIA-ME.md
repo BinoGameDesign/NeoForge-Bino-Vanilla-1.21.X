@@ -25,10 +25,13 @@ Tudo aqui é rascunho meu para você refinar. Depois de editar um arquivo, **nã
 Em `LightsKnotRenderer.PALETTE` (vermelho, verde, azul, amarelo, laranja). Jeitos de piscar em `brightness()`.
 
 ## Rena (`tools/blockbench/christmas/reindeer.bbmodel`)
-- Gerada por `gen_reindeer.py` (junto com as texturas `textures/entity/reindeer/reindeer_brown|grey|pale.png`, `rudolph.png` e `rudolph_glow.png`). Depois de editar no Blockbench, **não rode mais o script**.
+- Nasceu no `gen_reindeer.py`, que está obsoleto e **não deve ser rodado**: ele sobrescreve o modelo do Bino (junto com as texturas `textures/entity/reindeer/reindeer_brown|grey|pale.png`, `rudolph.png` e `rudolph_glow.png`).
 - Ossos que o código usa (não renomeie): `root`, `body`, `neck`, `head`, `ear_l`, `ear_r`, `antler_l`, `antler_r`, `nose`, `tail`, `harness`, `leg_fl/fr/bl/br`, `shin_fl/fr/bl/br`.
 - `harness` (coleira vermelha com sinos) só aparece quando a rena está atrelada ao trenó. As galhadas são escaladas pelo código conforme a idade.
-- Animações usadas pelo código (pode mudar à vontade, mas mantenha os nomes): walk, run, swim, idle, head_down, head_up, chew, paw, lie_down, breathe, stand_up, alert_in, alert_look, alert_out, shake, nuzzle, spar, discovery.
+- Animações usadas pelo código (pode mudar à vontade, mas mantenha os nomes): walk, trot (desde 23/12), run, swim, idle, head_down, head_up, chew, paw, lie_down, breathe, stand_up, alert_in, alert_look, alert_out, shake, nuzzle, spar, discovery.
+  - Desde 23/12 elas saem de `reindeer_anims.py` (só cria as que faltam; com o nome da animação ele refaz e apaga o que foi editado nela). As pernas são filhas do `body`.
+  - `walk`, `trot`, `run` e `swim` andam pela distância: a animação inteira cobre 24, 38, 58 e 22 px de chão. Se mudar o tamanho da passada, mude o número em `ReindeerModel.setupAnim`.
+  - `paw` dura 84 ticks no jogo e solta neve a cada patada (`ReindeerGoals`, `DIG_TICKS`).
   - `head_down`, `lie_down` e `alert_in` são "once" e ficam paradas na última pose; `head_up`, `stand_up` e `alert_out` voltam dessa pose para o normal.
 - `rudolph_glow.png`: só o que for pintado aqui brilha no escuro (hoje é só o nariz).
 - Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/reindeer.bbmodel com.bino.binoschristmas.client.reindeer Reindeer christmas/src/main/java/com/bino/binoschristmas/client/reindeer`
