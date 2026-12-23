@@ -26,6 +26,9 @@ public final class ClientSetup {
         e.registerEntityRenderer(ChristmasRegistry.GINGERBREAD_MAN.get(), GingerClient.MobRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.REINDEER.get(), com.bino.binoschristmas.client.reindeer.ReindeerRenderer::new);
         e.registerEntityRenderer(ChristmasRegistry.SLEIGH.get(), com.bino.binoschristmas.client.sleigh.SleighRenderer::new);
+        e.registerEntityRenderer(ChristmasRegistry.KRAMPUS.get(), com.bino.binoschristmas.client.krampus.KrampusRenderer::new);
+        e.registerEntityRenderer(ChristmasRegistry.KRAMPUS_SNOWBALL.get(), com.bino.binoschristmas.client.krampus.KrampusSnowballRenderer::new);
+        e.registerBlockEntityRenderer(ChristmasRegistry.RUDOLPH_SKULL_BE.get(), com.bino.binoschristmas.client.krampus.RudolphSkullRenderer::new);
         com.bino.binoschristmas.client.sleigh.SleighClient.install();
         e.registerBlockEntityRenderer(ChristmasRegistry.PRESENT_BE.get(), com.bino.binoschristmas.client.present.PresentRenderer::new);
     }
@@ -67,7 +70,7 @@ public final class ClientSetup {
                 if (r == null) r = new com.bino.binoschristmas.client.bb.BBItemRenderer();
                 return r;
             }
-        }, ChristmasRegistry.CANDY_CANE.get(), ChristmasRegistry.CHRISTMAS_LIGHTS.get());
+        }, ChristmasRegistry.CANDY_CANE.get(), ChristmasRegistry.CHRISTMAS_LIGHTS.get(), ChristmasRegistry.RUDOLPH_SKULL_ITEM.get());
     }
 
     @SubscribeEvent

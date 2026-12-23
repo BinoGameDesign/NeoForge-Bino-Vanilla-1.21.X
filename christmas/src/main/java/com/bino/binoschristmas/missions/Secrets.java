@@ -31,9 +31,9 @@ public final class Secrets {
     public static final String AVALANCHE = "secret/avalanche", SNOW_SHOWER = "secret/snow_shower", THIN_ICE = "secret/thin_ice",
             ICICLE = "secret/icicle", SOAKED = "secret/soaked", ANTLER_FIGHT = "secret/antler_fight", GOLEM_PIE = "secret/golem_pie",
             FULL_CHOIR = "secret/full_choir", FULL_SLEIGH = "secret/full_sleigh", SKY_GIFT = "secret/sky_gift",
-            REAL_CHRISTMAS = "secret/real_christmas";
+            REAL_CHRISTMAS = "secret/real_christmas", KRAMPUS = "secret/krampus";
     public static final List<String> ALL = List.of(AVALANCHE, SNOW_SHOWER, THIN_ICE, ICICLE, SOAKED, ANTLER_FIGHT, GOLEM_PIE,
-            FULL_CHOIR, FULL_SLEIGH, SKY_GIFT, REAL_CHRISTMAS);
+            FULL_CHOIR, FULL_SLEIGH, SKY_GIFT, REAL_CHRISTMAS, KRAMPUS);
     static final String HINTS = "binoschristmas_hints";
     static final int HINT_TIERS = 3, HINT_WAIT = 24000;   // 1 dia do jogo entre uma carta e a mais clara
 

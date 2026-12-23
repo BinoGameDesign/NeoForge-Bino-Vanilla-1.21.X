@@ -95,6 +95,8 @@ public final class RudolphCinematic {
     }
 
     public static boolean active() { return deer != null; }
+    // sem andar, sem HUD e sem mao: vale para esta cena e para as do Krampus
+    private static boolean locked() { return active() || com.bino.binoschristmas.client.krampus.KrampusCinematic.active(); }
 
     // ---------------------------------------------------------------- leitura dos quadros
     private static float[] row(float[][] rows, float time) {   // time em ticks
@@ -262,19 +264,19 @@ public final class RudolphCinematic {
 
     @SubscribeEvent
     public static void onInput(MovementInputUpdateEvent e) {
-        if (!active()) return;
+        if (!locked()) return;
         var in = e.getInput();
         in.forwardImpulse = 0; in.leftImpulse = 0; in.up = in.down = in.left = in.right = false; in.jumping = false; in.shiftKeyDown = false;
     }
 
     @SubscribeEvent
-    public static void onHud(RenderGuiLayerEvent.Pre e) { if (active()) e.setCanceled(true); }
+    public static void onHud(RenderGuiLayerEvent.Pre e) { if (locked()) e.setCanceled(true); }
 
     @SubscribeEvent
-    public static void onHand(RenderHandEvent e) { if (active()) e.setCanceled(true); }
+    public static void onHand(RenderHandEvent e) { if (locked()) e.setCanceled(true); }
 
     @SubscribeEvent
-    public static void onOutline(RenderHighlightEvent.Block e) { if (active()) e.setCanceled(true); }
+    public static void onOutline(RenderHighlightEvent.Block e) { if (locked()) e.setCanceled(true); }
 
     // barras de cinema e o nome
     @SubscribeEvent

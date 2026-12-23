@@ -1,6 +1,7 @@
 package com.bino.binoschristmas.cane;
 
 import com.bino.binoschristmas.ChristmasRegistry;
+import com.bino.binoschristmas.krampus.KrampusEntity;
 import net.minecraft.core.particles.ItemParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.server.level.ServerLevel;
@@ -30,7 +31,7 @@ public class CandyBallEntity extends ThrowableItemProjectile {
 
     public CandyBallEntity(EntityType<? extends CandyBallEntity> type, Level level) { super(type, level); }
 
-    public static CandyBallEntity shoot(Player owner, Vec3 from, Vec3 target) {
+    public static CandyBallEntity shoot(LivingEntity owner, Vec3 from, Vec3 target) {
         CandyBallEntity b = new CandyBallEntity(ChristmasRegistry.CANDY_BALL.get(), owner.level());
         b.setOwner(owner);
         b.setPos(from);
@@ -39,7 +40,7 @@ public class CandyBallEntity extends ThrowableItemProjectile {
     }
 
     // velocidade inicial para cair exatamente no alvo, contando a gravidade e o freio do ar do jogo
-    static Vec3 launch(Vec3 from, Vec3 to) {
+    public static Vec3 launch(Vec3 from, Vec3 to) {
         Vec3 d = to.subtract(from);
         double h = Math.sqrt(d.x * d.x + d.z * d.z);
         int t = (int) Math.max(10, Math.min(34, h * 0.9 + 8));            // ticks de voo
@@ -78,7 +79,14 @@ public class CandyBallEntity extends ThrowableItemProjectile {
             if (le.position().distanceToSqr(at) > reach * reach) continue;
             if (le.getType().is(Tags.EntityTypes.BOSSES) || le.getType().is(IMMUNE)) continue;   // chefes nao viram biscoito
             if (le instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
-            if (le.addEffect(new MobEffectInstance(ChristmasRegistry.GINGERBREAD, CandyCaneItem.DURATION, 0, false, true, true), owner)
+            int time = CandyCaneItem.DURATION;
+            if (owner instanceof KrampusEntity) {   // (23/12) bola do Krampus: so jogador, por menos tempo e com um descanso depois
+                long now = sl.getGameTime();
+                if (!(le instanceof Player) || now < le.getPersistentData().getLong(SAFE)) continue;
+                time = KrampusEntity.COOKIE;
+                le.getPersistentData().putLong(SAFE, now + time + KrampusEntity.COOKIE_SAFE);
+            }
+            if (le.addEffect(new MobEffectInstance(ChristmasRegistry.GINGERBREAD, time, 0, false, true, true), owner)
                     && owner instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.COOKIE);   // missao
         }
         setPos(at);
@@ -89,6 +97,7 @@ public class CandyBallEntity extends ThrowableItemProjectile {
         discard();
     }
 
+    private static final String SAFE = "binoschristmas_cookie_safe";   // hora do mundo ate quando o Krampus nao transforma de novo
     private boolean trail;   // cliente: rastro ja comecou
 
     @Override

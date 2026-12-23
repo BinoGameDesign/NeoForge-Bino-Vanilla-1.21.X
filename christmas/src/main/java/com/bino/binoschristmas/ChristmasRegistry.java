@@ -104,6 +104,26 @@ public final class ChristmasRegistry {
     public static final DeferredItem<SleighItem> SLEIGH_ITEM = ITEMS.register("sleigh",
             () -> new SleighItem(new Item.Properties().stacksTo(1)));
 
+    // ------------------------------------------------------------------ Krampus (23/12): chefe, bola de neve gigante e o cranio que chama ele
+    public static final DeferredHolder<EntityType<?>, EntityType<com.bino.binoschristmas.krampus.KrampusEntity>> KRAMPUS = ENTITIES.register("krampus",
+            () -> EntityType.Builder.<com.bino.binoschristmas.krampus.KrampusEntity>of(com.bino.binoschristmas.krampus.KrampusEntity::new, MobCategory.MONSTER)
+                    .sized(2.6f, 3.6f).eyeHeight(3.0f).clientTrackingRange(10).updateInterval(1).build("krampus"));
+    public static final DeferredHolder<EntityType<?>, EntityType<com.bino.binoschristmas.krampus.KrampusSnowball>> KRAMPUS_SNOWBALL = ENTITIES.register("krampus_snowball",
+            () -> EntityType.Builder.<com.bino.binoschristmas.krampus.KrampusSnowball>of(com.bino.binoschristmas.krampus.KrampusSnowball::new, MobCategory.MISC)
+                    .sized(1.1f, 1.1f).clientTrackingRange(8).updateInterval(1).build("krampus_snowball"));
+    public static final net.neoforged.neoforge.registries.DeferredBlock<com.bino.binoschristmas.krampus.RudolphSkullBlock> RUDOLPH_SKULL = BLOCKS.register("rudolph_skull",
+            () -> new com.bino.binoschristmas.krampus.RudolphSkullBlock(BlockBehaviour.Properties.of().strength(1f).sound(SoundType.BONE_BLOCK).noOcclusion()
+                    .pushReaction(net.minecraft.world.level.material.PushReaction.DESTROY)));
+    public static final DeferredItem<BlockItem> RUDOLPH_SKULL_ITEM = ITEMS.registerSimpleBlockItem("rudolph_skull", RUDOLPH_SKULL,
+            new Item.Properties().rarity(net.minecraft.world.item.Rarity.EPIC).stacksTo(16));
+    @SuppressWarnings("DataFlowIssue")
+    public static final DeferredHolder<BlockEntityType<?>, BlockEntityType<com.bino.binoschristmas.krampus.RudolphSkullBlock.Entity>> RUDOLPH_SKULL_BE = BLOCK_ENTITIES.register("rudolph_skull",
+            () -> BlockEntityType.Builder.of(com.bino.binoschristmas.krampus.RudolphSkullBlock.Entity::new, RUDOLPH_SKULL.get()).build(null));
+    public static final DeferredHolder<SoundEvent, SoundEvent> KRAMPUS_AMBIENT = sound("krampus.ambient"), KRAMPUS_HURT = sound("krampus.hurt"), KRAMPUS_STEP = sound("krampus.step"),
+            KRAMPUS_ROAR = sound("krampus.roar"), KRAMPUS_SWING = sound("krampus.swing"), KRAMPUS_SLAM = sound("krampus.slam"), KRAMPUS_DASH = sound("krampus.dash"),
+            KRAMPUS_CHAIN = sound("krampus.chain"), KRAMPUS_BELLS = sound("krampus.bells"), KRAMPUS_BURST = sound("krampus.burst"), KRAMPUS_THROW = sound("krampus.throw"),
+            KRAMPUS_HOOK = sound("krampus.hook"), KRAMPUS_CRACK = sound("krampus.crack"), KRAMPUS_CREAK = sound("krampus.creak"), KRAMPUS_WIND = sound("krampus.wind");
+
     // ------------------------------------------------------------------ sons (por enquanto apontam para sons do proprio jogo: sounds.json)
     // (07/12) sons da bengala doce feitos pelo Bino (sounds/cane/*.ogg)
     public static final DeferredHolder<SoundEvent, SoundEvent> CANE_CHARGE = sound("cane.charge");
@@ -243,6 +263,7 @@ public final class ChristmasRegistry {
                 out.accept(REINDEER_SPAWN_EGG.get());
                 out.accept(GINGERBREAD_MAN_SPAWN_EGG.get());
                 out.accept(RUDOLPH_SPAWN_EGG.get());
+                out.accept(RUDOLPH_SKULL_ITEM.get());
             }).build());
 
     public static void register(IEventBus bus) {
@@ -263,6 +284,7 @@ public final class ChristmasRegistry {
 
     private static void attributes(EntityAttributeCreationEvent e) {
         e.put(REINDEER.get(), ReindeerEntity.createAttributes().build());
+        e.put(KRAMPUS.get(), com.bino.binoschristmas.krampus.KrampusEntity.createAttributes().build());
         e.put(GINGERBREAD_MAN.get(), com.bino.binoschristmas.cookie.GingerbreadManEntity.createAttributes().build());
     }
 

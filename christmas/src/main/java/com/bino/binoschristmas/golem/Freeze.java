@@ -141,6 +141,11 @@ public final class Freeze {
         // bola de golem nao acerta os amigos dele (o dono, aldeoes, outros golens): passa direto
         if (ball.getOwner() instanceof SnowGolem g) {
             Entity t = hit.getEntity();
+            if (GolemDuck.has(g, GolemDuck.EVIL)) {   // bonecos do Krampus: so gelam jogador, e biscoito nao congela
+                if (!(t instanceof net.minecraft.world.entity.player.Player) || com.bino.binoschristmas.cane.GingerServer.ginger(t)) e.setCanceled(true);
+                else add((LivingEntity) t, PER_HIT);
+                return;
+            }
             if (t instanceof SnowGolem || t instanceof net.minecraft.world.entity.npc.AbstractVillager || t instanceof net.minecraft.world.entity.animal.IronGolem
                     || GolemData.of(g).ownedBy(t.getUUID())) { e.setCanceled(true); return; }
         }

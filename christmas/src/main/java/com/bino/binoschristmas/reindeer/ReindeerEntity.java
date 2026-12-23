@@ -198,6 +198,16 @@ public class ReindeerEntity extends Animal {
     public int coat() { return Math.min(2, (dna() >> 10) & 3); }
     public static int randomDna(RandomSource r) { return r.nextInt(1 << 12); }
 
+    // (23/12) creeper carregado matou o Rudolph: cai o cranio, como as cabecas do jogo (e o que chama o Krampus)
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel level, net.minecraft.world.damagesource.DamageSource source, boolean recentlyHit) {
+        super.dropCustomDeathLoot(level, source, recentlyHit);
+        if (isRudolph() && source.getEntity() instanceof net.minecraft.world.entity.monster.Creeper c && c.canDropMobsSkull()) {
+            c.increaseDroppedSkulls();
+            spawnAtLocation(ChristmasRegistry.RUDOLPH_SKULL_ITEM.get());
+        }
+    }
+
     public boolean isRudolph() { return entityData.get(VARIANT) == 1; }
     public void setRudolph(boolean b) { entityData.set(VARIANT, b ? 1 : 0); }
     public int state() { return entityData.get(STATE); }

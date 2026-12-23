@@ -96,3 +96,10 @@ O presente é desenhado em código (o tamanho muda com o que tem dentro), então
 - **Verso** (128,0) 128x160: aparece por fora do rolo.
 - **Fita** em volta do rolo (0,160) 12x64 e **laço** (16,160) 28x20.
 - Câmera, tempos e mãos: `client/scene/LetterScene`. O ícone do inventário continua em `textures/item/santa_letter.png`.
+
+## Krampus e crânio do Rudolph (23/12)
+- Modelo e animações: `assets/binoschristmas/bbmodel/krampus.bbmodel`. O jogo lê direto dele: salve no Blockbench e aperte F3+T. Não mude nomes de ossos nem de animações.
+- `tools/blockbench/christmas/krampus_anims.py` só cria animações que faltam. Com o nome de uma, refaz essa e perde o que foi editado nela. `krampus_v2.py` refaz o modelo inteiro.
+- Crânio: `bbmodel/rudolph_skull_3d.bbmodel` (bloco, item e cabeça do boneco da invocação).
+- Câmeras: `cinematics/krampus_arrival.json` e `krampus_death.json`, em blocos a partir dele [direita, frente, cima]. Também recarregam com F3+T.
+- Vida, dano e tempos: começo de `krampus/KrampusEntity.java`. Sons: `krampus.*` no `sounds.json` (por enquanto são sons do jogo mais graves).

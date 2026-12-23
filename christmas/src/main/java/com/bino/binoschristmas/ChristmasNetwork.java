@@ -19,6 +19,10 @@ public final class ChristmasNetwork {
     @SubscribeEvent
     public static void register(RegisterPayloadHandlersEvent event) {
         PayloadRegistrar r = event.registrar("1");
+        r.playToServer(com.bino.binoschristmas.krampus.KrampusEvents.Skip.TYPE, com.bino.binoschristmas.krampus.KrampusEvents.Skip.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.krampus.KrampusEvents.handleSkip((ServerPlayer) ctx.player(), m)));
+        r.playToClient(com.bino.binoschristmas.krampus.KrampusEvents.Scene.TYPE, com.bino.binoschristmas.krampus.KrampusEvents.Scene.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.krampusScene(m.id())));
         r.playToServer(com.bino.binoschristmas.missions.Secrets.HintRequest.TYPE, com.bino.binoschristmas.missions.Secrets.HintRequest.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.missions.Secrets.onHint((ServerPlayer) ctx.player(), m)));
         r.playToServer(CaneThrow.TYPE, CaneThrow.CODEC, (m, ctx) -> ctx.enqueueWork(() -> GingerServer.onThrow((ServerPlayer) ctx.player(), m)));

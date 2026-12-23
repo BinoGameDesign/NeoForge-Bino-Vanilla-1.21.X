@@ -23,6 +23,18 @@ public class SnowGolemRenderer extends MobRenderer<SnowGolem, SnowGolemModel> {
     public SnowGolemRenderer(EntityRendererProvider.Context ctx) {
         super(ctx, new SnowGolemModel(ctx.bakeLayer(SnowGolemModel.LAYER)), 0.5f);
         addLayer(new Pumpkin(this, ctx.getItemRenderer()));
+        addLayer(new RenderLayer<>(this) {   // (23/12) bonecos do Krampus: olhos vermelhos acesos
+            @Override
+            public void render(PoseStack ps, MultiBufferSource buf, int light, SnowGolem g, float limb, float limbAmt, float pt, float age, float yaw, float pitch) {
+                if (!com.bino.binoschristmas.golem.GolemDuck.has(g, com.bino.binoschristmas.golem.GolemDuck.EVIL) || g.isInvisible()) return;
+                ps.pushPose();
+                getParentModel().toHead(ps);
+                var vc = buf.getBuffer(net.minecraft.client.renderer.RenderType.eyes(ResourceLocation.withDefaultNamespace("textures/misc/white.png")));
+                getParentModel().eyeL.render(ps, vc, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0xFFFF1A10);
+                getParentModel().eyeR.render(ps, vc, 0xF000F0, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY, 0xFFFF1A10);
+                ps.popPose();
+            }
+        });
     }
 
     @Override public ResourceLocation getTextureLocation(SnowGolem g) { return TEX; }

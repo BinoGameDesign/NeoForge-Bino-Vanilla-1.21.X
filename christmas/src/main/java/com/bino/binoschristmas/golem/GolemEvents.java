@@ -68,6 +68,7 @@ public final class GolemEvents {
     @SubscribeEvent
     public static void join(EntityJoinLevelEvent e) {
         if (!(e.getEntity() instanceof SnowGolem g) || e.getLevel().isClientSide) return;
+        if (com.bino.binoschristmas.krampus.EvilSnowman.is(g)) { com.bino.binoschristmas.krampus.EvilSnowman.install(g); return; }   // boneco do Krampus: outra IA
         GolemGoals.install(g);
         GolemData d = GolemData.of(g);
         if (!e.loadedFromDisk() && d.owner == null && d.mode == GolemData.WILD) {
@@ -130,7 +131,7 @@ public final class GolemEvents {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void interact(PlayerInteractEvent.EntityInteract e) {
-        if (!(e.getTarget() instanceof SnowGolem g) || e.getHand() != InteractionHand.MAIN_HAND) return;
+        if (!(e.getTarget() instanceof SnowGolem g) || e.getHand() != InteractionHand.MAIN_HAND || GolemDuck.has(g, GolemDuck.EVIL)) return;
         Player p = e.getEntity();
         ItemStack s = e.getItemStack();
         if (s.is(Items.SHEARS)) return;   // tirar a abobora: o do jogo
@@ -280,6 +281,7 @@ public final class GolemEvents {
     public static void tick(EntityTickEvent.Post e) {
         if (!(e.getEntity() instanceof SnowGolem g) || g.level().isClientSide || !g.isAlive()) return;
         if ((g.tickCount + g.getId()) % 20 != 0) return;
+        if (GolemDuck.has(g, GolemDuck.EVIL)) { com.bino.binoschristmas.krampus.EvilSnowman.eachSecond(g); return; }
         GolemData d = GolemData.of(g);
         long now = g.level().getGameTime();
         heat(g, d, now);

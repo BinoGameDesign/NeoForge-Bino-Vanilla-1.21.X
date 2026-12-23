@@ -26,7 +26,8 @@ public class CandyBallRenderer extends EntityRenderer<CandyBallEntity> {
             ps.translate(0, 0.1, 0);
             ps.mulPose(Axis.YP.rotationDegrees(t * 17f));
             ps.mulPose(Axis.XP.rotationDegrees(t * 23f));
-            ps.scale(SCALE / 16f, SCALE / 16f, SCALE / 16f);
+            float s = (e.getOwner() instanceof com.bino.binoschristmas.krampus.KrampusEntity ? 1.1f : SCALE) / 16f;   // (23/12) a do Krampus e enorme
+            ps.scale(s, s, s);
             ps.translate(-8, -8, -8);
             m.render(ps, buf, 0xF000F0, OverlayTexture.NO_OVERLAY);
             ps.popPose();

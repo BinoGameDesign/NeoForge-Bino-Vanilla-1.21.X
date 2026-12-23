@@ -101,6 +101,10 @@ def pose(p, prev):
     f.add("arma_mao"); f.add("bengala_haste"); f.add("bengala_gancho"); f.add("bola_doce"); f.add("bola_mao")
     if p["back"] is not None:                 # a bengala das costas solta, onde eu mandar
         g, D, X = p["back"]; R = Ru.T @ basis(D, X) @ BACK.T; o = O["arma"]; f.set("arma", R, Ru.T @ (V(*g) - f.W["Upper"][1]) - o - R @ (BACK_P - o))
+    up_ = p["root"][1]                        # se ergueu: a base de neve estica e continua no chao
+    if up_ > 0 and not p["under"]:
+        f.add("rastro", (0, 0, 0), (0, -up_, 0)); f.add("Bottom", p["bot"], add(p["bpos"], (0, -.55 * up_, 0))); sc = p["scale"]; b0 = sc.get("Bottom", 1); b0 = b0 if isinstance(b0, tuple) else (b0,) * 3
+        p["scale"] = {**sc, "Bottom": (b0[0], b0[1] * (1 + .05 * up_), b0[2])}
     f.scl = {b: V(*(v if isinstance(v, tuple) else (v,) * 3)) for b, v in p["scale"].items()}
     f.free_back = p["back"] is not None
     return f
@@ -477,4 +481,4 @@ if __name__ == "__main__":
     check(); old = {a["name"].split(".")[-1]: a for a in M["animations"]}
     new = [n for n in ANIMS if n in redo or n not in old]; made = {n: build(n) for n in new}
     M["animations"] = [made.get(n) or old[n] for n in ANIMS] + [a for n, a in old.items() if n not in ANIMS]
-    json.dump(M, open(FILE, "w"), ensure_ascii=False); print("refeitas:", ", ".join(new) or "nenhuma", "|", os.path.getsize(FILE) // 1024, "KB")
+    json.dump(M, open(FILE, "w"), ensure_ascii=False, separators=(",", ":")); print("refeitas:", ", ".join(new) or "nenhuma", "|", os.path.getsize(FILE) // 1024, "KB")

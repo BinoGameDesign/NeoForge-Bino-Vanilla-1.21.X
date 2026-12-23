@@ -25,7 +25,12 @@ public abstract class CameraSleighSceneMixin {
     private void binoschristmas$sleighScene(BlockGetter level, Entity entity, boolean detachedIn, boolean thirdPersonReverse,
                                             float partialTick, CallbackInfo ci) {
         Camera self = (Camera) (Object) this;
-        if (com.bino.binoschristmas.client.reindeer.RudolphCinematic.active()) {   // (23/12) cena de descoberta, camera do Blender
+        if (com.bino.binoschristmas.client.krampus.KrampusCinematic.active()) {   // (23/12) chegada e morte do Krampus
+            var pose = com.bino.binoschristmas.client.krampus.KrampusCinematic.camera(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
+            setRotation(pose.yaw(), pose.pitch(), pose.roll());
+            setPosition(pose.pos());
+            detached = true;
+        } else if (com.bino.binoschristmas.client.reindeer.RudolphCinematic.active()) {   // (23/12) cena de descoberta, camera do Blender
             var pose = com.bino.binoschristmas.client.reindeer.RudolphCinematic.camera(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
             if (pose == null) return;
             setRotation(pose.yaw(), pose.pitch(), pose.roll());

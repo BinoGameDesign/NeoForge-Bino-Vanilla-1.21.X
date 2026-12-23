@@ -53,8 +53,16 @@ public class SnowGolemModel extends HierarchicalModel<SnowGolem> {
         scarfTail.zRot += Mth.sin(age * 0.13f) * 0.04f;
     }
 
+    /** (23/12) invocacao do Krampus: o golem parado e sem a cabeca (no lugar vai o cranio do Rudolph) */
+    public void renderHeadless(PoseStack ps, net.minecraft.client.renderer.MultiBufferSource buf, int light) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        head.visible = false;
+        renderToBuffer(ps, buf.getBuffer(renderType(SnowGolemRenderer.TEX)), light, net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+        head.visible = true;
+    }
+
     /** leva o PoseStack ate a cabeca (passando pelos ossos de cima), para a abobora ir junto */
-    void toHead(PoseStack ps) {
+    public void toHead(PoseStack ps) {
         root.translateAndRotate(ps);
         all.translateAndRotate(ps);
         superior.translateAndRotate(ps);

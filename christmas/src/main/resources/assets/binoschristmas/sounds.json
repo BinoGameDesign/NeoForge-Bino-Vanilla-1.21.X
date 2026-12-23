@@ -327,5 +327,230 @@
         "name": "binoschristmas:cookie/revert3"
       }
     ]
+  },
+  "krampus.ambient": {
+    "subtitle": "subtitles.binoschristmas.krampus.ambient",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.ambient",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.polar_bear.warning",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "krampus.hurt": {
+    "subtitle": "subtitles.binoschristmas.krampus.hurt",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.hurt",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.wood.break",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "krampus.step": {
+    "subtitle": "subtitles.binoschristmas.krampus.step",
+    "sounds": [
+      {
+        "name": "minecraft:entity.iron_golem.step",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.snow.step",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "krampus.roar": {
+    "subtitle": "subtitles.binoschristmas.krampus.roar",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.roar",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.65
+      },
+      {
+        "name": "minecraft:entity.warden.roar",
+        "type": "event",
+        "volume": 0.8,
+        "pitch": 1.1
+      }
+    ]
+  },
+  "krampus.swing": {
+    "subtitle": "subtitles.binoschristmas.krampus.swing",
+    "sounds": [
+      {
+        "name": "minecraft:entity.player.attack.sweep",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "krampus.slam": {
+    "subtitle": "subtitles.binoschristmas.krampus.slam",
+    "sounds": [
+      {
+        "name": "minecraft:entity.generic.explode",
+        "type": "event",
+        "volume": 0.45,
+        "pitch": 0.8
+      },
+      {
+        "name": "minecraft:item.mace.smash_ground_heavy",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "krampus.dash": {
+    "subtitle": "subtitles.binoschristmas.krampus.dash",
+    "sounds": [
+      {
+        "name": "minecraft:entity.ravager.attack",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:entity.breeze.slide",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "krampus.chain": {
+    "subtitle": "subtitles.binoschristmas.krampus.chain",
+    "sounds": [
+      {
+        "name": "minecraft:block.chain.place",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      },
+      {
+        "name": "minecraft:block.chain.fall",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "krampus.bells": {
+    "subtitle": "subtitles.binoschristmas.krampus.bells",
+    "sounds": [
+      {
+        "name": "minecraft:block.bell.use",
+        "type": "event",
+        "volume": 0.7,
+        "pitch": 1.2
+      },
+      {
+        "name": "minecraft:block.note_block.bell",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.8
+      }
+    ]
+  },
+  "krampus.burst": {
+    "subtitle": "subtitles.binoschristmas.krampus.burst",
+    "sounds": [
+      {
+        "name": "minecraft:block.snow.break",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      },
+      {
+        "name": "minecraft:block.powder_snow.break",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.6
+      }
+    ]
+  },
+  "krampus.throw": {
+    "subtitle": "subtitles.binoschristmas.krampus.throw",
+    "sounds": [
+      {
+        "name": "minecraft:entity.snow_golem.shoot",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "krampus.hook": {
+    "subtitle": "subtitles.binoschristmas.krampus.hook",
+    "sounds": [
+      {
+        "name": "minecraft:entity.fishing_bobber.throw",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.5
+      },
+      {
+        "name": "minecraft:item.trident.throw",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "krampus.crack": {
+    "subtitle": "subtitles.binoschristmas.krampus.crack",
+    "sounds": [
+      {
+        "name": "minecraft:entity.zombie.break_wooden_door",
+        "type": "event",
+        "volume": 0.6,
+        "pitch": 0.7
+      }
+    ]
+  },
+  "krampus.creak": {
+    "subtitle": "subtitles.binoschristmas.krampus.creak",
+    "sounds": [
+      {
+        "name": "minecraft:block.wooden_door.open",
+        "type": "event",
+        "volume": 1,
+        "pitch": 0.5
+      }
+    ]
+  },
+  "krampus.wind": {
+    "subtitle": "subtitles.binoschristmas.krampus.wind",
+    "sounds": [
+      {
+        "name": "minecraft:item.elytra.flying",
+        "type": "event",
+        "volume": 0.5,
+        "pitch": 0.8
+      }
+    ]
   }
 }

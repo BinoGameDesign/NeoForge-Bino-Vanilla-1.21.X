@@ -9,6 +9,8 @@ public final class ClientBridge {
 
     public static void gingerSync(GingerSync m) { GingerClient.sync(m.id(), m.ticks()); }
 
+    public static void krampusScene(int id) { com.bino.binoschristmas.client.krampus.KrampusCinematic.start(id); }
+
     public static void rudolphSeen(int id) { com.bino.binoschristmas.client.reindeer.RudolphCinematic.start(id); }
 
     public static void trust(int id, int t) {
