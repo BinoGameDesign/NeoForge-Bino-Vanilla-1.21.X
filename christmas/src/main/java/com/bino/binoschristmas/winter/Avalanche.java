@@ -85,6 +85,8 @@ public final class Avalanche {
             n++;
         }
         level.playSound(null, at, SoundEvents.LIGHTNING_BOLT_THUNDER, SoundSource.WEATHER, 4f, 0.45f);
+        for (net.minecraft.server.level.ServerPlayer sp : level.players())   // missao secreta: estar perto quando ela desce
+            if (sp.blockPosition().distSqr(at) < 24 * 24) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Secrets.AVALANCHE);
         level.playSound(null, cols.get(0), SoundEvents.SNOW_BREAK, SoundSource.BLOCKS, 4f, 0.5f);
     }
 

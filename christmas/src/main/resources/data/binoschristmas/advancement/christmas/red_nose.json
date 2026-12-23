@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "binoschristmas:rudolph_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.red_nose.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.red_nose.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30,
+    "loot": [
+      "binoschristmas:missions/reward"
+    ]
+  },
+  "parent": "binoschristmas:christmas/chapter_3"
+}

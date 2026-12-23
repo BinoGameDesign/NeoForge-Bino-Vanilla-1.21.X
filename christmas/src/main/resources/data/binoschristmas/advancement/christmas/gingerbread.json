@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "binoschristmas:gingerbread_man_spawn_egg"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.gingerbread.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.gingerbread.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30,
+    "loot": [
+      "binoschristmas:missions/reward"
+    ]
+  },
+  "parent": "binoschristmas:christmas/silent_night"
+}

@@ -168,6 +168,7 @@ public final class GolemEvents {
             return InteractionResult.CONSUME;
         }
         g.heal(f.heal);
+        if (s.is(Items.PUMPKIN_PIE) && p instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Secrets.GOLEM_PIE);   // missao secreta
         d.heat = Math.max(0, d.heat - f.cool);
         if (f.chill > 0) d.chilledUntil = Math.max(d.chilledUntil, g.level().getGameTime() + f.chill);
         if (!p.getAbilities().instabuild) s.shrink(1);

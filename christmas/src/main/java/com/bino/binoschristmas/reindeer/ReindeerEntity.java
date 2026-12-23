@@ -83,7 +83,7 @@ public class ReindeerEntity extends Animal {
     public static final TagKey<net.minecraft.world.level.block.Block> FORAGE = TagKey.create(Registries.BLOCK, BinosChristmas.id("reindeer_forage"));
     public static final TagKey<net.minecraft.world.level.block.Block> SPAWNABLE_ON = TagKey.create(Registries.BLOCK, BinosChristmas.id("reindeer_spawnable_on"));
 
-    public static final int RUDOLPH_CHANCE = 150;
+    public static final int RUDOLPH_CHANCE = 150, RUDOLPH_CHANCE_CH4 = 30;
     static final String PERSISTED = "PlayerPersisted";   // parte dos dados do jogador que a NeoForge guarda mesmo depois de morrer   // 1 em 150 manadas tem um Rudolph
 
     private static final EntityDataAccessor<Integer> VARIANT = SynchedEntityData.defineId(ReindeerEntity.class, EntityDataSerializers.INT);
@@ -645,6 +645,7 @@ public class ReindeerEntity extends Animal {
                 sendTrust(player);
                 sl.sendParticles(ParticleTypes.HEART, getX(), getY() + getBbHeight(), getZ(), 7, 0.4, 0.3, 0.4, 0);
                 player.displayClientMessage(Component.translatable("message.binoschristmas.reindeer_tamed"), true);
+                if (player instanceof ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.REINDEER);   // missao
                 playSound(SoundEvents.PLAYER_LEVELUP, 0.5f, 1.6f);
             } else {
                 sl.sendParticles(t >= 3 ? ParticleTypes.HEART : ParticleTypes.HAPPY_VILLAGER, getX(), getY() + getBbHeight(), getZ(), 3, 0.3, 0.2, 0.3, 0);
@@ -711,7 +712,9 @@ public class ReindeerEntity extends Animal {
             h.rudolphDone = true;
             // de toca de Natal por perto, o Rudolph aparece 3x mais
             Player near = level.getNearestPlayer(getX(), getY(), getZ(), 128, false);
-            int chance = com.bino.binoschristmas.hat.SantaHatItem.wearing(near) ? RUDOLPH_CHANCE / 3 : RUDOLPH_CHANCE;
+            // (23/12) quem chegou no capitulo 4 das missoes: 1 em 30 (1 em 10 de toca)
+            boolean ch4 = near instanceof ServerPlayer sp && com.bino.binoschristmas.missions.Missions.unlocked(sp, 4);
+            int chance = (ch4 ? RUDOLPH_CHANCE_CH4 : RUDOLPH_CHANCE) / (com.bino.binoschristmas.hat.SantaHatItem.wearing(near) ? 3 : 1);
             if (type != MobSpawnType.BREEDING && random.nextInt(chance) == 0) setRudolph(true);
         }
         h.count++;

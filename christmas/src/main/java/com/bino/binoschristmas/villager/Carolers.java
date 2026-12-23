@@ -97,7 +97,10 @@ public final class Carolers {
             int[][] song = SONGS[level.random.nextInt(SONGS.length)];
             float base = 0.8f + level.random.nextFloat() * 0.15f;
             ACTIVE.add(new Song(new ArrayList<>(group), song, base, c, now + 20));
-            for (ServerPlayer near2 : level.players()) if (near2.position().distanceToSqr(c) < 20 * 20) com.bino.binoschristmas.missions.Missions.award(near2, com.bino.binoschristmas.missions.Missions.CAROLS);   // missao
+            for (ServerPlayer near2 : level.players()) if (near2.position().distanceToSqr(c) < 20 * 20) {
+                com.bino.binoschristmas.missions.Missions.award(near2, com.bino.binoschristmas.missions.Missions.CAROLS);   // missao
+                if (group.size() >= 6) com.bino.binoschristmas.missions.Missions.award(near2, com.bino.binoschristmas.missions.Secrets.FULL_CHOIR);   // missao secreta
+            }
             LAST.put(p.getUUID(), now);
             return;
         }

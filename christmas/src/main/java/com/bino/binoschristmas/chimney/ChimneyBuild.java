@@ -47,7 +47,7 @@ public final class ChimneyBuild {
     // obra em andamento: proxima peca a por (de cima para baixo)
     private record Job(ServerLevel level, BlockPos fireplace, int height, java.util.UUID builder, int[] next, long[] at) {}
     private static final java.util.List<Job> JOBS = new java.util.ArrayList<>();
-    private record Place(ServerLevel level, BlockPos pos, BlockState state, long when, boolean last, BlockPos fireplace) {}
+    private record Place(ServerLevel level, BlockPos pos, BlockState state, long when, boolean last, BlockPos fireplace, java.util.UUID builder) {}
     private static final java.util.List<Place> PLACES = new java.util.ArrayList<>();
 
     public record Build(BlockPos pos, int height) implements CustomPacketPayload {
@@ -117,7 +117,7 @@ public final class ChimneyBuild {
             net.neoforged.neoforge.network.PacketDistributor.sendToPlayersTrackingChunk(level, new net.minecraft.world.level.ChunkPos(p),
                     new PieceAnim(p, top, from.x, from.y, from.z));
             BlockState st = (top ? ChristmasRegistry.CHIMNEY_TOP.get() : ChristmasRegistry.CHIMNEY_PIPE.get()).defaultBlockState();
-            PLACES.add(new Place(level, p, st, level.getGameTime() + PIECE_TICKS, top, j.fireplace));
+            PLACES.add(new Place(level, p, st, level.getGameTime() + PIECE_TICKS, top, j.fireplace, j.builder));
             j.next[0] = i + 1;   // (15/12) de baixo para cima
             if (j.next[0] > j.height + 1) it.remove();
         }
@@ -137,7 +137,10 @@ public final class ChimneyBuild {
                     net.minecraft.world.level.block.Blocks.BRICKS.defaultBlockState()), x, y, z, 12, 0.3, 0.4, 0.3, 0.1);
             boolean top = pl.state.is(ChristmasRegistry.CHIMNEY_TOP.get());
             level.playSound(null, p, top ? SoundEvents.DECORATED_POT_PLACE : SoundEvents.STONE_PLACE, SoundSource.BLOCKS, 1f, 0.9f);
-            if (pl.last) level.playSound(null, pl.fireplace, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.5f, 1.4f);
+            if (pl.last) {
+                level.playSound(null, pl.fireplace, SoundEvents.PLAYER_LEVELUP, SoundSource.BLOCKS, 0.5f, 1.4f);
+                if (level.getPlayerByUUID(pl.builder) instanceof ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.CHIMNEY);   // missao
+            }
         }
     }
 

@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:snow_block"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.chapter_1.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.chapter_1.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 150,
+    "loot": [
+      "binoschristmas:missions/chapter_1"
+    ]
+  },
+  "parent": "binoschristmas:christmas/root"
+}

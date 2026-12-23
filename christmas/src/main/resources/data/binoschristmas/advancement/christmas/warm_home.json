@@ -25,5 +25,5 @@
       "binoschristmas:missions/reward"
     ]
   },
-  "parent": "binoschristmas:christmas/root"
+  "parent": "binoschristmas:christmas/chapter_1"
 }

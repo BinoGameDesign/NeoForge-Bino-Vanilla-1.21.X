@@ -40,6 +40,7 @@ public final class VillagerHats {
             level.playSound(null, v.getX(), v.getEyeY(), v.getZ(), ChristmasRegistry.VILLAGER_MERRY_CHRISTMAS.get(), SoundSource.NEUTRAL, 1f, v.isBaby() ? 1.4f : 1f);
             level.sendParticles(ParticleTypes.HAPPY_VILLAGER, v.getX(), v.getEyeY() + 0.4, v.getZ(), 8, 0.35, 0.2, 0.35, 0.05);
             PacketDistributor.sendToPlayersTrackingEntity(v, new VillagerHat(v.getId(), now + HAT_TICKS));
+            com.bino.binoschristmas.missions.Missions.award(p, com.bino.binoschristmas.missions.Missions.NEIGHBOR);   // missao
         }
     }
 

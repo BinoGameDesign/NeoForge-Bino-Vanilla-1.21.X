@@ -47,10 +47,11 @@ public final class Chimney {
     }
 
     /** treno passando por cima: tira o primeiro presente do bau (na ordem) e manda chamine abaixo */
-    public static void sleighPass(Level level, BlockPos under, Container chest) {
+    /** devolve true se entregou um presente */
+    public static boolean sleighPass(Level level, BlockPos under, Container chest) {
         int slot = -1;
         for (int i = 0; i < chest.getContainerSize(); i++) if (isPresent(chest.getItem(i))) { slot = i; break; }
-        if (slot < 0) return;
+        if (slot < 0) return false;
         for (int dy = 0; dy <= 6; dy++) for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
             BlockPos p = under.offset(dx, -dy, dz);
             if (!level.getBlockState(p).is(ChristmasRegistry.CHIMNEY_TOP.get())) continue;
@@ -62,8 +63,10 @@ public final class Chimney {
                 level.playSound(null, p, com.bino.binoschristmas.ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL, 1f, 1.3f);
                 if (level instanceof ServerLevel sl)
                     sl.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 1.4, p.getZ() + 0.5, 10, 0.3, 0.4, 0.3, 0.02);
+                return true;
             }
-            return;
+            return false;
         }
+        return false;
     }
 }

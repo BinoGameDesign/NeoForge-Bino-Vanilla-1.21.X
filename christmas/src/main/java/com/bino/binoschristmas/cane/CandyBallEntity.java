@@ -78,7 +78,8 @@ public class CandyBallEntity extends ThrowableItemProjectile {
             if (le.position().distanceToSqr(at) > reach * reach) continue;
             if (le.getType().is(Tags.EntityTypes.BOSSES) || le.getType().is(IMMUNE)) continue;   // chefes nao viram biscoito
             if (le instanceof Player p && (p.isCreative() || p.isSpectator())) continue;
-            le.addEffect(new MobEffectInstance(ChristmasRegistry.GINGERBREAD, CandyCaneItem.DURATION, 0, false, true, true), owner);
+            if (le.addEffect(new MobEffectInstance(ChristmasRegistry.GINGERBREAD, CandyCaneItem.DURATION, 0, false, true, true), owner)
+                    && owner instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.COOKIE);   // missao
         }
         setPos(at);
         sl.broadcastEntityEvent(this, (byte) 3);   // (04/12) explosao doce: particula do Snowstorm nos clientes (candy_burst)

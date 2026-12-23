@@ -15,7 +15,8 @@
     "client.CameraSleighSceneMixin",
     "client.LeavesFallMixin",
     "client.SnowGolemEventMixin",
-    "client.ArmorSnowMixin"
+    "client.ArmorSnowMixin",
+    "client.AdvancementWidgetSecretMixin"
   ],
   "injectors": {
     "defaultRequire": 1

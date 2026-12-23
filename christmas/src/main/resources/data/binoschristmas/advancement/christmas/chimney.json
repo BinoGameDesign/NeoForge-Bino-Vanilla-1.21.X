@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "binoschristmas:chimney_top"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.chimney.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.chimney.description"
+    },
+    "frame": "task",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 30,
+    "loot": [
+      "binoschristmas:missions/reward"
+    ]
+  },
+  "parent": "binoschristmas:christmas/chapter_1"
+}
