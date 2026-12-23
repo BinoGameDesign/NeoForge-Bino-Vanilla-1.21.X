@@ -1,8 +1,9 @@
-# Krampus v2 (23/12): pega o krampus.bbmodel (blocagem do Bino) e monta em cima dele a versao detalhada.
+# Krampus (23/12): pega o krampus.bbmodel (blocagem do Bino) e monta em cima dele a versao detalhada.
 #   Mantem os ossos do Bino e os cubos do corpo, galhos, dedos e sinos; refaz cartola, bengala, focinho, orbitas e palmas dos chifres (alce).
-#   Pinta textura 256x256 nova + krampus_v2_glow.png (so o que brilha, para a camada de brilho no jogo).
-#   Particulas = ossos pequenos "p_*" animados dentro do proprio modelo.
-# Uso: python3 tools/blockbench/christmas/krampus_v2.py      NAO RODAR DE NOVO depois que o Bino editar o krampus_v2.bbmodel.
+#   Escreve o modelo e as texturas NO MOD: assets/binoschristmas/bbmodel/krampus.bbmodel (o jogo le esse arquivo direto) e
+#   textures/entity/krampus.png + krampus_glow.png (so o que brilha). As animacoes que ja estao no .bbmodel ficam.
+# Uso: python3 tools/blockbench/christmas/krampus_v2.py      NAO RODAR DE NOVO depois que o Bino editar o modelo (apaga a edicao dele).
+# Depois: krampus_anims.py cria as animacoes.
 import base64, io, json, math, random, uuid, os
 import numpy as np
 from PIL import Image
@@ -102,6 +103,7 @@ def bino(n, path_):
         sp = ""
         MAT[c] = (m, sp); e["inflate"] = e.get("inflate") or 0
 drop("arma"); drop("Hat")
+B["bone"]["children"].remove(B["head"]); B["Upper"]["children"].append(B["head"])      # a cabeca acompanha o tronco
 for n in d["outliner"]: bino(n, [])
 for i, e in enumerate(cubes_of("botões")): e["name"] = "botao"
 
@@ -189,16 +191,16 @@ box("saco", S(0, 5.0, 3.0), (2, 1, 1), "corda", SR, inf=0.15, name="no_saco")
 for p, q in ((S(-2, 5, -2.8), UP.p(-1.6, 7.6, 3)), (UP.p(-1.6, 7.6, 3), UP.p(-5.4, 8.5, -3.2)), (UP.p(-5.4, 8.5, -3.2), UP.p(-6.4, 3.4, -6.8)), (S(-4.4, -3.5, -3), UP.p(-6.9, -1.5, 4.8))): stick("saco", p, q, 1, "corda", inf=0.1, name="alca")
 
 # ================================================================== BENGALA: nas costas (arma) e a copia na mao (arma_mao, escondida)
-def cane(b, P, D, X, vis=True):      # P = meio do cabo, D = direcao do cabo (para o gancho), X = lado para onde o gancho dobra
+def cane(b, P, D, X, vis=True, haste=None, gancho=None):      # P = meio do cabo, D = direcao do cabo (para o gancho), X = lado para onde o gancho dobra
     P, D, X = V(*P), V(*D) / np.linalg.norm(D), V(*X); X = X - D * (X @ D); X /= np.linalg.norm(X); at = lambda x, y: P + X * x + D * y
-    k = dict(vis=vis, name="bengala")
-    for i in range(4): stick(b, at(0, -14 + i * 7), at(0, -7 + i * 7), 3, "doce", inf=-0.1 - 0.03 * (i % 2), sp=str(i), **k)
-    pts = [at(4.6 - 4.6 * math.cos(t), 14 + 4.6 * math.sin(t)) for t in [i * math.pi / 5 for i in range(6)]] + [at(9.4, 11.4)]
+    k = dict(vis=vis, name="bengala"); b0, haste, gancho = b, haste or b, gancho or b
+    for i in range(4): stick(b if i < 2 else haste, at(0, -14 + i * 7), at(0, -7 + i * 7), 3, "doce", inf=-0.1 - 0.03 * (i % 2), sp=str(i), **k)
+    b = gancho; pts = [at(4.6 - 4.6 * math.cos(t), 14 + 4.6 * math.sin(t)) for t in [i * math.pi / 5 for i in range(6)]] + [at(9.4, 11.4)]
     for i, (p, q) in enumerate(zip(pts, pts[1:])): m = (p + q) / 2; stick(b, m + (p - m) * 1.22, m + (q - m) * 1.22, 3, "doce", inf=-0.12 - 0.04 * (i % 2), sp=str(i), **k)
-    taper(b, at(0, -13.8), at(0, -17), "doce", w=3, inf=-0.45, name="bengala"); [E[c].update(visibility=vis) for c in B[b]["children"][-2:]]
+    b = b0; taper(b, at(0, -13.8), at(0, -17), "doce", w=3, inf=-0.45, name="bengala"); [E[c].update(visibility=vis) for c in B[b]["children"][-2:]]
     R = along(at(0, 0), at(0, 1)); 
     for y in (-3.4, -1.9, -0.4): box(b, at(0, y), (3, 1, 3), "corda", R, inf=0.18, name="cabo_enrolado", vis=vis)
-    box(b, at(0, 10.6), (3, 2, 3), "la", R, inf=0.25, name="laco_bengala", vis=vis)
+    b = gancho; box(b, at(0, 10.6), (3, 2, 3), "la", R, inf=0.25, name="laco_bengala", vis=vis)
     n_ = np.cross(D, X)
     for s in (-1, 1): stick(b, at(0, 10.6) + n_ * 2, at(s * 3.6, 10.6 + 1.3) + n_ * 2.3, 2, "la", inf=-0.1, wz=1, name="laco_bengala", vis=vis); stick(b, at(0, 10.4) + n_ * 2, at(s * 1.8, 6.6) + n_ * 2.6, 2, "la", inf=-0.2, wz=1, sp="franja", name="laco_bengala", vis=vis)
 G[B["arma"]["uuid"]]["origin"] = [round(float(a), 3) for a in UP.p(0, 1, 8.6)]
@@ -240,8 +242,18 @@ for s, arm, hand, fa, fingers in ((1, "arm", "hand", "antebraco", ("finger_1", "
     for f in fingers:
         two = cubes_of(f); (a0, a1), (b0, b1) = ends(two[0]), ends(two[1])
         far = lambda p, q: (p, q) if np.linalg.norm(p - a0) + np.linalg.norm(p - a1) < np.linalg.norm(q - a0) + np.linalg.norm(q - a1) else (q, p)
-        k0, tip = far(b0, b1); box(f, k0, (2, 2, 2), "galho", r=(30, 40, 20), inf=-0.2, sp="no", name="junta")
-bone("arma_mao", "hand", (15.0, 4.0, -9.0)); cane("arma_mao", (15.0, 3.6, -9.4), (-1, 0.12, -0.35), (0, 1, 0.2), vis=False)
+        k0, tip = far(b0, b1); root = a0 if np.linalg.norm(a0 - k0) > np.linalg.norm(a1 - k0) else a1
+        g = G[B[f]["uuid"]]; o, Rf = V(*g["origin"]), Rm(g["rotation"]); o2 = o + Rf @ (root - o); t_ = (Rf.T - np.eye(3)) @ (o - o2); g["origin"] = [round(float(a), 3) for a in o2]
+        for e in two:
+            for key in ("from", "to", "origin"): e[key] = [round(float(a + b_), 4) for a, b_ in zip(e[key], t_)]
+        bone(f + "_ponta", f, k0 + t_); reparent([two[1]], f, f + "_ponta"); box(f + "_ponta", k0 + t_, (2, 2, 2), "galho", r=(30, 40, 20), inf=-0.2, sp="no", name="junta")
+# bengala na mao: no arquivo ela esta em pe; o giro do osso deita ela na palma (ponta do gancho para o lado do polegar)
+GR = V(15.0, 3.2, -9.6); bone("arma_mao", "hand", GR, (0, 0, 90)); bone("bengala_haste", "arma_mao", GR); bone("bengala_gancho", "arma_mao", GR + V(0, 10, 0))
+cane("arma_mao", GR, (0, 1, 0), (0, 0, -1), vis=False, haste="bengala_haste", gancho="bengala_gancho")
+c = GR + V(0, 21.5, -4.6); bone("bola_doce", "bengala_gancho", c)
+for i, (z_, r_) in enumerate((((6, 6, 6), (0, 0, 0)), ((5, 5, 5), (45, 0, 45)), ((5, 5, 5), (0, 45, 45)))): box("bola_doce", c, z_, "doce", r=r_, inf=0.3 * (i > 0), sp=str(i), name="bola_doce", vis=False)
+c = V(15.0, -2.4, -10.4); bone("bola_mao", "hand", c + V(0, 5, 1))
+for i, (z_, r_) in enumerate((((9, 9, 9), (0, 0, 0)), ((8, 8, 8), (45, 10, 40)), ((8, 8, 8), (10, 45, 50)))): box("bola_mao", c, z_, "neve", r=r_, inf=0.3 * (i > 0), name="bola_neve", vis=False)
 
 # ================================================================== CABECA
 # caveira de alce (23/12, 2o pedido do Bino): fica o cranio e as macas do rosto dele; orbitas pretas redondas viradas para o lado,
@@ -263,36 +275,23 @@ for s in (-1, 1):
 bone("olhos", "head", (0, 26.6, -7.5))
 
 # chifres de alce: haste curta e grossa para o lado, palma larga em concha e pontas na borda; as pontas da frente sao as do Bino
-MX = np.diag([-1.0, 1, 1]); EDGE = {}
+MX = np.diag([-1.0, 1, 1])
 for s, b_ in ((1, "chifre costas"), (-1, "chifre_costas2")):
     drop(b_); m_ = lambda p: V(p[0] * s, p[1], p[2])
     pbox = lambda c, size, R, mat="chifre", **k: box(b_, m_(c), size, mat, R if s > 0 else MX @ R @ MX, **k)
     tine = lambda p, u, L, bend: (stick(b_, m_(p), m_(p + u * L * .6), 2, "chifre", inf=-0.25, sp="ponta", name="ponta_chifre"), stick(b_, m_(p + u * L * .55), m_(p + u * L + bend), 1, "chifre", inf=0.02, sp="ponta_fim", name="ponta_chifre"))
     stick(b_, m_((2.6, 26.6, -2.2)), m_((3.7, 26.9, -2.1)), 4, "chifre", inf=-0.1, sp="roseta", name="roseta")
     stick(b_, m_((3.2, 26.8, -2.2)), m_((9.0, 28.0, -0.8)), 3, "chifre", inf=0.0, sp="haste", name="haste")
-    c, R = V(8.0, 27.6, -0.6), Rm((0, -14, 12)) @ Rm((14, 0, 0)); EDGE[s] = []
+    c, R = V(8.0, 27.6, -0.6), Rm((0, -14, 12)) @ Rm((14, 0, 0))
     for k, (h, tn) in enumerate(((5, 0), (8, 3.6), (9, 4.6), (8, 4.4), (6, 3.6))):
         pbox(c + R @ V(1.6, h / 2 - 1.6, 0), (4, h, 2), R, inf=-0.2 - 0.05 * (k % 2), sp=f"palma{k}", name="palma")
-        top = c + R @ V(1.6, h - 1.8, 0); EDGE[s].append((top, R))
+        top = c + R @ V(1.6, h - 1.8, 0)
         if tn: tine(top, R @ V(0.12 * k - 0.1, 1, 0), tn, V(0, 0.6, -0.8))
         if k in (2, 4): box(b_, m_(top + R @ V(0.12 * k - 0.1, 1, 0) * tn + V(0, 0.65, -0.8)), (1, 1, 1), "neve", HU, inf=0.12, sp="placa", name="neve_no_chifre")
         if k in (2, 3): icicle(b_, m_(c + R @ V(2.4, -1.5, 0)), 2.2 + k * 0.4)
         c = c + R @ V(3.2, 0, 0); R = R @ Rm((0, 13, 0)) @ Rm((0, 0, 8))
     cap(b_, m_((7.0, 29.5, -1.0)), 4, 3, HU @ Rm((0, 10 * s, 11 * s)), 1)
     for y, L, a in ((3.2, 3.8, 0.45), (1.1, 4.4, 0.1), (-0.8, 3.2, -0.2)): tine(c + R @ V(0, y, 0), R @ V(1, a, 0), L, V(0, 1.0, -0.6))
-# pisca-pisca amarelo: enrola na haste, engancha na base de cada ponta, faz barriga entre elas e sobra um fio pendurado
-bone("luzes", "head", (0, 33, 4)); DN = HU @ V(0, -1, 0)
-def bulb(b, p): box(b, p + DN * 0.35, (1, 1, 1), "fio", HU, inf=-0.12, name="soquete"); box(b, p + DN * 1.55, (1, 2, 1), "luz", HU, r=(0, 45, 0), inf=0.0, sp="ouro", name="lampada")
-def drape(b, p, q, sag, n=4):
-    pts = [p + (q - p) * i / n + DN * sag * 4 * (i / n) * (1 - i / n) for i in range(n + 1)]; path(b, pts, 1, "fio", inf=-0.34, name="fio"); return pts
-for s in (1, -1):
-    m_ = lambda p: V(p[0] * s, p[1], p[2]); a, c = V(4.6, 27.0, -1.9), V(8.6, 28.0, -0.9); ax = (c - a) / np.linalg.norm(c - a); e1 = np.cross(ax, V(0, 0, 1)); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1)
-    turn = [m_(a + (c - a) * i / 12 + (e1 * math.cos(i * math.pi / 3) + e2 * math.sin(i * math.pi / 3)) * 2.0) for i in range(13)]; path("luzes", turn, 1, "fio", inf=-0.34, name="fio")
-    hook = [turn[-1]] + [m_(t + R @ V(0, 0.9, -1.15)) for t, R in EDGE[s][1:]]
-    for t, R in EDGE[s][1:]: box("luzes", m_(t + R @ V(0, 0.9, 0)), (2, 1, 2), "fio", R if s > 0 else MX @ R @ MX, inf=-0.12, sp="volta", name="fio")
-    for i, (p, q) in enumerate(zip(hook, hook[1:])): pts = drape("luzes", p, q, (1.0, 2.0, 1.3, 2.0)[i % 4]); bulb("luzes", pts[2])
-    for i in (2, 8): bulb("luzes", turn[i])
-    nm = "luzes_ponta_e" if s > 0 else "luzes_ponta_d"; o = hook[-1]; bone(nm, "luzes", o); e_ = o + DN * 4.6 + m_((0.8, 0, -0.3)); path(nm, [o, o + DN * 2.4 + m_((0.9, 0, -0.5)), e_], 1, "fio", inf=-0.34, name="fio"); bulb(nm, o + DN * 2.4 + m_((0.9, 0, -0.5))); bulb(nm, e_)
 
 # cartola amassada
 H = Frame((0, 29.3, -4.2), (4, 0, -5)); G[B["Hat"]["uuid"]]["origin"] = [0, 28.6, -4.2]
@@ -485,122 +484,14 @@ for k, els in keys.items():
         e["uv_offset"] = [u, v]; e["box_uv"] = True; e["name"] = {"cube": "neve" if k[0] == "neve" else k[0], "head": "caveira"}.get(e["name"], e["name"])
         for f_ in F: e["faces"][f_] = {"uv": F[f_], "texture": 0}
 def b64(i): b = io.BytesIO(); i.save(b, "PNG"); return "data:image/png;base64," + base64.b64encode(b.getvalue()).decode()
-d["textures"][0].update(name="krampus_v2.png", width=RES, height=RES, uv_width=RES, uv_height=RES, source=b64(im), uuid=U()); d["resolution"] = {"width": RES, "height": RES}
+d["textures"][0].update(name="krampus.png", folder="entity", width=RES, height=RES, uv_width=RES, uv_height=RES, source=b64(im), uuid=U()); d["resolution"] = {"width": RES, "height": RES}
 
-# ================================================================== ANIMACOES (no Blockbench 5: X positivo leva o braco para a frente/cima)
-sin, pi = math.sin, math.pi
-def kf(ch, t, v, ip="catmullrom"): return {"channel": ch, "data_points": [{"x": str(round(float(v[0]), 3)), "y": str(round(float(v[1]), 3)), "z": str(round(float(v[2]), 3))}], "uuid": U(), "time": round(t, 4), "color": -1, "interpolation": ip}
-class Anim:
-    def __init__(s, name, L, loop): s.name, s.L, s.loop, s.tr = name, L, loop, {}
-    def keys(s, b, ch, pts, ip="catmullrom"): s.tr.setdefault(b, []).extend(kf(ch, t, v, ip) for t, v in pts)
-    def fn(s, b, ch, f, n=8): s.keys(b, ch, [(i * s.L / n, f(i / n)) for i in range(n + 1)])
-    def out(s): return {"uuid": U(), "name": "animation.krampus." + s.name, "loop": s.loop, "override": False, "length": s.L, "snapping": 20, "selected": False, "group_name": "", "scope": 0, "anim_time_update": "", "blend_weight": "", "start_delay": "", "loop_delay": "",
-                       "animators": {B[b]["uuid"]: {"name": b, "type": "bone", "rotation_global": False, "quaternion_interpolation": False, "keyframes": k} for b, k in s.tr.items()}}
-Z = (0, 0, 0)
-def life(A, b, phase, n, move, size):          # particula: nasce pequena, anda, some; n vidas por ciclo (loop sem emenda)
-    P = A.L / n; ks = []
-    for c in range(-1, n + 1):
-        for u in (0, 0.15, 0.4, 0.7, 0.985):
-            ks.append(((c + phase + u) * P, u))
-        ks.append(((c + phase + 0.99) * P, 0))
-    ks = sorted(ks)
-    def val(t):
-        u = (t / P - phase) % 1.0; k = u / 0.985 if u < 0.985 else 0.0; return k
-    ts = sorted({0.0, A.L} | {round(t, 4) for t, _ in ks if 0 < t < A.L})
-    sc = lambda k: max(0.001, size * (min(1, k / 0.15) * (1 if k < 0.55 else max(0, 1 - (k - 0.55) / 0.45))))
-    A.keys(b, "position", [(t, move(val(t))) for t in ts], "linear"); A.keys(b, "scale", [(t, (sc(val(t)),) * 3) for t in ts], "linear")
-def puff(A, n, k_):       # bafo gelado: so no rugido e na animacao "bafo", que o jogo toca de vez em quando
-    for i, b in enumerate(PF): life(A, b, i * 0.13 if n > 1 else 0, n, lambda k, i=i: ((i - 2) * 0.9 * k * k_, -5.2 - 1.2 * k + 2.6 * k * k, -15.8 - (6.5 + 0.8 * i) * k * k_), 0.75 + 0.25 * k_)
-def particles(A, snow=1.0, fire=1.0, breath=0, wind=0.0, n=None):
-    n = n or max(1, round(A.L / 1.6))
-    for i, (b, a, r, y) in enumerate(PN):
-        def mv(k, a=a, y=y, i=i): return (1.6 * sin(k * 7 + i) - 5 * wind * (k - .5), 42 - y - 41 * k, 1.3 * math.cos(k * 6 + i * 2) + 4 * wind * (k - .5))
-        life(A, b, (i * 0.381) % 1, max(1, n // 2), mv, (0.75 + 0.2 * (i % 3)) * snow); A.fn(b, "rotation", lambda q, i=i: (0, 360 * q * (1 if i % 2 else -1), 0), 4)
-    for i, b in enumerate(PB): life(A, b, (i * 0.618) % 1, n, lambda k, i=i: (1.6 * sin(k * 7 + i * 2) * k, k * (9 + i % 4 * 2) * (0.7 + 0.3 * fire), 1.5 * math.cos(k * 6 + i) * k + 3 * k), 1.1 * fire)
-    for i, (b, s) in enumerate(PO): life(A, b, ((i % 4) * 0.25 + (0.12 if s > 0 else 0)) % 1, 2 * n, lambda k, s=s, i=i: (s * (0.3 + k * 3.6), k * 3.4 + 0.4 * sin(k * 8 + i), -1.5 - 1.6 * sin(k * 3) + k * 3.0), 1.0 * fire)
-    for i, b in enumerate(PC): life(A, b, (i * 0.29) % 1, n, lambda k, i=i: (sin(k * 6 + i) * 0.7, k * 6, -k * 1.6), 0.9 * fire)
-    if breath: puff(A, n, breath)
-def sway(A, b, ax, amp, cyc, ph=0.0, base=0.0, n=8): A.fn(b, "rotation", lambda q: tuple((base + amp * sin(2 * pi * (cyc * q + ph))) if a == ax else 0.0 for a in range(3)), n * max(1, cyc))
-CH = [f"corrente_{c}{i}" for c, m in (("e", 3), ("d", 2)) for i in range(1, m + 1)]
-def cloth(A, cyc, k):          # tudo que balanca, cada parte atrasada em relacao a anterior
-    for j, b in enumerate(CH): sway(A, b, 0, (4 + 2 * (j % 3)) * k, cyc, 0.1 + 0.09 * (j % 3))
-    for j, b in enumerate(("cachecol_ponta_a", "cachecol_ponta_a2", "cachecol_ponta_b", "cachecol_ponta_b2")): sway(A, b, 0, (4 if j % 2 == 0 else 7) * k, cyc, 0.15 * j)
-    for b, a in (("lista", 4), ("lista_2", 6)): sway(A, b, 0, a * k, cyc, 0.2 if b == "lista" else 0.32)
-    sway(A, "luzes_ponta_e", 0, 6 * k, cyc, 0.2); sway(A, "luzes_ponta_d", 0, 6 * k, cyc, 0.35)
-    sway(A, "varas", 0, 2 * k, cyc, 0.3); sway(A, "saco", 2, 1.2 * k, cyc, 0.1); sway(A, "arma", 2, 0.8 * k, cyc, 0.2)
-    sway(A, "sino1", 0, 6 * k, cyc, 0.1); sway(A, "sino2", 2, 7 * k, cyc, 0.2); sway(A, "sino3", 2, 7 * k, cyc, 0.45)
-def pulse(A, cyc, hi=1.06): A.fn("coracao", "scale", lambda q: (1 + (hi - 1) * max(0, sin(2 * pi * cyc * q)),) * 3, 8 * cyc)
-AN = []
-# parado: respira pesado, cabeca procura, dedos tamborilam
-A = Anim("idle", 4.0, "loop"); w = lambda c, p=0: (lambda q: sin(2 * pi * (c * q + p)))
-A.fn("Upper", "rotation", lambda q: (2.2 * w(1)(q), 1.2 * w(1, .25)(q), 0)); A.fn("Upper", "scale", lambda q: (1 + .012 * w(1)(q), 1 + .018 * w(1)(q), 1 + .012 * w(1)(q))); A.fn("Bottom", "rotation", lambda q: (0, 0, 1.0 * w(1, .1)(q)))
-A.fn("head", "rotation", lambda q: (2 * w(1, .1)(q), 13 * w(1, .3)(q), 4 * w(1, .55)(q)), 12); A.fn("Hat", "rotation", lambda q: (0, 0, 2 * w(1, .4)(q)))
-for s, a, f, h in ((1, "arm", "antebraco", "hand"), (-1, "arm2", "antebraco2", "hand4")): A.fn(a, "rotation", lambda q, s=s: (2 * w(1, .1)(q), 0, s * 1.5 * w(1)(q))); A.fn(f, "rotation", lambda q: (-2 * w(1, .1)(q), 0, 0)); A.fn(h, "rotation", lambda q: (0.6 * w(1, .1)(q), 0, 0))
-for i, b in enumerate(("finger_1", "finger 2", "finger_4r", "finger_9", "finger_10", "finger_4r4")): A.fn(b, "rotation", lambda q, i=i: (7 * max(0, w(1, -.09 * i)(q)) ** 6, 0, 0), 24)
-cloth(A, 1, 1); pulse(A, 4); particles(A); AN.append(A)
-# andar: crava uma mao, puxa o corpo, crava a outra
-A = Anim("walk", 1.8, "loop")
-def drag(q):            # (levantar 0..1, avanco -1..1): 40% no ar indo para a frente, 60% cravado puxando
-    q %= 1.0
-    if q < .4: u = q / .4; u = u * u * (3 - 2 * u); return sin(pi * q / .4), -1 + 2 * u
-    return 0.0, 1 - 2 * (q - .4) / .6
-for s, a, f, h, ph in ((1, "arm", "antebraco", "hand", 0), (-1, "arm2", "antebraco2", "hand4", .5)):
-    A.fn(a, "rotation", lambda q, ph=ph, s=s: (17 * drag(q + ph)[1] + 24 * drag(q + ph)[0], s * 6 * drag(q + ph)[1], s * 5 * drag(q + ph)[0]), 20); A.fn(f, "rotation", lambda q, ph=ph: (-6 * drag(q + ph)[1] + 12 * drag(q + ph)[0], 0, 0), 20); A.fn(h, "rotation", lambda q, ph=ph: (-12 * drag(q + ph)[1] - 30 * drag(q + ph)[0], 0, 0), 20)
-A.fn("Body", "rotation", lambda q: (2 * w(2, .1)(q), 5 * w(1, .1)(q), 3.5 * w(1, .05)(q)), 16); A.fn("bone", "position", lambda q: (0, 0.5 + 0.5 * w(2)(q), 0.9 * w(2, .3)(q)), 16); A.fn("Bottom", "rotation", lambda q: (0, -5 * w(1)(q), -3 * w(1)(q)))
-A.fn("head", "rotation", lambda q: (3 * w(2, .35)(q), -5 * w(1, .1)(q), -4 * w(1, .1)(q)), 16); A.fn("Hat", "rotation", lambda q: (2 * w(2, .5)(q), 0, 3 * w(1, .2)(q)), 16)
-A.fn("rastro", "scale", lambda q: (1 + .05 * w(2)(q), 1 + .25 * w(2, .2)(q), 1 + .05 * w(2, .4)(q)), 16)
-cloth(A, 2, 2.2); pulse(A, 2); particles(A, wind=.5); AN.append(A)
-# pecas soltas depois de um impacto: balanco que vai morrendo
-def ring(A, t0, k=1.0, pre=()):
-    for j, (b, ax, amp, fr) in enumerate([(c, 0, 16, 2.1) for c in CH] + [("sino1", 0, 28, 3), ("sino2", 2, 28, 3.1), ("sino3", 2, -28, 2.9), ("cachecol_ponta_a", 0, 20, 1.8), ("cachecol_ponta_a2", 0, 26, 1.8), ("cachecol_ponta_b", 0, 18, 1.9), ("cachecol_ponta_b2", 0, 24, 1.9), ("lista", 0, 14, 2), ("lista_2", 0, 20, 2), ("saco", 0, 4, 2.4), ("arma", 0, 3, 3), ("luzes_ponta_e", 0, 24, 2.2), ("luzes_ponta_d", 0, 24, 2.3), ("varas", 0, 6, 2.6)]):
-        t = t0 + .03 * (j % 4); ts = [t] + [t + (i + 1) * .09 for i in range(int((A.L - t) / .09))]; g = lambda T: k * amp * math.exp(-3.2 * (T - t)) * sin(2 * pi * fr * (T - t)) * min(1, (A.L - T) / .15)
-        A.keys(b, "rotation", [(0, Z)] + [(T, tuple(g(T) if a == ax else 0 for a in range(3))) for T in ts] + ([(A.L, Z)] if ts[-1] < A.L - .01 else []))
-# ataque (Pancada): recolhe, ergue os dois galhos, esmaga o chao em 0,75 s, dedos presos, solta
-A = Anim("attack", 1.8, "once")
-A.keys("Body", "rotation", [(0, Z), (.4, (13, 0, 0)), (.62, (16, 0, 0)), (.75, (-15, 0, 0)), (.85, (-12, 0, 0)), (1.3, (-12, 0, 0)), (1.8, Z)]); A.keys("bone", "position", [(0, Z), (.5, (0, .8, 2.2)), (.75, (0, -.6, -3)), (1.3, (0, -.4, -2.6)), (1.8, Z)])
-for s, a, f, h in ((1, "arm", "antebraco", "hand"), (-1, "arm2", "antebraco2", "hand4")):
-    A.keys(a, "rotation", [(0, Z), (.4, (82, 0, s * 8)), (.62, (90, 0, s * 10)), (.75, (15, 0, s * -4)), (.84, (12, 0, s * -4)), (1.3, (12, 0, s * -4)), (1.5, (24, 0, 0)), (1.8, Z)])
-    A.keys(f, "rotation", [(0, Z), (.4, (34, 0, 0)), (.62, (42, 0, 0)), (.75, (6, 0, 0)), (1.3, (4, 0, 0)), (1.8, Z)]); A.keys(h, "rotation", [(0, Z), (.4, (28, 0, 0)), (.62, (36, 0, 0)), (.75, (-16, 0, 0)), (1.3, (-14, 0, 0)), (1.8, Z)])
-A.keys("head", "rotation", [(0, Z), (.4, (16, 0, 0)), (.62, (20, 0, 0)), (.75, (-6, 0, 0)), (.86, (12, 0, 5)), (1.3, (10, 0, -3)), (1.8, Z)])
-A.keys("Hat", "position", [(0, Z), (.75, Z), (.88, (0, 2.6, .4)), (1.02, Z), (1.1, (0, .6, 0)), (1.18, Z), (1.8, Z)]); A.keys("Hat", "rotation", [(0, Z), (.75, Z), (.88, (-9, 0, 9)), (1.02, Z), (1.8, Z)])
-ring(A, .75); pulse(A, 2); particles(A, fire=1.3, wind=.6, n=2); AN.append(A)
-A = Anim("bafo", 1.6, "once"); puff(A, 1, 1.3); A.keys("head", "rotation", [(0, Z), (.3, (5, 0, 0)), (.7, (-4, 0, 0)), (1.6, Z)]); AN.append(A)
-# rugido: bracos abertos, peito em brasa, tudo chacoalha
-A = Anim("roar", 2.6, "once"); sh = lambda t, a: a * sin(t * 47) if .55 < t < 1.75 else 0
-T = [i * .05 for i in range(11, 35)]
-A.keys("Body", "rotation", [(0, Z), (.35, (-8, 0, 0)), (.6, (17, 0, 0)), (1.7, (15, 0, 0)), (2.6, Z)]); A.keys("bone", "position", [(0, Z), (.35, (0, -.6, 0)), (.6, (0, 1.2, 1)), (1.7, (0, 1, 1)), (2.6, Z)])
-A.keys("head", "rotation", [(0, Z), (.35, (-14, 0, 0)), (.5, (20, 0, 0))] + [(t, (24 + sh(t, 1.6), sh(t + .03, 4), sh(t + .06, 3))) for t in T] + [(1.95, (8, 0, 0)), (2.6, Z)])
-for s, a, f, h in ((1, "arm", "antebraco", "hand"), (-1, "arm2", "antebraco2", "hand4")):
-    A.keys(a, "rotation", [(0, Z), (.35, (-6, 0, 0)), (.6, (12, s * -22, s * 24)), (1.15, (15, s * -22, s * 28)), (1.7, (12, s * -22, s * 24)), (2.2, (10, 0, 4 * s)), (2.6, Z)]); A.keys(f, "rotation", [(0, Z), (.6, (16, 0, s * 16)), (1.7, (14, 0, s * 16)), (2.6, Z)]); A.keys(h, "rotation", [(0, Z), (.6, (14, 0, 0)), (1.7, (12, 0, 0)), (2.6, Z)])
-for i, b in enumerate(("finger_1", "finger 2", "finger_3", "finger_4r", "finger_9", "finger_10", "finger_11", "finger_4r4")): A.keys(b, "rotation", [(0, Z), (.6, (20, 0, 0)), (1.1, (12 + 3 * (i % 3), 0, 0)), (1.7, (20, 0, 0)), (2.6, Z)])
-A.keys("Hat", "position", [(0, Z), (.5, Z), (.68, (0, 4.2, .6)), (.92, Z), (1.02, (0, .8, 0)), (1.12, Z), (2.6, Z)]); A.keys("Hat", "rotation", [(0, Z), (.5, Z), (.68, (-14, 25, 12)), (.92, Z), (2.6, Z)])
-A.keys("coracao", "scale", [(0, (1, 1, 1)), (.6, (1.1, 1.1, 1.1)), (.9, (1.05, 1.05, 1.05)), (1.2, (1.1, 1.1, 1.1)), (1.7, (1.05, 1.05, 1.05)), (2.6, (1, 1, 1))])
-ring(A, .55, 1.2); particles(A, snow=1.3, fire=1.6, breath=2.4, wind=1.6, n=3); AN.append(A)
-# morte: o golpe entorta o corpo, os bracos soltam um de cada vez, a cabeca cai para tras, a brasa apaga e tudo desaba
-A = Anim("death", 3.2, "hold")
-A.keys("bone", "rotation", [(0, Z), (.25, (9, 0, -5)), (.7, (-5, 0, 5)), (1.2, (3, 0, -3)), (1.6, (6, 0, 0)), (3.2, (6, 0, 0))]); A.keys("Upper", "rotation", [(0, Z), (.25, (12, 0, 0)), (.7, (-7, 0, 5)), (1.4, (-4, 0, -4)), (2.0, (-30, 0, 9)), (2.15, (-26, 0, 9)), (3.2, (-28, 0, 9))])
-A.keys("Upper", "position", [(0, Z), (1.4, Z), (2.0, (0, -7, -4)), (2.15, (0, -6.4, -4)), (2.3, (0, -7, -4)), (3.2, (0, -7.4, -4))]); A.keys("Upper", "scale", [(0, (1, 1, 1)), (1.4, (1, 1, 1)), (2.0, (1.12, .78, 1.12)), (2.2, (1.06, .86, 1.06)), (3.2, (1.12, .78, 1.12))])
-A.keys("Bottom", "scale", [(0, (1, 1, 1)), (1.4, (1, 1, 1)), (2.0, (1.16, .76, 1.16)), (3.2, (1.2, .7, 1.2))]); A.keys("Bottom", "position", [(0, Z), (1.4, Z), (2.0, (0, -1.6, 0)), (3.2, (0, -2, 0))])
-A.keys("arm", "rotation", [(0, Z), (.25, (22, 0, 16)), (.8, (-4, 0, 0)), (1.0, (0, 0, 24)), (1.3, (4, -10, 44)), (3.2, (4, -10, 46))]); A.keys("arm", "position", [(0, Z), (.8, Z), (1.3, (3, -15, 1)), (1.42, (3, -14, 1)), (1.55, (3, -15, 1)), (2.0, (3, -8, 3)), (3.2, (3, -8, 3))])
-A.keys("arm2", "rotation", [(0, Z), (.25, (22, 0, -16)), (.7, (12, 0, -6)), (1.4, (-4, 0, 4)), (1.8, (4, 10, -42)), (3.2, (4, 10, -46))]); A.keys("arm2", "position", [(0, Z), (1.4, Z), (1.8, (-3, -11, 1)), (2.0, (-3, -3.6, 3)), (3.2, (-3, -4, 3))])
-A.keys("antebraco", "rotation", [(0, Z), (.8, Z), (1.3, (0, 0, 34)), (3.2, (0, 0, 36))]); A.keys("antebraco2", "rotation", [(0, Z), (1.4, Z), (1.8, (0, 0, -34)), (3.2, (0, 0, -36))])
-A.keys("head", "rotation", [(0, Z), (.25, (22, 14, 0)), (.7, (-6, -10, 0)), (1.4, (4, 8, 6)), (2.0, (30, 14, 20)), (2.12, (24, 14, 18)), (3.2, (28, 15, 20))]); A.keys("head", "position", [(0, Z), (1.4, Z), (2.0, (0, -13, -5)), (2.12, (0, -12, -5)), (2.24, (0, -13, -5)), (3.2, (0, -13.4, -5))])
-A.keys("Hat", "position", [(0, Z), (1.5, Z), (1.85, (3, 11, 1)), (2.2, (10, 5, -5)), (2.5, (13, -11, -10)), (2.62, (13.3, -9.6, -10)), (2.75, (13.6, -11, -10)), (3.2, (13.6, -11, -10))]); A.keys("Hat", "rotation", [(0, Z), (1.5, Z), (1.85, (-40, 60, -50)), (2.2, (-20, 130, -90)), (2.5, (-6, 170, -20)), (3.2, (-8, 172, -22))])
-A.keys("coracao", "scale", [(0, (1, 1, 1)), (.25, (1.12, 1.12, 1.12)), (.8, (1, 1, 1)), (1.4, (1.06, 1.06, 1.06)), (2.2, (.9, .9, .9)), (3.2, (.86, .86, .86))]); A.keys("rastro", "scale", [(0, (1, 1, 1)), (1.4, (1, 1, 1)), (2.0, (1.4, 2.2, 1.4)), (3.2, (1.5, 2.0, 1.5))])
-A.keys("olhos", "scale", [(0, (1, 1, 1)), (1.9, (1, 1, 1)), (2.1, (.5, .5, .5)), (2.25, (1, 1, 1)), (2.5, (.4, .4, .4)), (2.7, (.8, .8, .8)), (3.0, (.001,) * 3), (3.2, (.001,) * 3)])
-ring(A, .1, .8); particles(A, snow=1.3, fire=1.2, wind=1.0, n=2)
-for b, k in A.tr.items():                      # no fim as particulas ja sumiram
-    if b.startswith("p_"):
-        for q in k:
-            if q["channel"] == "scale":
-                f_ = max(0.001, min(1, (2.9 - q["time"]) / .8)); q["data_points"][0] = {c: str(round(max(.001, float(v) * f_), 3)) for c, v in q["data_points"][0].items()}
-AN.append(A)
-for a in AN:                                   # confere: ciclo sem emenda e nada fora do tempo
-    for b, ks in a.tr.items():
-        for ch in {k["channel"] for k in ks}:
-            q = sorted((k["time"], [float(v) for v in k["data_points"][0].values()]) for k in ks if k["channel"] == ch); assert 0 <= q[0][0] and q[-1][0] <= a.L + 1e-3, (a.name, b)
-            if a.loop == "loop": assert all(abs((u - v + 180) % 360 - 180) < 0.05 for u, v in zip(q[0][1], q[-1][1])), (a.name, b, ch, q[0], q[-1])
-d["animations"] = [a.out() for a in AN]; d["name"] = "krampus_v2"
-json.dump(d, open(f"{HERE}/krampus_v2.bbmodel", "w"), ensure_ascii=False); im.save(f"{HERE}/krampus_v2.png"); gl.save(f"{HERE}/krampus_v2_glow.png")
+# ================================================================== saida
+RES_ = os.path.normpath(f"{HERE}/../../../christmas/src/main/resources/assets/binoschristmas"); OUT = f"{RES_}/bbmodel/krampus.bbmodel"
+old = json.load(open(OUT)) if os.path.exists(OUT) else {"animations": [], "groups": []}
+now = {g["name"]: g["uuid"] for g in d["groups"]}; was = {g["uuid"]: g["name"] for g in old["groups"]}
+for a in old["animations"]: a["animators"] = {now[was[k]]: v for k, v in a["animators"].items() if was.get(k) in now}
+d["animations"] = old["animations"]; d["name"] = "krampus"
+json.dump(d, open(OUT, "w"), ensure_ascii=False); im.save(f"{RES_}/textures/entity/krampus.png"); gl.save(f"{RES_}/textures/entity/krampus_glow.png")
 ids = [e["uuid"] for e in d["elements"]] + [g["uuid"] for g in d["groups"]]; assert len(ids) == len(set(ids)) and set(E) == set(MAT) & set(E)
-print(len(d["elements"]), "cubos,", len(d["groups"]), "ossos,", len(keys), "pedacos de UV, y =", y + shelf, [a.name for a in AN])
+print(len(d["elements"]), "cubos,", len(d["groups"]), "ossos,", len(keys), "pedacos de UV, y =", y + shelf)
