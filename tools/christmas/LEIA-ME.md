@@ -33,10 +33,9 @@ Em `LightsKnotRenderer.PALETTE` (vermelho, verde, azul, amarelo, laranja). Jeito
 - `rudolph_glow.png`: só o que for pintado aqui brilha no escuro (hoje é só o nariz).
 - Java: `python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/reindeer.bbmodel com.bino.binoschristmas.client.reindeer Reindeer christmas/src/main/java/com/bino/binoschristmas/client/reindeer`
 
-### Animações da rena atrelada ao trenó (04/12)
-- Ficam num arquivo separado para não mexer no `reindeer.bbmodel` que você está editando: `tools/blockbench/christmas/reindeer_extra_anims.bbmodel` (gerado por `gen_reindeer_extra.py`).
-- Animações: `head_toss` (sacode a cabeça), `stomp` (bate a pata), `look` (olha para o lado), `takeoff` (decola), `fly` (galope no ar).
-- Para editar: abra esse arquivo no Blockbench, mexa nas animações e me mande. Se quiser juntar tudo no seu `reindeer.bbmodel`, copie as animações para lá e me avise que eu passo a ler de um arquivo só.
+### Animações da rena atrelada ao trenó
+- Desde 18/12 ficam no mesmo `reindeer.bbmodel` das outras (e também no `reindeer_male.bbmodel`), e o Java sai todo em `ReindeerAnimations`.
+- Animações: `head_toss` (sacode a cabeça), `stomp` (bate a pata), `look` (olha para o lado), `takeoff` (decola), `fly` (galope no ar), `hover` (paira no ar).
 
 ## Trenó (`tools/blockbench/christmas/sleigh.bbmodel`)
 - O jogo desenha o trenó **1,6x maior** que o modelo (`SleighEntity.SCALE`). Lugares e renas já estão nessa escala.
