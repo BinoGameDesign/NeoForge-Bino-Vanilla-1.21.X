@@ -294,5 +294,18 @@
   "advancements.binoschristmas.phase_4.title": "Phase 4: Christmas Eve",
   "advancements.binoschristmas.phase_4.description": "Finish the 4 missions of this phase to open Silent Night",
   "advancements.binoschristmas.secrets.title": "Christmas Secrets",
-  "advancements.binoschristmas.secrets.description": "Hidden missions. Click one with a lit fireplace nearby to get a hint."
+  "advancements.binoschristmas.secrets.description": "Hidden missions. Click one with a lit fireplace nearby to get a hint.",
+  "advancements.binoschristmas.reward": "Reward: %s",
+  "advancements.binoschristmas.progress.phase": "Missions done: %s of %s",
+  "advancements.binoschristmas.progress.secrets": "Secrets found: %s of %s",
+  "advancements.binoschristmas.reward.mission": "30 XP, cookies and a bonus",
+  "advancements.binoschristmas.reward.secret": "50 XP",
+  "advancements.binoschristmas.reward.lights_street": "60 XP and 8 string lights",
+  "advancements.binoschristmas.reward.phase_1": "150 XP and a Santa hat",
+  "advancements.binoschristmas.reward.phase_2": "150 XP and 2 tree stars",
+  "advancements.binoschristmas.reward.phase_3": "150 XP and 4 presents",
+  "advancements.binoschristmas.reward.phase_4": "a letter with the way to Silent Night",
+  "advancements.binoschristmas.reward.silent_night": "500 XP, 6 gold ingots and a present with the candy cane",
+  "advancements.binoschristmas.reward.gingerbread": "30 XP, cookies and a bonus",
+  "advancements.binoschristmas.reward.zipline": "30 XP, cookies and a bonus"
 }
