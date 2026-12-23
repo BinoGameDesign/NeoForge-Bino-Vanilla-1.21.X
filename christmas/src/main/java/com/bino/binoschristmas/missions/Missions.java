@@ -17,6 +17,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.network.Filterable;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.CustomModelData;
 import net.minecraft.world.item.component.WrittenBookContent;
 import com.bino.binoschristmas.reindeer.ReindeerEntity;
 import com.bino.binoschristmas.sleigh.SleighEntity;
@@ -63,7 +64,7 @@ public final class Missions {
             List.of(LIGHTS, TREE, FIREPLACE, CHIMNEY),
             List.of(PRESENT, DELIVERY, NEIGHBOR, CAROLS),
             List.of(SLEIGH, TEAM, RED_NOSE, SKY));
-    public static final int STREET_CABLES = 15;
+    public static final int STREET_CABLES = 15, LETTER_MODEL = 1225;
     static final String PERSISTED = "PlayerPersisted", EARLY = "binoschristmas_early", LETTERS = "binoschristmas_letters",
             CABLES = "binoschristmas_cables";
 
@@ -153,6 +154,7 @@ public final class Missions {
         s.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
                 Filterable.passThrough("Carta do Papai Noel"), "Papai Noel", 0, List.of(Filterable.passThrough(page)), true));
         s.set(DataComponents.CUSTOM_NAME, Component.translatable("letter.binoschristmas.title"));
+        s.set(DataComponents.CUSTOM_MODEL_DATA, new CustomModelData(LETTER_MODEL));   // envelope (override no written_book.json)
         return s;
     }
 
