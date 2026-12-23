@@ -145,12 +145,13 @@ public final class Missions {
 
     static void giveOrDrop(ServerPlayer p, ItemStack s) { if (!p.getInventory().add(s)) p.drop(s, false); }
 
-    public static ItemStack letterItem(int ch) {
-        String k = "letter.binoschristmas.chapter_" + ch;
+    public static ItemStack letterItem(int ch) { return letter(Component.translatable("letter.binoschristmas.chapter_" + ch)); }
+
+    /** carta do Papai Noel: livro escrito de uma pagina */
+    public static ItemStack letter(Component page) {
         ItemStack s = new ItemStack(Items.WRITTEN_BOOK);
         s.set(DataComponents.WRITTEN_BOOK_CONTENT, new WrittenBookContent(
-                Filterable.passThrough("Carta do Papai Noel"), "Papai Noel", 0,
-                List.of(Filterable.passThrough(Component.translatable(k))), true));
+                Filterable.passThrough("Carta do Papai Noel"), "Papai Noel", 0, List.of(Filterable.passThrough(page)), true));
         s.set(DataComponents.CUSTOM_NAME, Component.translatable("letter.binoschristmas.title"));
         return s;
     }
@@ -183,6 +184,7 @@ public final class Missions {
         }
         if (!level.getEntitiesOfClass(ReindeerEntity.class, p.getBoundingBox().inflate(24), ReindeerEntity::isRudolph).isEmpty())
             award(p, RED_NOSE);
+        Secrets.checkEachSecond(p);
         CompoundTag d = persisted(p);   // cartas esperando uma lareira acesa
         ListTag l = d.getList(LETTERS, Tag.TAG_INT);
         if (l.isEmpty()) return;

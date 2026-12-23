@@ -44,6 +44,7 @@ public final class ColdBody {
         if (p.isOnFire()) c.wet -= 0.2f;
         c.wet = Math.max(0, Math.min(1, c.wet));
         c.chill = cold && heat == 0 && !p.isInWaterOrBubble() ? c.wet * 110f : 0f;   // ate 110 de 140 (nao machuca)
+        if (c.chill >= 70f) com.bino.binoschristmas.missions.Missions.award(p, com.bino.binoschristmas.missions.Secrets.SOAKED);   // missao secreta: encharcado no frio
         if (c.wet > 0.2f && !p.isInWaterOrBubble())
             ((ServerLevel) lvl).sendParticles(ParticleTypes.FALLING_WATER, p.getX(), p.getY() + 0.9, p.getZ(), 1 + (int) (c.wet * 3), 0.25, 0.4, 0.25, 0);
 

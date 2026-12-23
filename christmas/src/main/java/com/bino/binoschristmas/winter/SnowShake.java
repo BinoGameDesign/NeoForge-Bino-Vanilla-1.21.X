@@ -122,7 +122,9 @@ public final class SnowShake {
     // quem esta embaixo fica com neve no corpo
     static void hit(ServerLevel level, BlockPos at, double r, float amount) {
         AABB box = new AABB(at).inflate(r, 2, r);
-        for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive))
+        for (LivingEntity le : level.getEntitiesOfClass(LivingEntity.class, box, LivingEntity::isAlive)) {
             com.bino.binoschristmas.coat.SnowCoat.dump(le, amount);
+            if (le instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Secrets.SNOW_SHOWER);   // missao secreta
+        }
     }
 }

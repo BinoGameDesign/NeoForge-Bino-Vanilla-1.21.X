@@ -42,7 +42,11 @@ public class StageIceBlock extends IceBlock {
     public void stepOn(Level level, BlockPos pos, BlockState state, Entity e) {
         super.stepOn(level, pos, state, e);
         if (level.isClientSide() || !(e instanceof LivingEntity) || e.isSpectator()) return;
-        if (stage == 0) { breakIce(level, pos, state); return; }
+        if (stage == 0) {
+            breakIce(level, pos, state);
+            if (e instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Secrets.THIN_ICE);   // missao secreta
+            return;
+        }
         if (!level.getBlockTicks().hasScheduledTick(pos, this)) level.scheduleTick(pos, this, period());
     }
 
