@@ -1,4 +1,5 @@
-# Sons da rena, sintetizados a partir de medidas de renas de verdade (nenhuma gravacao de terceiros e usada).
+# Sons da rena. Respiracao (ambient1-3), bufada e estalo da pata sao gravacoes reais de caribu, em dominio publico
+# (tools/sounds/caribou_nps_notes.txt). Os outros sao sintetizados a partir de medidas de renas de verdade.
 # Fonte: Frey et al. 2007, "Nordic rattle", J. Anat. (https://pmc.ncbi.nlm.nih.gov/articles/PMC2100274):
 #   ronco de cio do macho 55 Hz, 0,18 s cada, pausa de 0,2 s, series de 3 a 15; femea 75 Hz, 0,28 s; som rouco, quase sem
 #   formantes, banda mais forte em 200-500 Hz e -40 dB perto de 8 kHz. O filhote sai certo porque o jogo sobe o tom.
@@ -72,6 +73,15 @@ for i, calls in enumerate((5, 6, 7)):   # a serie cresce e fica mais aspera
 for i in range(3): S[f"clash{i + 1}"] = (clash(0.9 + 0.2 * i), 0.92)
 for i in range(4): S[f"click{i + 1}"] = (click(), 0.6)
 
+def recorded(name):   # trecho real; tira o ronco do vento e some nas pontas para nao cortar seco
+    raw = subprocess.run(["ffmpeg", "-v", "error", "-i", f"tools/sounds/caribou_nps_{name}.flac", "-f", "f32le", "-"], capture_output=True, check=True).stdout
+    x = band(np.frombuffer(raw, np.float32), 300 if name.startswith("click") else 90, 12000)
+    return x * shape(len(x), 0.05, 0.25)
+
+# trocadas so aqui, depois de tudo sorteado, para rut e clash continuarem iguais
+REAL = [f"ambient{i}" for i in (1, 2, 3)] + [f"snort{i}" for i in (1, 2, 3)] + [f"click{i}" for i in (1, 2, 3, 4)]
+for n in REAL: S[n] = (recorded(n), S[n][1])
+
 def check(name, x):   # confere com as medidas do artigo
     P = np.abs(np.fft.rfft(x)) ** 2; f = np.fft.rfftfreq(len(x), 1 / SR)
     g = lambda a, b: P[(f >= a) & (f < b)].mean()
@@ -83,7 +93,7 @@ for name, (x, peak) in S.items():
     x = band(x, 45, 9000)
     x = np.tanh(1.6 * x / np.abs(x).max()); x *= peak / np.abs(x).max()
     m = min(sec(0.004), len(x) // 4); x[:m // 4] *= np.linspace(0, 1, m // 4); x[-m:] *= np.linspace(1, 0, m)
-    if name.startswith(("ambient", "rut")): check(name, x)
+    if name not in REAL and name.startswith(("ambient", "rut")): check(name, x)
     subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-map_metadata", "-1", "-c:a", "libvorbis", "-q:a", "5", OUT + name + ".ogg"],
                    input=x.astype(np.float32).tobytes(), check=True)
     print(f"{name}: {len(x) / SR:.2f} s, RMS {20 * np.log10(np.sqrt(np.mean(x ** 2))):.0f} dB")

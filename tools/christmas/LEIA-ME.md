@@ -52,7 +52,7 @@ Em `LightsKnotRenderer.PALETTE` (vermelho, verde, azul, amarelo, laranja). Jeito
 - Correia: `textures/entity/harness.png`. Item: `textures/item/sleigh.png`.
 
 ## Sons
-- **Rena** (23/12): os `.ogg` de `sounds/reindeer/` saem de `reindeer_audio.py`, sintetizados com as medidas de renas de verdade (fonte no topo do script). Para usar gravações suas, troque os `.ogg` e não rode mais o script.
+- **Rena** (23/12): os `.ogg` de `sounds/reindeer/` saem de `reindeer_audio.py`. Respiração, bufada e estalo da pata são gravações reais de caribu em domínio público (`tools/sounds/caribou_nps_notes.txt`); o resto é sintetizado com medidas de renas de verdade (fonte no topo do script). Para usar gravações suas, troque os `.ogg` e não rode mais o script.
 - **Briga (`spar`)**: 80 ticks; as batidas de galhada tocam nos ticks 26, 55 e 64 (`ReindeerEntity.sparTick`). Se mudar o tempo delas na animação, mude lá também.
 
 `assets/binoschristmas/sounds.json`: por enquanto todos apontam para sons do próprio jogo (lhama, cabra, cavalo, neve, sino do bloco musical, ametista). Para trocar por sons seus, coloque os .ogg em `assets/binoschristmas/sounds/` e troque o `"name"`.
