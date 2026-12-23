@@ -48,7 +48,7 @@ def box(b, c, size, mat, R=None, r=None, inf=0.0, sp="", name=None, vis=True):
     c, s = V(*c), V(*size)
     e = {"name": name or mat, "box_uv": True, "render_order": "default", "locked": False, "export": True, "scope": 0, "allow_mirror_modeling": True,
          "from": [round(float(a), 3) for a in c - s / 2], "to": [0, 0, 0], "autouv": 0, "color": 0, "inflate": round(inf, 3), "rotation": eul(R),
-         "origin": [round(float(a), 3) for a in c], "uv_offset": [0, 0], "type": "cube", "uuid": U(), "visibility": vis,
+         "origin": [round(float(a), 3) for a in c], "uv_offset": [0, 0], "type": "cube", "uuid": U(), "visibility": True,
          "faces": {f: {"uv": [0, 0, 0, 0], "texture": 0} for f in ("north", "east", "south", "west", "up", "down")}}
     e["to"] = [round(e["from"][i] + float(s[i]), 3) for i in range(3)]
     d["elements"].append(e); E[e["uuid"]] = e; B[b]["children"].append(e["uuid"]); MAT[e["uuid"]] = (mat, sp)

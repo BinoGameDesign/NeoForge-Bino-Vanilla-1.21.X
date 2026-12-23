@@ -366,8 +366,10 @@ def up_from(t):
 def leave(t):                   # vai embora: larga o corpo e afunda na neve; 2.6 s
     k = K(t, (.5, 0), (1.0, .18), (1.2, .16), (2.4, 1)); h = K(t, (0, HOME), (1.0, HOME), (1.6, add(HOME, (-1, 10, -6))), (2.4, (12, -30, -14)))
     return dict(root=(.8 * wav(t, 1.2), -58 * k, 0), up=(K(t, (0, 0), (.4, 12), (.9, -12), (2.4, -20)), 0, 3 * wav(t, 1.2)), head=(K(t, (0, 0), (.4, 14), (.9, -14), (1.4, 10), (2.4, 14)), K(t, (.8, 0), (1.3, 22), (2, 0)), 0), R=h, L=h, Rc=K(t, (1, 0), (1.5, .5), (2.4, .9)), Lc=K(t, (1, 0), (1.5, .5), (2.4, .9)), scale={"rastro": K(t, (0, (1, 1, 1)), (1, (1.6, 2.6, 1.6)), (2.4, (1.5, .2, 1.5)))})
-def hit(t):                     # tranco de quem apanhou (soma por cima do que ele estiver fazendo); 0.4 s
-    k = K(t, (0, 0), (.06, 1), (.16, -.3), (.27, .12), (.4, 0)); return dict(up=(6 * k, 3 * k, -4 * k), head=(-7 * k, 5 * k, 7 * k), stab=0.0, _only=("Upper", "head", "Hat"))
+def over(t, up, head, **k):     # movimento curto por cima do parado (comeca e termina nele). O jogo desconta o parado e soma so a diferenca no golpe que estiver tocando
+    p = idle(t / 5.0); return {**p, **k, "up": add(p["up"], up), "head": add(p["head"], head)}
+def hit(t):                     # tranco de quem apanhou; 0.4 s
+    k = K(t, (0, 0), (.06, 1), (.16, -.3), (.27, .12), (.4, 0)); return over(t, (6 * k, 3 * k, -4 * k), (-7 * k, 5 * k, 7 * k))
 def death(t):                   # MORTE (8 s, com camera): cambaleia, os bracos quebram (1.5 e 2.3), desmorona em 3.2, a cartola cai em cima (4.3), a bengala finca (4.9) e encolhe
     slow = K(t, (0, 0), (1.0, .55), (3.0, 2.55), (8, 7.55)); u = slow    # o primeiro segundo passa devagar
     B1, B2, FALL = 1.05, 1.85, 2.75                                      # em "u"
@@ -390,8 +392,8 @@ def death_arm(p, f):            # braco direito: apoiado na bengala ate quebrar;
     pos = V(*g) * (1 - fly) + end * fly + V(0, 34 * 4 * fly * (1 - fly), 0); th = math.atan2(D[2], D[1]) * (1 - fly) + 2 * pi * 2 * fly; land = ring(k, 1.05, .12, 5, 5)
     D2 = (D[0] * (1 - fly) + .14 * fly + land, cos(th), sin(th)); X2 = (0, sin(th) if abs(cos(th)) > .01 else 1, -cos(th)); s_ = K(u, (5.9, 1), (6.7, .36))
     return dict(R=mix((13, 12, -17), (28, 3.2, -9), lie), Rq=mix((0, 0, 0), (-6, -60, 0), lie), Rc=.5, back=(tuple(pos - V(0, (1 - s_) * 14.6, 0)), D2, X2), scale={**p["scale"], "arma": s_})
-def bafo(t):                    # sopro gelado, de vez em quando; so as particulas e um tranco da cabeca
-    k = K(t, (0, 0), (.28, -1), (.5, 1), (1.6, 0)); return dict(head=(-4 * k, 0, 0), stab=0.0, _only=("head",))
+def bafo(t):                    # sopro gelado, de vez em quando: enche o peito e solta; 1.6 s
+    k = K(t, (0, 0), (.3, -1), (.52, 1), (.95, .7), (1.6, 0)); return over(t, (-3.5 * k, 0, 0), (-4 * k, 0, 0))
 
 def particles(name, f, t, L):   # ossos p_*: nascem, andam e somem
     def life(b, ph, n, move, size):
@@ -410,13 +412,13 @@ def particles(name, f, t, L):   # ossos p_*: nascem, andam e somem
 ANIMS = {"idle": (idle, 5.0, 1, 1), "idle_cane": (lambda t: idle(t, 1), 5.0, 1, 1), "walk": (walk, 1.6, 1, 1), "walk_cane": (lambda t: walk(t, 1), 1.6, 1, 1),
          "slam": (slam, 2.9, 0, 0), "dash_in": (dash_in, .8, 0, 0), "dash_run": (dash_run, .45, 1, 1), "dash_end": (dash_end, .7, 0, 0), "stun": (stun, 2.3, 0, 0), "throw": (throw, 1.9, 0, 0), "bells": (bells, 2.4, 0, 0), "roar": (roar, 2.4, 0, 0),
          "draw_cane": (draw_cane, 4.0, 0, 0), "candy": (candy, 1.9, 0, 0), "sweep": (sweep, 1.8, 0, 0), "plunge": (plunge, 4.4, 0, 0), "hook": (hook, 2.1, 0, 0), "dash_in_cane": (lambda t: dash_in(t, 1), .8, 0, 0), "dash_run_cane": (lambda t: dash_run(t, 1), .45, 1, 1), "dash_end_cane": (lambda t: dash_end(t, 1), .7, 0, 0),
-         "stun_cane": (lambda t: stun(t, 1), 2.3, 0, 0), "bells_cane": (lambda t: bells(t, 1), 2.4, 0, 0), "roar_cane": (lambda t: roar(t, 1), 2.4, 0, 0), "arrival": (arrival, 9.0, 0, 0), "death": (death, 8.0, 0, 0), "leave": (leave, 2.6, 0, 0), "hit": (hit, .4, 0, 0), "bafo": (bafo, 1.6, 0, 0), "aura": (lambda t: dict(_only=()), 4.0, 1, 1)}
+         "stun_cane": (lambda t: stun(t, 1), 2.3, 0, 0), "bells_cane": (lambda t: bells(t, 1), 2.4, 0, 0), "roar_cane": (lambda t: roar(t, 1), 2.4, 0, 0), "arrival": (arrival, 9.0, 0, 0), "death": (death, 8.0, 0, 0), "leave": (leave, 2.6, 0, 0), "hit": (hit, .4, 0, 0), "bafo": (bafo, 1.6, 0, 0), "aura": (idle, 5.0, 1, 1)}
 
 def sample(name):
-    fn, L, loop, cyc = ANIMS[name]; n = round(L * FPS); fr = []; prev = None; wrap = only = None
+    fn, L, loop, cyc = ANIMS[name]; n = round(L * FPS); fr = []; prev = None; wrap = None
     for i in range(n + 1):
         t = L * i / n; p = fn((i % n) / n if cyc else t); extra = {}
-        only = p.pop("_only", None); wrap = p.pop("_wrap", None); ct = p.pop("_cane", None)
+        wrap = p.pop("_wrap", None); ct = p.pop("_cane", None)
         if ct is not None and ct > .95:
             f0 = pose({**p, "cane": None}, prev); reach = cane_draw(ct, f0); k = S(ct, .95, 1.42)
             if k < 1:                          # do ar ate a bengala: a mao faz um arco por fora
@@ -424,10 +426,16 @@ def sample(name):
             else: extra["cane"] = reach
         if "_death" in p: extra = death_arm(p, None); p.pop("_death")
         f = pose({**p, **extra}, prev); fr.append(f); prev = f
-    if only is None: simulate(fr, L / n, loop)
+    simulate(fr, L / n, loop)
     for i, f in enumerate(fr):
-        if name in ("aura", "bafo"): particles(name, f, L * i / n, L)
-        if only is not None: f.rot = {b: v for b, v in f.rot.items() if b in only}; f.pos = {b: v for b, v in f.pos.items() if b in only or b.startswith("p_")}
+        t = L * i / n; held = name.endswith("_cane") and name != "draw_cane" or name in ("candy", "sweep", "plunge", "hook") or name == "draw_cane" and t >= 1.85
+        for b in f.W | dict.fromkeys(O):         # o que nao aparece nesta animacao fica com escala 0 (as duas bengalas, as bolas e as particulas)
+            if b.startswith("p_"): f.scl[b] = V(0, 0, 0)
+        f.scl["arma_mao"] = V(1, 1, 1) * held
+        if held: f.scl["arma"] = V(0, 0, 0)
+        if name != "candy": f.scl["bola_doce"] = V(0, 0, 0)
+        if name != "throw": f.scl["bola_mao"] = V(0, 0, 0)
+        if name in ("idle", "idle_cane", "aura", "bafo"): particles(name, f, t, L)
     # volta inteira do corpo (varrida): depois de "wrap" o giro volta a ser 0 sem desenrolar
     return fr, L, loop, wrap
 
@@ -481,4 +489,5 @@ if __name__ == "__main__":
     check(); old = {a["name"].split(".")[-1]: a for a in M["animations"]}
     new = [n for n in ANIMS if n in redo or n not in old]; made = {n: build(n) for n in new}
     M["animations"] = [made.get(n) or old[n] for n in ANIMS] + [a for n, a in old.items() if n not in ANIMS]
+    for e in M["elements"]: e["visibility"] = True      # escondidos no Blockbench nao apareciam nem nas animacoes
     json.dump(M, open(FILE, "w"), ensure_ascii=False, separators=(",", ":")); print("refeitas:", ", ".join(new) or "nenhuma", "|", os.path.getsize(FILE) // 1024, "KB")

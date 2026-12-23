@@ -57,6 +57,21 @@ public class KrampusModel extends HierarchicalModel<KrampusEntity> {
             String name = a.get("name").getAsString();
             anims.put(name.substring(name.lastIndexOf('.') + 1), animation(a));
         }
+        // no Blockbench cada animacao mostra o corpo inteiro; aqui as que tocam por cima das outras viram so a parte delas
+        AnimationDefinition idle = anims.get("idle");
+        part("aura", anims.get("aura"), b -> b.startsWith("p_") && !b.startsWith("p_bafo"));
+        part("bafo_sopro", anims.get("bafo"), b -> b.startsWith("p_bafo"));
+        for (String o : new String[]{"bafo", "hit"}) part(o, anims.get(o), OVER::contains);
+        part("idle_over", idle, OVER::contains);
+        for (String n : java.util.List.copyOf(anims.keySet())) if (!n.equals("aura") && !n.equals("bafo_sopro")) part(n, anims.get(n), b -> !b.startsWith("p_"));
+    }
+
+    private static final java.util.Set<String> OVER = java.util.Set.of("Upper", "head");
+    private void part(String name, AnimationDefinition from, java.util.function.Predicate<String> bones) {
+        if (from == null) return;
+        Map<String, java.util.List<AnimationChannel>> some = new HashMap<>(from.boneAnimations());
+        some.keySet().removeIf(bones.negate());
+        anims.put(name, new AnimationDefinition(from.lengthInSeconds(), from.looping(), some));
     }
 
     // ------------------------------------------------------------------ leitura
@@ -121,7 +136,15 @@ public class KrampusModel extends HierarchicalModel<KrampusEntity> {
         AnimationDefinition d = anims.get(name);
         if (d != null && weight > 0.001f) KeyframeAnimations.animate(this, d, (long) (Math.max(0, seconds) * 1000), weight, cache);
     }
+    /** hit e bafo foram feitos em cima do comeco do parado: tira ele e sobra o tranco, que soma com qualquer golpe */
+    private void over(String name, float seconds) {
+        AnimationDefinition idle = anims.get("idle_over");
+        if (idle == null) return;
+        play(name, seconds, 1);
+        KeyframeAnimations.animate(this, idle, (long) (seconds * 1000), -1, cache);
+    }
     private String name(Act a, boolean cane) { return cane && anims.containsKey(a.anim + "_cane") ? a.anim + "_cane" : a.anim; }
+    private void full(String bone) { ModelPart p = bones.get(bone); if (p != null) p.xScale = p.yScale = p.zScale = 1; }
     private void show(String bone, boolean on) { ModelPart p = bones.get(bone); if (p != null) p.visible = on; }
     private static float smooth(float x) { x = Mth.clamp(x, 0, 1); return x * x * (3 - 2 * x); }
 
@@ -141,8 +164,8 @@ public class KrampusModel extends HierarchicalModel<KrampusEntity> {
         play("aura", age / 20f, 1);
         float breath = age - e.breathAt;
         boolean puff = breath > 0 && breath < 32 && e.act != Act.DEATH;
-        if (puff) play("bafo", breath / 20f, 1);
-        if (e.hurtTime > 0 && e.act != Act.DEATH) play("hit", (10 - e.hurtTime + pt) / 20f, 1);
+        if (puff) { play("bafo_sopro", breath / 20f, 1); over("bafo", breath / 20f); }
+        if (e.hurtTime > 2 && e.act != Act.DEATH) over("hit", Math.min(0.4f, (10 - e.hurtTime + pt) / 20f));
         // olha para o alvo; durante um golpe a cabeca obedece a animacao
         ModelPart head = bones.get("head");
         head.yRot += Mth.clamp(yaw, -50, 50) * Mth.DEG_TO_RAD * free;
@@ -150,6 +173,9 @@ public class KrampusModel extends HierarchicalModel<KrampusEntity> {
 
         boolean back = !cane || e.act == Act.DEATH || e.act == Act.LEAVE;
         show("arma", back); show("arma_mao", !back);
+        // a escala 0 que esconde a outra bengala no Blockbench nao pode vazar na passagem de uma animacao para a outra
+        full("arma_mao");
+        if (e.act != Act.DEATH || t < BLEND) full("arma");
         show("bola_mao", e.act == Act.THROW); show("bola_doce", e.act == Act.CANDY);
         for (int i = 1; i <= 18; i++) show("p_neve_" + i, false);   // no jogo a neve que cai e particula de verdade
         for (int i = 1; i <= 5; i++) show("p_bafo_" + i, puff);

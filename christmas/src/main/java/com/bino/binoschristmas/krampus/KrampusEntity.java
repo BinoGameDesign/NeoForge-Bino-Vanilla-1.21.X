@@ -689,6 +689,7 @@ public class KrampusEntity extends Monster {
         walked += (float) ((getX() - xo) * f.x + (getZ() - zo) * f.z);
         if (tickCount > breathAt + 32) breathAt = tickCount + 160 + random.nextInt(140);   // bafo gelado de vez em quando
         int t = actAge;
+        if (act == Act.ROAR && t == 12 || act == Act.DRAW && t == 8 || act == Act.ARRIVAL && t == 141) breathAt = tickCount;   // rugido solta bafo
         if (act == Act.ARRIVAL && t < 116) {   // a neve gira em volta do boneco ate cobrir tudo
             double k = Mth.clamp((t - 24) / 60.0, 0, 1);
             for (int i = 0; i < 2 + 26 * k && t < 90; i++) {
