@@ -21,6 +21,7 @@ public class ChimneyTopBlockEntity extends BlockEntity {
         AABB box = new AABB(pos.getX() + 0.1, pos.getY() + 0.7, pos.getZ() + 0.1, pos.getX() + 0.9, pos.getY() + 1.6, pos.getZ() + 0.9);
         for (ItemEntity it : level.getEntitiesOfClass(ItemEntity.class, box, e -> Chimney.isPresent(e.getItem()))) {
             if (Chimney.send(level, pos, it.getItem())) {
+                if (it.getOwner() instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.DELIVERY);   // missao
                 it.getItem().shrink(1);
                 if (it.getItem().isEmpty()) it.discard();
             }

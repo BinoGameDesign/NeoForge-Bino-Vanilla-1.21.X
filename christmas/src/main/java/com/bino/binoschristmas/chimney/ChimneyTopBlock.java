@@ -47,6 +47,7 @@ public class ChimneyTopBlock extends BaseEntityBlock {
             player.displayClientMessage(Component.translatable("block.binoschristmas.chimney_top.broken"), true);
             return ItemInteractionResult.FAIL;
         }
+        if (player instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.DELIVERY);   // missao
         if (!player.getAbilities().instabuild) stack.shrink(1);
         return ItemInteractionResult.CONSUME;
     }

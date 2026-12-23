@@ -61,7 +61,10 @@ public final class ColdBody {
         apply(p, c.hands);
         if (before < 0.35f && c.hands >= 0.35f) p.displayClientMessage(Component.translatable("message.binoschristmas.fingers.numb"), true);
         else if (before < 0.7f && c.hands >= 0.7f) p.displayClientMessage(Component.translatable("message.binoschristmas.fingers.freezing"), true);
-        else if (before >= 0.35f && c.hands < 0.2f) p.displayClientMessage(Component.translatable("message.binoschristmas.fingers.warm"), true);
+        else if (before >= 0.35f && c.hands < 0.2f) {
+            p.displayClientMessage(Component.translatable("message.binoschristmas.fingers.warm"), true);
+            com.bino.binoschristmas.missions.Missions.award(p, com.bino.binoschristmas.missions.Missions.WARM_HANDS);   // missao
+        }
     }
 
     static boolean holdsFire(ServerPlayer p) {

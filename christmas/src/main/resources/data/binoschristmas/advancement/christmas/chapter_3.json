@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "minecraft:bell"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.chapter_3.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.chapter_3.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 150,
+    "loot": [
+      "binoschristmas:missions/chapter_3"
+    ]
+  },
+  "parent": "binoschristmas:christmas/chapter_2"
+}

@@ -36,6 +36,7 @@ public final class ChristmasTree {
         if (sl.random.nextFloat() < 0.45f && grow(sl, e.getPos(), sl.random)) {
             sl.playSound(null, e.getPos(), SoundEvents.AMETHYST_BLOCK_RESONATE, SoundSource.BLOCKS, 1f, 1.2f);
             sl.playSound(null, e.getPos(), ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.BLOCKS, 1f, 1f);
+            if (e.getEntity() instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.TREE);   // missao
         }
     }
 

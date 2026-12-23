@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "binoschristmas:christmas_lights"
+    },
+    "title": {
+      "translate": "advancements.binoschristmas.lights_street.title"
+    },
+    "description": {
+      "translate": "advancements.binoschristmas.lights_street.description"
+    },
+    "frame": "goal",
+    "show_toast": true,
+    "announce_to_chat": true,
+    "hidden": false
+  },
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "rewards": {
+    "experience": 60,
+    "loot": [
+      "binoschristmas:missions/lights_street"
+    ]
+  },
+  "parent": "binoschristmas:christmas/lights"
+}
