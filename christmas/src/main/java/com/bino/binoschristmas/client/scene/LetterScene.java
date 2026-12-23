@@ -57,6 +57,8 @@ public final class LetterScene {
     static final float K = 0.5f;
     static final float PX = 0.0025f, W = 128, H = 160, CURL = 12;   // px da textura -> bloco; o que sobra enrolado embaixo
     static final float CORE = 2.5f, THICK = 2.4f;                   // raio do miolo do rolo e folga entre as voltas (px)
+    static final int SIDES = 8;                                     // faces do rolo e da fita (menos = mais quadrado)
+    static final float FACE = Mth.TWO_PI / SIDES;
     static final float TEXT_LEFT = 15, TEXT_TOP = 21, TEXT_W = 98, TEXT_H = 109, TEXT_SCALE = 0.75f;
     static final float PITCH = 35;
     static final ResourceLocation TEX = BinosChristmas.id("textures/entity/santa_letter.png");
@@ -196,35 +198,35 @@ public final class LetterScene {
     /** raio de fora de um rolo com esse tanto de papel */
     static float radius(float rolled) { return Mth.sqrt(CORE * CORE + rolled * THICK / Mth.PI); }
 
-    // folha lisa ate "open" e, dali para baixo, uma espiral que enrola para o lado dos olhos (mostra o verso)
+    // folha lisa ate "open" e, dali para baixo, uma espiral facetada que enrola para o lado dos olhos (mostra o verso)
     private static void paper(PoseStack ps, VertexConsumer vc, float open, int light) {
-        if (open > 0) strip(ps, vc, 0, 0, 0, 0, open, -open, 0, 0, light);
-        float s = open, a = 0, r0 = radius(H - open), y = -open, z = 0;
-        while (s < H) {
-            float ds = Math.min(1.5f, H - s), r = Math.max(CORE, r0 - THICK * a / Mth.TWO_PI);
-            float s2 = s + ds, a2 = a + ds / r, r2 = Math.max(CORE, r0 - THICK * a2 / Mth.TWO_PI);
-            float y2 = -open - r2 * Mth.sin(a2), z2 = r0 - r2 * Mth.cos(a2);
-            strip(ps, vc, s, y, z, a, s2, y2, z2, a2, light);
-            s = s2; a = a2; y = y2; z = z2;
+        if (open > 0) strip(ps, vc, 0, 0, 0, open, -open, 0, 0, light);
+        float s = open, r0 = radius(H - open), y = -open, z = 0;
+        for (int i = 0; s < H; i++) {   // cada volta tem SIDES faces planas; a primeira (meia face) continua a folha lisa
+            float r = Math.max(CORE, r0 - THICK * i / SIDES), a = (i + 0.5f) * FACE, side = r * Mth.sin(FACE / 2) / Mth.cos(FACE / 2);
+            float s2 = Math.min(H, s + (i == 0 ? side : side * 2));
+            float y2 = -open - r / Mth.cos(FACE / 2) * Mth.sin(a), z2 = r0 - r / Mth.cos(FACE / 2) * Mth.cos(a);
+            strip(ps, vc, s, y, z, s2, y2, z2, i * FACE, light);
+            s = s2; y = y2; z = z2;
         }
     }
 
-    // faixa do papel entre as alturas s0 e s1 da textura: frente e verso
-    private static void strip(PoseStack ps, VertexConsumer vc, float s0, float y0, float z0, float a0, float s1, float y1, float z1, float a1, int light) {
-        float x = W / 2, n0y = Mth.sin(a0), n0z = Mth.cos(a0), n1y = Mth.sin(a1), n1z = Mth.cos(a1);
-        v(ps, vc, -x, y0, z0, 0, s0, n0y, n0z, light); v(ps, vc, -x, y1, z1, 0, s1, n1y, n1z, light);
-        v(ps, vc, x, y1, z1, W, s1, n1y, n1z, light); v(ps, vc, x, y0, z0, W, s0, n0y, n0z, light);
-        v(ps, vc, x, y0, z0, W * 2, s0, -n0y, -n0z, light); v(ps, vc, x, y1, z1, W * 2, s1, -n1y, -n1z, light);
-        v(ps, vc, -x, y1, z1, W, s1, -n1y, -n1z, light); v(ps, vc, -x, y0, z0, W, s0, -n0y, -n0z, light);
+    // faixa plana do papel entre as alturas s0 e s1 da textura, virada no angulo a: frente e verso
+    private static void strip(PoseStack ps, VertexConsumer vc, float s0, float y0, float z0, float s1, float y1, float z1, float a, int light) {
+        float x = W / 2, ny = Mth.sin(a), nz = Mth.cos(a);
+        v(ps, vc, -x, y0, z0, 0, s0, ny, nz, light); v(ps, vc, -x, y1, z1, 0, s1, ny, nz, light);
+        v(ps, vc, x, y1, z1, W, s1, ny, nz, light); v(ps, vc, x, y0, z0, W, s0, ny, nz, light);
+        v(ps, vc, x, y0, z0, W * 2, s0, -ny, -nz, light); v(ps, vc, x, y1, z1, W * 2, s1, -ny, -nz, light);
+        v(ps, vc, -x, y1, z1, W, s1, -ny, -nz, light); v(ps, vc, -x, y0, z0, W, s0, -ny, -nz, light);
     }
 
     private static void ribbon(PoseStack ps, VertexConsumer vc, float x, float y, float radius, int light) {
-        float r = radius + 0.6f;
-        for (int i = 0; i < 12; i++) {
-            float a0 = i * Mth.TWO_PI / 12, a1 = (i + 1) * Mth.TWO_PI / 12, v0 = 160 + i * 64 / 12f, v1 = 160 + (i + 1) * 64 / 12f;
-            float y0 = Mth.sin(a0), z0 = Mth.cos(a0), y1 = Mth.sin(a1), z1 = Mth.cos(a1);
-            v(ps, vc, x - 6, y + y0 * r, radius + z0 * r, 0, v0, y0, z0, light); v(ps, vc, x + 6, y + y0 * r, radius + z0 * r, 12, v0, y0, z0, light);
-            v(ps, vc, x + 6, y + y1 * r, radius + z1 * r, 12, v1, y1, z1, light); v(ps, vc, x - 6, y + y1 * r, radius + z1 * r, 0, v1, y1, z1, light);
+        float r = radius + 0.6f, corner = r / Mth.cos(FACE / 2), dv = 64f / SIDES;
+        for (int i = 0; i < SIDES; i++) {
+            float a0 = (i - 0.5f) * FACE, a1 = a0 + FACE, ny = Mth.sin(i * FACE), nz = Mth.cos(i * FACE), v0 = 160 + i * dv, v1 = v0 + dv;
+            float y0 = y + Mth.sin(a0) * corner, z0 = radius + Mth.cos(a0) * corner, y1 = y + Mth.sin(a1) * corner, z1 = radius + Mth.cos(a1) * corner;
+            v(ps, vc, x - 6, y0, z0, 0, v0, ny, nz, light); v(ps, vc, x + 6, y0, z0, 12, v0, ny, nz, light);
+            v(ps, vc, x + 6, y1, z1, 12, v1, ny, nz, light); v(ps, vc, x - 6, y1, z1, 0, v1, ny, nz, light);
         }
         float z = radius + r + 0.8f;
         v(ps, vc, x - 14, y + 6, z, 16, 160, 0, 1, light); v(ps, vc, x - 14, y - 14, z, 16, 180, 0, 1, light);
