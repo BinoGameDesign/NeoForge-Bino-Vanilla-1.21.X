@@ -318,13 +318,30 @@ def nuzzle(t):
                 el=(0, 0, -16 * on), er=(0, 0, 16 * on + flick(t, 1.0, 10)), tail=(-8 * on, flick(t, 0.6, 18) + flick(t, 0.82, 18) + flick(t, 1.04, 16), 0), fr=(0, 1.2 * sin(pi * K(t, (0.1, 0), (0.4, 1), (1.6, 1), (1.9, 0))), -2.4 * on))
 
 def spar(t):
-    # briga de galhada: baixa a cabeca, bate, empurra com as traseiras e torce; solta no fim
-    on = K(t, (0, 0), (0.28, 1), (1.6, 1), (2, 0))
-    z = K(t, (0, 0), (0.24, 1.2), (0.42, -3.0), (0.7, -1.6), (1.0, -3.4), (1.25, -2.0), (1.5, -3.2), (2, 0))
-    tw = K(t, (0.4, 0), (0.7, 1), (1.0, -1), (1.3, 0.8), (1.6, 0))
-    hit = K(t, (0.36, 0), (0.44, 1), (0.6, 0))
-    return dict(body=(0.5 * tw, -1.0 * on, z), rot=(-4.5 * on + 2 * hit, 2.5 * tw, 2 * tw), neck=(-68 * on + 7 * hit, 5 * tw, 0), gaze=-62 * on - 5 * hit, hr=13 * tw, hy=6 * tw,
-                el=(0, 0, -30 * on), er=(0, 0, 30 * on), tail=(-30 * on, 0, 0), fl=(0.8 * on, 0, -3.2 * on), fr=(-0.8 * on, 0, 0.8 * on), bl=(0.6 * on, 0, 2.6 * on), br=(-0.6 * on, 0, 0.6 * on))
+    # briga de machos, 4 s: encara de cabeca baixa e cava o chao, recua, da o bote (batida em 1,3 s), empurra torcendo,
+    # se solta, empina e bate de novo mais forte (2,75 s), arranca a galhada (3,2 s) e termina de cabeca erguida, bufando.
+    # Os tempos das batidas sao os mesmos de ReindeerEntity.sparTick (ticks 26, 55 e 64)
+    on = K(t, (0, 0), (0.3, 1), (2.2, 1), (2.45, 0.55), (2.7, 1), (3.3, 1), (3.55, 0))
+    z = K(t, (0, 0), (0.3, 0.8), (0.9, 1.5), (1.14, 4.6), (1.3, -2.6), (1.42, -0.8), (1.6, -2.8), (1.85, -0.6), (2.1, -2.8), (2.3, 1.5), (2.56, 4.8), (2.75, -3.6), (2.88, -1.2), (3.1, -3.4), (3.35, 2.2), (3.7, 1), (4, 0))
+    a = K(t, (0, 0), (0.3, -4), (1.0, -5), (1.14, -8), (1.22, 7), (1.32, -8), (2.2, -6), (2.34, -3), (2.58, 19), (2.75, -10), (3.2, -6), (3.45, 3), (3.8, 2), (4, 0))
+    hit = K(t, (1.28, 0), (1.33, 1), (1.5, 0)) + 1.4 * K(t, (2.73, 0), (2.78, 1), (3.0, 0)) + 0.6 * K(t, (3.18, 0), (3.22, 1), (3.35, 0))
+    tw = K(t, (1.32, 0), (1.5, 1), (1.72, -1), (1.92, 0.9), (2.12, -0.7), (2.25, 0), (2.77, 0), (2.88, 1.5), (3.02, -1.5), (3.16, 1.2), (3.3, 0))
+    sway = K(t, (0.2, 0), (0.45, 1), (0.75, -1), (1.05, 0))
+    proud = K(t, (3.35, 0), (3.6, 1), (3.8, 0.9), (4, 0))
+    huff = proud * sin(2 * pi * (t - 3.4) / 0.2)
+    low = 1.4 * on * (1 - K(t, (1.14, 0), (1.22, 1), (1.32, 0))) + 0.9 * hit
+    r = (a, 3 * tw, 3.5 * tw)
+    c = max(0, t - 0.28) / 0.42   # duas patadas no chao, com raiva
+    c = c - int(c) if c < 2 else 0
+    leap = K(t, (1.12, 0), (1.2, 1), (1.3, 0))
+    F = lambda s, x: (s * 1.0 * on, 2.4 * leap, x * on - 2.5 * leap)
+    p = dict(fl=F(1, -2.2), fr=F(-1, 1.0), bl=(0.9 * on, 0, 2.6 * on), br=(-0.9 * on, 0, 0.8 * on))
+    p["fl"] = add(p["fl"], (0, K(c, (0, 0), (0.36, 4.4), (0.6, 0), (1, 0)), K(c, (0, 0), (0.36, -2), (0.6, -3), (0.86, 2.2), (1, 0))))
+    rear = K(t, (2.36, 0), (2.5, 1), (2.66, 1), (2.75, 0))   # empinada curta antes da segunda batida
+    fold = {k: (rear, ang, 0, shin, (0, 0, 0)) for k, ang, shin in (("fl", 52, -78), ("fr", 40, -92))}
+    return dict(p, body=add(pivot((0, 15.7, 6.5), (a * rear, 0, 0)), (0.8 * tw - 0.4 * sway, -low, z)), rot=r, fold=fold,
+                neck=(-66 * on + 13 * proud + 8 * hit - 4 * abs(tw) + huff, 7 * tw + 6 * sway, 4 * tw), gaze=-66 * on + 8 * proud - 8 * hit + 2 * huff, hy=8 * tw + 6 * sway, hr=19 * tw + 7 * sway,
+                el=(0, 0, -34 * on - 10 * proud), er=(0, 0, 34 * on + 10 * proud), tail=(-46 * K(t, (0, 0), (0.3, 1), (3.7, 1), (4, 0)), 14 * tw, 0))
 
 def pivot(p, r):   # gira o corpo em volta do ponto p (e nao do meio dele)
     return sub(sub(p, BODY), rot(sub(p, BODY), r))
@@ -390,7 +407,7 @@ ANIMS = {"walk": (walk, 0.8, 1, 1, None), "trot": (trot, 0.7, 1, 1, None), "run"
          "head_down": (head_down, 0.8, 0, 0, None), "head_up": (head_up, 0.7, 0, 0, None), "chew": (chew, 3.6, 1, 0, None), "paw": (paw, 4.2, 1, 0, GRAZE),
          "lie_down": (lie_down, 2.2, 0, 0, None), "breathe": (breathe, 12, 1, 0, None), "stand_up": (stand_up, 1.4, 0, 0, None),
          "alert_in": (alert_in, 0.35, 0, 0, None), "alert_look": (alert_look, 4, 1, 0, ALERT), "alert_out": (alert_out, 0.6, 0, 0, None),
-         "shake": (shake, 1, 0, 0, None), "nuzzle": (nuzzle, 2, 0, 0, None), "spar": (spar, 2, 0, 0, None), "discovery": (discovery, 3, 0, 0, None),
+         "shake": (shake, 1, 0, 0, None), "nuzzle": (nuzzle, 2, 0, 0, None), "spar": (spar, 4, 0, 0, None), "discovery": (discovery, 3, 0, 0, None),
          "head_toss": (head_toss, 1, 0, 0, None), "stomp": (stomp, 0.8, 0, 0, None), "look": (look, 3, 0, 0, None), "takeoff": (takeoff, 1, 0, 0, None),
          "fly": (fly, 0.8, 1, 1, None), "hover": (hover, 2.4, 1, 1, None)}
 

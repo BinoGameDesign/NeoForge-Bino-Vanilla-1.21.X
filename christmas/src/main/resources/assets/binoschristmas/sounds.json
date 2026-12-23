@@ -3,22 +3,19 @@
     "subtitle": "subtitles.binoschristmas.reindeer.ambient",
     "sounds": [
       {
-        "name": "minecraft:entity.llama.ambient",
-        "type": "event",
-        "pitch": 0.75,
-        "volume": 0.7
+        "name": "binoschristmas:reindeer/ambient1"
       },
       {
-        "name": "minecraft:entity.goat.ambient",
-        "type": "event",
-        "pitch": 0.7,
-        "volume": 0.6
+        "name": "binoschristmas:reindeer/ambient2"
       },
       {
-        "name": "minecraft:entity.horse.breathe",
-        "type": "event",
-        "pitch": 0.9,
-        "volume": 0.8
+        "name": "binoschristmas:reindeer/ambient3"
+      },
+      {
+        "name": "binoschristmas:reindeer/ambient4"
+      },
+      {
+        "name": "binoschristmas:reindeer/ambient5"
       }
     ]
   },
@@ -26,9 +23,13 @@
     "subtitle": "subtitles.binoschristmas.reindeer.hurt",
     "sounds": [
       {
-        "name": "minecraft:entity.goat.hurt",
-        "type": "event",
-        "pitch": 0.8
+        "name": "binoschristmas:reindeer/hurt1"
+      },
+      {
+        "name": "binoschristmas:reindeer/hurt2"
+      },
+      {
+        "name": "binoschristmas:reindeer/hurt3"
       }
     ]
   },
@@ -36,9 +37,7 @@
     "subtitle": "subtitles.binoschristmas.reindeer.death",
     "sounds": [
       {
-        "name": "minecraft:entity.llama.death",
-        "type": "event",
-        "pitch": 0.8
+        "name": "binoschristmas:reindeer/death1"
       }
     ]
   },
@@ -48,6 +47,64 @@
         "name": "minecraft:block.snow.step",
         "type": "event",
         "pitch": 0.9
+      }
+    ]
+  },
+  "reindeer.snort": {
+    "subtitle": "subtitles.binoschristmas.reindeer.snort",
+    "sounds": [
+      {
+        "name": "binoschristmas:reindeer/snort1"
+      },
+      {
+        "name": "binoschristmas:reindeer/snort2"
+      },
+      {
+        "name": "binoschristmas:reindeer/snort3"
+      }
+    ]
+  },
+  "reindeer.rut": {
+    "subtitle": "subtitles.binoschristmas.reindeer.rut",
+    "sounds": [
+      {
+        "name": "binoschristmas:reindeer/rut1"
+      },
+      {
+        "name": "binoschristmas:reindeer/rut2"
+      },
+      {
+        "name": "binoschristmas:reindeer/rut3"
+      }
+    ]
+  },
+  "reindeer.clash": {
+    "subtitle": "subtitles.binoschristmas.reindeer.clash",
+    "sounds": [
+      {
+        "name": "binoschristmas:reindeer/clash1"
+      },
+      {
+        "name": "binoschristmas:reindeer/clash2"
+      },
+      {
+        "name": "binoschristmas:reindeer/clash3"
+      }
+    ]
+  },
+  "reindeer.click": {
+    "sounds": [
+      {
+        "name": "binoschristmas:reindeer/click1"
+      },
+      {
+        "name": "binoschristmas:reindeer/click2"
+      },
+      {
+        "name": "binoschristmas:reindeer/click3"
+      },
+      {
+        "name": "binoschristmas:reindeer/click4"
       }
     ]
   },

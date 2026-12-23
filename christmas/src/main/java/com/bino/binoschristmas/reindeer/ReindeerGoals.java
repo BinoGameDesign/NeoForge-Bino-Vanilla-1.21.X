@@ -1,5 +1,6 @@
 package com.bino.binoschristmas.reindeer;
 
+import com.bino.binoschristmas.ChristmasRegistry;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.particles.BlockParticleOption;
@@ -73,7 +74,10 @@ final class ReindeerGoals {
         final ReindeerEntity r;
         Alert(ReindeerEntity r) { this.r = r; setFlags(MOVE_LOOK); }
         @Override public boolean canUse() { return r.alertTicks > 0 && r.panicTicks <= 0 && !r.isPassenger(); }
-        @Override public void start() { r.getNavigation().stop(); r.setState(ReindeerEntity.ALERT); }
+        @Override public void start() {
+            r.getNavigation().stop(); r.setState(ReindeerEntity.ALERT);
+            if (r.getRandom().nextInt(3) == 0) r.playSound(ChristmasRegistry.REINDEER_SNORT.get(), 0.9f, r.getVoicePitch());
+        }
         @Override public void tick() {
             if (r.threat != null && r.threat.isAlive()) r.getLookControl().setLookAt(r.threat, 20, 20);
             else if (r.threatPos != null) r.getLookControl().setLookAt(r.threatPos.x, r.threatPos.y + 1.5, r.threatPos.z);
@@ -294,6 +298,7 @@ final class ReindeerGoals {
         }
         @Override public void start() { phase = 0; digTicks = 0; r.runTo(snow.getX() + 0.5, snow.getY(), snow.getZ() + 0.5, 0.85); }
         @Override public boolean canContinueToUse() { return r.free() && snow != null && phase < 3; }
+        @Override public boolean requiresUpdateEveryTick() { return true; }   // DIG_TICKS conta ticks do jogo
         @Override public void tick() {
             Vec3 c = Vec3.atCenterOf(snow);
             r.getLookControl().setLookAt(c.x, c.y, c.z);
@@ -389,14 +394,13 @@ final class ReindeerGoals {
         @Override public void tick() {
             ticks++;
             r.getLookControl().setLookAt(other, 30, 30);
-            if (r.busyWith == null && r.distanceToSqr(other) < 2.2 * 2.2) {
+            if (r.busyWith == null && r.distanceToSqr(other) < (spar ? 3.4 * 3.4 : 2.2 * 2.2)) {
                 r.getNavigation().stop();
-                int len = 40;
+                int len = spar ? ReindeerEntity.SPAR_TICKS : 40;
                 int st = spar ? ReindeerEntity.SPAR : ReindeerEntity.NUZZLE;
                 r.busyWith = other; r.busyTicks = len; r.setState(st);
                 other.busyWith = r; other.busyTicks = len; other.setState(st);
                 other.getNavigation().stop();
-                if (spar) r.level().playSound(null, r.getX(), r.getY(), r.getZ(), SoundEvents.GOAT_RAM_IMPACT, SoundSource.NEUTRAL, 0.5f, 1.2f);
                 r.socialCooldown = other.socialCooldown = 1200 + r.getRandom().nextInt(1200);
                 ticks = 999;
             } else if (r.busyWith == null && r.getNavigation().isDone()) r.getNavigation().moveTo(other, 0.8);

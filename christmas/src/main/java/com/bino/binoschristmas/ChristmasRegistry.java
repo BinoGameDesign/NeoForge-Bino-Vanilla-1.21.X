@@ -128,6 +128,10 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_HURT = sound("reindeer.hurt");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_DEATH = sound("reindeer.death");
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_STEP_SNOW = sound("reindeer.step_snow");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_SNORT = sound("reindeer.snort");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_RUT = sound("reindeer.rut");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_CLASH = sound("reindeer.clash");
+    public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_CLICK = sound("reindeer.click");
     public static final DeferredHolder<SoundEvent, SoundEvent> RUDOLPH_CHIME = sound("rudolph.chime");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLEIGH_BELLS = sound("sleigh.bells");
     public static final DeferredHolder<SoundEvent, SoundEvent> VILLAGER_MERRY_CHRISTMAS = sound("villager.merry_christmas");
