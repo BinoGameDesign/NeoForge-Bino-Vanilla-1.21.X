@@ -19,6 +19,8 @@ public class RudolphEggItem extends Item {
         ReindeerEntity r = ChristmasRegistry.REINDEER.get().spawn(sl, ctx.getItemInHand(), ctx.getPlayer(), pos, MobSpawnType.SPAWN_EGG, true, false);
         if (r != null) {
             r.setRudolph(true);
+            // quem usa o ovo ve a cena de descoberta de novo (para testar)
+            if (ctx.getPlayer() != null) ctx.getPlayer().getPersistentData().getCompound(ReindeerEntity.PERSISTED).remove("binoschristmas_met_rudolph");
             if (ctx.getPlayer() == null || !ctx.getPlayer().getAbilities().instabuild) ctx.getItemInHand().shrink(1);
         }
         return InteractionResult.CONSUME;

@@ -116,7 +116,9 @@ public class ReindeerEntity extends Animal {
     @Nullable ReindeerEntity busyWith;
     int restCooldown, socialCooldown, curiousCooldown;
     int wetTicks;
+    static final int DISCOVERY_TICKS = 190;   // a cena do Blender (MAX_TICKS em exportar_cena.py) + 10 de folga
     int discoveryTicks;
+    public float sceneGlow = -1;   // cliente: brilho do nariz durante a cena de descoberta (-1 = fora da cena)
     boolean foodSearchFailed;
     private BlockPos lightPos;
     private ReindeerEntity leaderCache;
@@ -435,7 +437,7 @@ public class ReindeerEntity extends Animal {
                 data.putBoolean("binoschristmas_met_rudolph", true);
                 sp.getPersistentData().put(PERSISTED, data);
                 PacketDistributor.sendToPlayer(sp, new com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen(getId()));
-                discoveryTicks = 60;
+                discoveryTicks = DISCOVERY_TICKS;
                 panicTicks = 0;
                 alertTicks = 0;
                 getNavigation().stop();
@@ -632,6 +634,7 @@ public class ReindeerEntity extends Animal {
     }
 
     private void clientFx() {
+        if (sceneGlow >= 0) return;   // na cena, o vapor e o brilho sao dela
         // vapor da respiracao no frio (mais vezes correndo)
         if (--breathTimer <= 0) {
             breathTimer = running() ? 12 + random.nextInt(8) : 45 + random.nextInt(50);
@@ -658,6 +661,7 @@ public class ReindeerEntity extends Animal {
 
     // brilho do nariz do Rudolph (0..1): mais forte a noite e na nevasca, pulsando
     public float noseGlow(float pt) {
+        if (sceneGlow >= 0) return sceneGlow;
         float base = level().isNight() ? 0.85f : 0.55f;
         if (level().isRaining() && coldHere()) base = 1f;
         if (state() == DISCOVERY) base = 1f;

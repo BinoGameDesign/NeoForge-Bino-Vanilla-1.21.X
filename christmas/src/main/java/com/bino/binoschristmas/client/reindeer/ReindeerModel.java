@@ -93,6 +93,8 @@ public class ReindeerModel extends HierarchicalModel<ReindeerEntity> {
         play(e.fly, ReindeerAnimations.FLY, age, air * (1 - hovering));
         play(e.hover, ReindeerAnimations.HOVER, age, air * hovering);
 
+        RudolphCinematic.pose(e, this, pt);   // cena de descoberta: movimento do Blender por cima de tudo
+
         // galhada: cresce com a idade; femeas menores; cada rena tem o seu tamanho
         float s = ANTLER[Mth.clamp(e.antlerStage(), 0, 3)] * e.antlerScale() * (e.male() ? 1f : 0.7f);
         for (ModelPart a : new ModelPart[]{antlerL, antlerR}) {

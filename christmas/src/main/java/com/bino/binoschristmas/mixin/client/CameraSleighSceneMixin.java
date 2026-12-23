@@ -18,13 +18,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CameraSleighSceneMixin {
     @Shadow protected abstract void setPosition(Vec3 pos);
     @Shadow protected abstract void setRotation(float yRot, float xRot);
+    @Shadow protected abstract void setRotation(float yRot, float xRot, float roll);
     @Shadow private boolean detached;
 
     @Inject(method = "setup", at = @At("TAIL"))
     private void binoschristmas$sleighScene(BlockGetter level, Entity entity, boolean detachedIn, boolean thirdPersonReverse,
                                             float partialTick, CallbackInfo ci) {
         Camera self = (Camera) (Object) this;
-        if (SleighChestScene.active()) {
+        if (com.bino.binoschristmas.client.reindeer.RudolphCinematic.active()) {   // (23/12) cena de descoberta, camera do Blender
+            var pose = com.bino.binoschristmas.client.reindeer.RudolphCinematic.camera(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
+            if (pose == null) return;
+            setRotation(pose.yaw(), pose.pitch(), pose.roll());
+            setPosition(pose.pos());
+            if (pose.detached()) detached = true;
+        } else if (SleighChestScene.active()) {
             SleighChestScene.Pose pose = SleighChestScene.override(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
             if (pose == null) return;
             setRotation(pose.yaw(), pose.pitch());
