@@ -5,6 +5,7 @@ import com.bino.binoschristmas.ChristmasRegistry;
 import com.bino.binoschristmas.sleigh.SleighEntity;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.Registries;
@@ -129,7 +130,8 @@ public class ReindeerEntity extends Animal {
             toss = new AnimationState(), stomp = new AnimationState(), look = new AnimationState(), takeoff = new AnimationState(), fly = new AnimationState(), hover = new AnimationState();
     // cliente (23/12): distancia andada (o casco no chao nao escorrega) e misturas suaves, com o valor do tick anterior (O):
     // gait 0 = passo, 1 = trote, 2 = galope; air = quanto do voo ja entrou; hovering = pairando (1) ou galopando no ar (0)
-    public float walked, walkedO, gait, gaitO, air, airO, hovering, hoveringO;
+    public float walked = 1000, walkedO = 1000,   // comeca longe do 0: andando para tras nao pode ficar negativo
+             gait, gaitO, air, airO, hovering, hoveringO;
     public boolean hitchRunning;   // cliente: o treno esta rapido (pernas correndo)
     public boolean hitchFlying;    // cliente: o treno esta voando
     private int fidget = 60, takeoffEnd;
@@ -355,6 +357,7 @@ public class ReindeerEntity extends Animal {
         if (panicTicks > 0 && --panicTicks == 0) calmCooldown = 60;
         if (calmCooldown > 0) calmCooldown--;
         if (panicDelay > 0 && --panicDelay == 0 && pendingPanic != null) { panic(pendingPanic, false); pendingPanic = null; }
+        if (busyTicks > 0 && state() == SPAR && busyWith != null) sparTick(SPAR_TICKS - busyTicks);
         if (busyTicks > 0 && --busyTicks == 0) { busyWith = null; if (state() == NUZZLE || state() == SPAR) setState(IDLE); }
         if (restCooldown > 0) restCooldown--;
         if (socialCooldown > 0) socialCooldown--;
@@ -467,6 +470,30 @@ public class ReindeerEntity extends Animal {
         super.remove(reason);
     }
 
+    static final int SPAR_TICKS = 80;   // duracao da animacao "spar"
+
+    // briga de machos (t em ticks da animacao): sons e neve nas batidas, e um empurra o outro
+    private void sparTick(int t) {
+        Vec3 to = busyWith.position().subtract(position()).multiply(1, 0, 1);
+        double d = to.length();
+        if (d < 0.01) return;
+        to = to.scale(1 / d);
+        boolean first = getId() < busyWith.getId();   // o que e dos dois juntos so acontece uma vez
+        if (t < 20 && d < 3.1) setDeltaMovement(getDeltaMovement().add(to.scale(-0.05)));   // recua para caber a galhada
+        if (t >= 28 && t < 44) setDeltaMovement(getDeltaMovement().add(to.scale(first ? 0.03 : -0.03)));
+        if (t >= 57 && t < 66) setDeltaMovement(getDeltaMovement().add(to.scale(first ? -0.04 : 0.04)));
+        if (t == (first ? 3 : 9)) playSound(ChristmasRegistry.REINDEER_RUT.get(), 1.4f, 0.9f + random.nextFloat() * 0.15f);
+        if (t == (first ? 70 : 68)) playSound(ChristmasRegistry.REINDEER_SNORT.get(), 1f, 0.75f + random.nextFloat() * 0.1f);
+        if (first && (t == 26 || t == 55 || t == 64)) {
+            Vec3 m = position().lerp(busyWith.position(), 0.5);
+            ServerLevel sl = (ServerLevel) level();
+            sl.playSound(null, m.x, m.y + 1, m.z, ChristmasRegistry.REINDEER_CLASH.get(), SoundSource.NEUTRAL, t == 55 ? 1.6f : t == 26 ? 1.2f : 0.8f, 0.92f + random.nextFloat() * 0.16f);
+            sl.sendParticles(ParticleTypes.CRIT, m.x, m.y + 1, m.z, t == 55 ? 14 : 7, 0.2, 0.2, 0.2, 0.25);
+            for (ReindeerEntity r : List.of(this, busyWith))
+                sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, r.getBlockStateOn()), r.getX(), r.getY() + 0.1, r.getZ(), 14, 0.4, 0.05, 0.4, 0.15);
+        }
+    }
+
     // ------------------------------------------------------------------ cliente
 
     private void clientTick() {
@@ -476,9 +503,12 @@ public class ReindeerEntity extends Animal {
             else { leave(shownState); enter(s); }
             shownState = s;
         }
+        if (s == SPAR) yBodyRot = Mth.approachDegrees(yBodyRot, yHeadRot, 15);   // de frente um para o outro
         idleAnim.animateWhen(s == IDLE && !isInWater(), tickCount);   // some aos poucos andando (peso no ReindeerModel)
         SleighEntity sleigh = getVehicle() instanceof SleighEntity sl ? sl : null;
-        gaitClient(sleigh != null ? sleigh.visualSpeed() : new Vec3(getX() - xo, 0, getZ() - zo).length());
+        Vec3 moved = new Vec3(getX() - xo, 0, getZ() - zo);
+        // empurrada para tras (na briga) as pernas andam ao contrario
+        gaitClient(sleigh != null ? sleigh.visualSpeed() : moved.length() * (moved.dot(Vec3.directionFromRotation(0, yBodyRot)) < 0 ? -1 : 1));
         if (sleigh != null) hitchedClient(sleigh);
         else { hitchRunning = hitchFlying = false; takeoff.stop(); }
         airO = air;
@@ -762,6 +792,7 @@ public class ReindeerEntity extends Animal {
     // ------------------------------------------------------------------ corpo
 
     @Override protected float getWaterSlowDown() { return 0.9f; }   // nadam bem
+    @Override public float getVoicePitch() { return super.getVoicePitch() * (male() && !isBaby() ? 0.78f : 1f); }   // macho mais grave
     @Override public int getAmbientSoundInterval() { return 260; }
     @Override public int getMaxHeadYRot() { return 60; }
 
@@ -774,6 +805,8 @@ public class ReindeerEntity extends Animal {
         BlockState here = level().getBlockState(pos.above());
         if (s.is(BlockTags.SNOW) || here.is(Blocks.SNOW)) playSound(ChristmasRegistry.REINDEER_STEP_SNOW.get(), 0.3f, 0.9f + random.nextFloat() * 0.2f);
         else super.playStepSound(pos, s);
+        // rena de verdade estala os tendoes das patas a cada passo
+        if (!isBaby()) playSound(ChristmasRegistry.REINDEER_CLICK.get(), 0.22f, 0.9f + random.nextFloat() * 0.25f);
     }
 
     @Override
