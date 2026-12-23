@@ -33,6 +33,7 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
@@ -42,6 +43,7 @@ import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiLayerEvent;
 import net.neoforged.neoforge.client.event.RenderHandEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.client.event.RenderPlayerEvent;
 import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
@@ -197,6 +199,11 @@ public final class FireplaceScene {
 
     @SubscribeEvent
     public static void onHand(RenderHandEvent e) { if (weight > 0.01) e.setCanceled(true); }
+
+    // (23/12) o corpo do jogador (o Movement desenha em 1a pessoa) fica colado na camera da cena: o bloco da mao tapava a tela.
+    // HIGHEST: cancela antes de o Movement/Combat empilharem a pose (o Post, que desempilha, nao roda quando cancelado)
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onBody(RenderPlayerEvent.Pre e) { if (weight > 0.01 && e.getEntity() == Minecraft.getInstance().player) e.setCanceled(true); }
 
     // ---------------------------------------------------------------- mao com a tabua
     @SubscribeEvent
