@@ -84,3 +84,10 @@ O presente é desenhado em código (o tamanho muda com o que tem dentro), então
   - `... lights_knot.bbmodel .../models/block/lights_knot.json binoschristmas:block/lights_knot`
   - e exporte a textura com o mesmo nome em `textures/item/` (itens) ou `textures/block/` (lâmpada e nó).
 - Lembrete do formato: cada cubo só pode girar em **um eixo**, de 22,5 em 22,5 graus até 45.
+
+## Carta do Papai Noel aberta (`textures/entity/santa_letter.png`, 256x256)
+- Rascunho gerado por `gen_letter.py`. Edite o PNG direto e não rode mais o script.
+- **Frente** (0,0) 128x160: o texto é escrito pelo jogo entre x 15–113 e y 21–130. Os últimos 12 px de baixo ficam enrolados.
+- **Verso** (128,0) 128x160: aparece por fora do rolo.
+- **Fita** em volta do rolo (0,160) 12x64 e **laço** (16,160) 28x20.
+- Câmera, tempos e mãos: `client/scene/LetterScene`. O ícone do inventário continua em `textures/item/santa_letter.png`.
