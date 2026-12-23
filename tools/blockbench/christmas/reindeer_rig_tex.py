@@ -3,11 +3,10 @@
 #      com o pivo no joelho; pivo do leg_bl no lado certo (+X);
 #   2) box UV refeito (inteiro, sem sobrepor; esquerda/direita espelhadas dividem o mesmo pedaco) e textura pintada
 #      nas 3 pelagens + Rudolph + brilho do nariz do Rudolph;
-#   3) animacoes: as 18 da rena e as 6 do treno ajustadas para a perna mais comprida (deitar desce mais).
+#   3) animacoes: as 18 da rena ajustadas para a perna mais comprida (deitar desce mais); as 6 do treno ficam as do reindeer.bbmodel.
 # Uso:  python3 tools/blockbench/christmas/reindeer_rig_tex.py <blocagem.bbmodel> [arquivo com as 18 animacoes]
 # Depois:  python3 tools/blockbench/bbmodel_to_java.py tools/blockbench/christmas/reindeer.bbmodel com.bino.binoschristmas.client.reindeer Reindeer christmas/src/main/java/com/bino/binoschristmas/client/reindeer
-#          (e o mesmo para reindeer_extra_anims.bbmodel com o nome ReindeerExtra, ficando so o *Animations.java)
-import base64, copy, io, json, math, random, sys, uuid
+import base64, io, json, math, random, sys, uuid
 from PIL import Image
 
 SRC = sys.argv[1]
@@ -244,9 +243,11 @@ for side in ("bl", "br"):
     set_rot("lie_down", "shin_" + side, [(0, 0), (0.6, 70), (1.2, 150)])
     set_rot("stand_up", "leg_" + side, [(0, -60), (0.35, -20), (0.9, 0)])
     set_rot("stand_up", "shin_" + side, [(0, 150), (0.35, 40), (0.9, 0)])
+# as 6 do treno ja estao no reindeer.bbmodel, no rig novo: ficam as que o ANIM_SRC nao tem (sem escalar de novo)
+have = {a["name"] for a in d["animations"]}
+for a in json.load(open(OUT + "reindeer.bbmodel"))["animations"]:
+    if a["name"] in have: continue
+    a["animators"] = {UUID_OF[an["name"]]: an for an in a["animators"].values() if an["name"] in UUID_OF}
+    d["animations"].append(a)
 json.dump(d, open(OUT + "reindeer.bbmodel", "w"))
-
-extra = json.load(open(OUT + "reindeer_extra_anims.bbmodel"))
-x = copy.deepcopy(d); x["name"] = "reindeer_extra_anims"; x["animations"] = retarget(extra["animations"])
-json.dump(x, open(OUT + "reindeer_extra_anims.bbmodel", "w"))
-print("ok: textura", W, "x", H, "|", len(cubes), "cubos,", len(keys), "pedacos de UV |", len(d["animations"]), "+", len(x["animations"]), "animacoes")
+print("ok: textura", W, "x", H, "|", len(cubes), "cubos,", len(keys), "pedacos de UV |", len(d["animations"]), "animacoes")
