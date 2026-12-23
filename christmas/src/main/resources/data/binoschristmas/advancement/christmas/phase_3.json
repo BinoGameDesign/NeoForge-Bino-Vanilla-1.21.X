@@ -1,13 +1,13 @@
 {
   "display": {
     "icon": {
-      "id": "minecraft:snow_block"
+      "id": "minecraft:bell"
     },
     "title": {
-      "translate": "advancements.binoschristmas.chapter_1.title"
+      "translate": "advancements.binoschristmas.phase_3.title"
     },
     "description": {
-      "translate": "advancements.binoschristmas.chapter_1.description"
+      "translate": "advancements.binoschristmas.phase_3.description"
     },
     "frame": "goal",
     "show_toast": true,
@@ -19,11 +19,11 @@
       "trigger": "minecraft:impossible"
     }
   },
+  "parent": "binoschristmas:christmas/chimney",
   "rewards": {
     "experience": 150,
     "loot": [
-      "binoschristmas:missions/chapter_1"
+      "binoschristmas:missions/chapter_2"
     ]
-  },
-  "parent": "binoschristmas:christmas/root"
+  }
 }

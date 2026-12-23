@@ -1,13 +1,13 @@
 {
   "display": {
     "icon": {
-      "id": "binoschristmas:sleigh"
+      "id": "binoschristmas:fireplace"
     },
     "title": {
-      "translate": "advancements.binoschristmas.chapter_4.title"
+      "translate": "advancements.binoschristmas.phase_2.title"
     },
     "description": {
-      "translate": "advancements.binoschristmas.chapter_4.description"
+      "translate": "advancements.binoschristmas.phase_2.description"
     },
     "frame": "goal",
     "show_toast": true,
@@ -19,11 +19,11 @@
       "trigger": "minecraft:impossible"
     }
   },
+  "parent": "binoschristmas:christmas/reindeer_friend",
   "rewards": {
     "experience": 150,
     "loot": [
-      "binoschristmas:missions/chapter_4"
+      "binoschristmas:missions/chapter_1"
     ]
-  },
-  "parent": "binoschristmas:christmas/chapter_3"
+  }
 }

@@ -66,9 +66,11 @@ public final class Missions {
             List.of(SLEIGH, TEAM, RED_NOSE, SKY));
     public static final int STREET_CABLES = 15, LETTER_MODEL = 1225;
     static final String PERSISTED = "PlayerPersisted", EARLY = "binoschristmas_early", LETTERS = "binoschristmas_letters",
-            CABLES = "binoschristmas_cables";
+            CABLES = "binoschristmas_cables", LAST_DONE = "binoschristmas_phase4_done";
 
-    public static String chapter(int n) { return "chapter_" + n; }   // n = 1..4
+    // (23/12, desenho do Bino) a fase vem ANTES das missoes: phase_N abre a fase N (a 1 abre sozinha, criterio tick)
+    // e as 4 missoes saem dela. Fechar as 4 abre a phase_N+1; fechar a fase 4 abre a Noite Feliz.
+    public static String chapter(int n) { return "phase_" + n; }   // n = 1..4
 
     /** capitulo (1..4) da missao, ou 0 se ela esta fora dos capitulos */
     static int chapterOf(String name) {
@@ -76,7 +78,12 @@ public final class Missions {
         return 0;
     }
 
-    public static boolean unlocked(ServerPlayer p, int chapter) { return chapter <= 1 || done(p, chapter(chapter - 1)); }
+    public static boolean unlocked(ServerPlayer p, int chapter) { return chapter <= 1 || done(p, chapter(chapter)); }
+
+    public static boolean phaseDone(ServerPlayer p, int ch) {
+        for (String m : CHAPTERS.get(ch - 1)) if (!done(p, m)) return false;
+        return true;
+    }
 
     public static void award(ServerPlayer p, String name) {
         int ch = chapterOf(name);
@@ -98,11 +105,13 @@ public final class Missions {
     }
 
     static void checkChapter(ServerPlayer p, int ch) {
-        if (done(p, chapter(ch))) return;
-        for (String m : CHAPTERS.get(ch - 1)) if (!done(p, m)) return;
-        grant(p, chapter(ch));
+        boolean last = ch >= CHAPTERS.size();
+        CompoundTag f = persisted(p);
+        if (last ? f.getBoolean(LAST_DONE) : done(p, chapter(ch + 1))) return;
+        if (!phaseDone(p, ch)) return;
         letter(p, ch);
-        if (ch >= CHAPTERS.size()) return;
+        if (last) { f.putBoolean(LAST_DONE, true); p.getPersistentData().put(PERSISTED, f); return; }
+        grant(p, chapter(ch + 1));
         // abriu o proximo: conta o que ja tinha sido feito antes
         CompoundTag d = persisted(p);
         ListTag early = d.getList(EARLY, Tag.TAG_STRING);
@@ -210,7 +219,7 @@ public final class Missions {
         if (n != null && p.serverLevel().getGameTime() >= n.end) { NIGHTS.remove(p.getUUID()); deliver(p, n.fire); return; }
         if (n == null && p.tickCount % 20 == 0) checkEachSecond(p);
         if (n != null || !p.isSleeping() || p.getSleepTimer() != 10) return;
-        if (done(p, FINAL) || !done(p, chapter(CHAPTERS.size()))) return;
+        if (done(p, FINAL) || !phaseDone(p, CHAPTERS.size())) return;
         BlockPos bed = p.getSleepingPos().orElse(p.blockPosition());
         ServerLevel level = p.serverLevel();
         boolean snowing = level.isRaining() && level.getBiome(bed).value().getPrecipitationAt(bed) == Biome.Precipitation.SNOW;
