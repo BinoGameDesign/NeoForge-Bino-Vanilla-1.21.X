@@ -1,5 +1,5 @@
 # Krampus v2 (23/12): pega o krampus.bbmodel (blocagem do Bino) e monta em cima dele a versao detalhada.
-#   Mantem os ossos e os cubos do Bino (corpo, caveira, chifres, galhos, dedos, sinos); troca a cartola e a bengala.
+#   Mantem os ossos do Bino e os cubos do corpo, galhos, dedos e sinos; refaz cartola, bengala, focinho, orbitas e palmas dos chifres (alce).
 #   Pinta textura 256x256 nova + krampus_v2_glow.png (so o que brilha, para a camada de brilho no jogo).
 #   Particulas = ossos pequenos "p_*" animados dentro do proprio modelo.
 # Uso: python3 tools/blockbench/christmas/krampus_v2.py      NAO RODAR DE NOVO depois que o Bino editar o krampus_v2.bbmodel.
@@ -94,9 +94,6 @@ def bino(n, path_):
         m = ("ouro" if any(x.startswith("sino") for x in P) else "carvao" if "botões" in P else "chifre" if any(x.startswith("chifre") for x in P)
              else "osso" if "head" in P else "galho" if any(x.startswith(("arm", "hand", "finger")) for x in P) else "neve")
         sp = ""
-        if nm == "head" and o == [104, 91]: sp = "orbita"
-        if nm == "head" and o == [40, 91]: sp = "narina"
-        if nm == "head" and o == [24, 91]: sp = "dentes"
         MAT[c] = (m, sp); e["inflate"] = e.get("inflate") or 0
 drop("arma"); drop("Hat")
 for n in d["outliner"]: bino(n, [])
@@ -235,20 +232,44 @@ for s, arm, hand, fa, fingers in ((1, "arm", "hand", "antebraco", ("finger_1", "
 bone("arma_mao", "hand", (15.0, 4.0, -9.0)); cane("arma_mao", (15.0, 3.6, -9.4), (-1, 0.12, -0.35), (0, 1, 0.2), vis=False)
 
 # ================================================================== CABECA
-# caveira do Bino intacta (23/12, pedido dele: sem mandibula, sobrancelha, lingua nem olhos); "olhos" so segura as particulas das orbitas
-bone("olhos", "head", (0, 26.6, -8.9))
+# caveira de alce (23/12, 2o pedido do Bino): fica o cranio e as macas do rosto dele; orbitas pretas redondas viradas para o lado,
+# focinho comprido com a abertura do nariz em cima e os dois ossos da ponta separados. Sem mandibula, lingua, sobrancelha nem olhos.
+for c in [c for c in B["head"]["children"] if isinstance(c, str) and E[c]["uv_offset"] in ([104, 91], [78, 91], [24, 91], [40, 91])]:
+    B["head"]["children"].remove(c); d["elements"].remove(E.pop(c))
+MZ = Frame((0, 27.6, -7.4), (-17.5, 0, 0))
+def mz(x, y, z, size, sp="", inf=0.0, r=None, name="focinho"): box("head", MZ.p(x, y, z), size, "osso", MZ.R, r=r, inf=inf, sp=sp, name=name)
+mz(0, -1.3, -1.4, (4, 3, 5)); mz(0, 0.35, -2.6, (2, 1, 6), inf=-0.1, name="osso_nasal")
+mz(0, -1.5, -6.4, (2, 2, 6), "vazio", inf=-0.1, name="abertura_nariz")
+for s in (-1, 1):
+    mz(s * 1.45, -1.5, -5.6, (1, 3, 5), inf=0.1, r=(0, s * 3, 0), name="maxila")
+    mz(s * 1.3, -2.1, -9.3, (1, 2, 4), inf=0.02, r=(-6, s * 5, 0), name="pre_maxila")
+    mz(s * 1.15, -2.7, -12.0, (1, 1, 3), inf=0.12, r=(-12, s * -6, 0), name="pre_maxila_ponta")
+    mz(s * 1.35, -3.2, -2.6, (1, 1, 5), "dentes", inf=0.0, name="molares")
+    O = Frame((s * 2.95, 26.0, -7.7), (0, -s * 34, 0)); O.R = O.R @ Rm((-6, 0, s * 8))
+    box("head", O.p(0, 0, 0.35), (4, 3, 2), "osso", O.R, inf=0.05, sp="vazio", name="orbita")
+    for x, y, z, size in ((0, 1.95, 0.3, (4, 1, 2)), (0, -1.95, 0.2, (4, 1, 2)), (s * 2.3, 0, 0.3, (1, 3, 3)), (-s * 2.3, 0, 0.4, (1, 3, 2))): box("head", O.p(x, y, z), size, "osso", O.R, inf=0.0, name="aro_orbita")
+bone("olhos", "head", (0, 26.6, -7.5))
 
-# chifres: pontas nas palmas, gelo, neve; pisca-pisca roubado
+# chifres de alce: haste curta e grossa para o lado, palma larga em concha e pontas na borda; as pontas da frente sao as do Bino
+MX = np.diag([-1.0, 1, 1]); EDGE = {}
 for s, b_ in ((1, "chifre costas"), (-1, "chifre_costas2")):
-    for e in cubes_of(b_):
-        f, t, o, R = V(*e["from"]), V(*e["to"]), V(*e["origin"]), Rm(e["rotation"]); c = o + R @ ((f + t) / 2 - o); z_ = R @ V(0, 0, 1); x_ = R @ V(1, 0, 0); hz = (t - f)[2] / 2
-        out = x_ if (x_[0] > 0) == (s > 0) else -x_
-        if (t - f)[1] == 2 and hz >= 2 and c[1] < 32: taper(b_, c + out * 3.2, c + out * 5.6 + V(0, 1.7, 0) - z_ * 0.4, "chifre", w=2, inf=-0.4, name="ponta_chifre")
-        if c[2] > 3.5:
-            for x, L in ((-2.4, 2.4), (0.2, 5.0), (2.9, 3.6)) if c[1] > 32 else (): p = c + z_ * 2.1 + out * x; taper(b_, p, p + z_ * L + out * (x * 0.28), "chifre", w=2, inf=-0.35, name="ponta_chifre")
-    icicle(b_, (s * 9.6, 27.5, -2.6), 3); icicle(b_, (s * 7.2, 27.4, -3.0), 2); box(b_, (s * 8.2, 29.0, -2.2), (4, 1, 2), "neve", r=(0, s * 8, s * 7), inf=-0.1, sp="placa", name="neve_no_chifre")
+    drop(b_); m_ = lambda p: V(p[0] * s, p[1], p[2])
+    pbox = lambda c, size, R, mat="chifre", **k: box(b_, m_(c), size, mat, R if s > 0 else MX @ R @ MX, **k)
+    tine = lambda p, u, L, bend: (stick(b_, m_(p), m_(p + u * L * .6), 2, "chifre", inf=-0.25, name="ponta_chifre"), stick(b_, m_(p + u * L * .55), m_(p + u * L + bend), 1, "chifre", inf=0.02, name="ponta_chifre"))
+    stick(b_, m_((2.6, 26.6, -2.2)), m_((3.7, 26.9, -2.1)), 4, "chifre", inf=-0.1, name="roseta")
+    stick(b_, m_((3.2, 26.8, -2.2)), m_((9.0, 28.0, -0.8)), 3, "chifre", inf=0.0, name="haste")
+    c, R = V(8.0, 27.6, -0.6), Rm((0, -14, 12)) @ Rm((14, 0, 0)); EDGE[s] = []
+    for k, (h, tn) in enumerate(((5, 0), (8, 3.6), (9, 4.6), (8, 4.4), (6, 3.6))):
+        pbox(c + R @ V(1.6, h / 2 - 1.6, 0), (4, h, 2), R, inf=-0.2 - 0.05 * (k % 2), name="palma")
+        top = c + R @ V(1.6, h - 1.8, 0); EDGE[s].append(m_(top + R @ V(0, 0, -1.2)))
+        if tn: tine(top, R @ V(0.12 * k - 0.1, 1, 0), tn, V(0, 0.6, -0.8))
+        if k in (1, 3): pbox(c + R @ V(1.6, h - 1.35, 0), (3, 1, 2), R, "neve", inf=0.02, sp="placa", name="neve_no_chifre")
+        if k in (2, 3): icicle(b_, m_(c + R @ V(2.4, -1.5, 0)), 2.2 + k * 0.4)
+        c = c + R @ V(3.2, 0, 0); R = R @ Rm((0, 13, 0)) @ Rm((0, 0, 8))
+    for y, L, a in ((3.2, 3.8, 0.45), (1.1, 4.4, 0.1), (-0.8, 3.2, -0.2)): tine(c + R @ V(0, y, 0), R @ V(1, a, 0), L, V(0, 1.0, -0.6))
 bone("luzes", "head", (0, 33, 4))
-wire = [V(9.0, 30.4, 0.8), V(7.6, 32.4, 2.6), V(5.0, 34.0, 3.4), V(2.6, 32.2, 3.0), V(0, 31.3, 2.6), V(-2.6, 32.2, 3.0), V(-5.0, 34.0, 3.4), V(-7.4, 32.0, 2.4), V(-9.4, 30.0, 0.6), V(-10.6, 26.6, 0.4), V(-10.2, 23.4, 0.2)]
+wire = [EDGE[1][3], (EDGE[1][3] + EDGE[1][2]) / 2 - V(0, 2.0, 0.6), EDGE[1][2], (EDGE[1][2] + EDGE[1][1]) / 2 - V(0, 1.8, 0.4), EDGE[1][1], V(6.6, 31.6, 0.8), V(3.4, 30.8, 1.8), V(0, 30.6, 2.2)]
+wire = wire + [V(-p[0], p[1], p[2]) for p in wire[-2::-1]]
 path("luzes", wire, 1, "fio", inf=-0.33, name="fio")
 for i, p in enumerate(wire): box("luzes", p - V(0, 0.9, 0.2), (1, 2, 1), "luz", r=(0, i * 40, (i % 3 - 1) * 14), inf=-0.02, sp=("verm", "verde", "azul", "ouro", "apagada")[i % 5], name="lampada"); box("luzes", p, (1, 1, 1), "fio", inf=-0.12, name="soquete")
 
@@ -277,7 +298,7 @@ bone("p_saco", "saco", S(0, 8, 0)); PB = []
 for i in range(9): nm = f"p_brasa_{i + 1}"; p = S(rnd.uniform(-2, 2), 8.4, rnd.uniform(-2, 2)); bone(nm, "p_saco", p); PB.append(nm); box(nm, p, (1, 1, 1), "faisca", r=(45, 45, 0), inf=-0.12 - 0.05 * (i % 3), sp="brasa", name="brasa")
 PO = []
 for s in (-1, 1):
-    for i in range(4): nm = f"p_olho_{'e' if s > 0 else 'd'}{i + 1}"; p = V(s * 1.7, 26.4, -7.6); bone(nm, "olhos", p); PO.append((nm, s)); box(nm, p, (1, 1, 1), "faisca", r=(0, 45, 45), inf=-0.1 - 0.05 * i, sp="brasa", name="fogo_olho")
+    for i in range(4): nm = f"p_olho_{'e' if s > 0 else 'd'}{i + 1}"; p = V(s * 2.8, 26.0, -7.3); bone(nm, "olhos", p); PO.append((nm, s)); box(nm, p, (1, 1, 1), "faisca", r=(0, 45, 45), inf=-0.1 - 0.05 * i, sp="brasa", name="fogo_olho")
 PF = []
 for i in range(5): nm = f"p_bafo_{i + 1}"; p = V(0, 26.2, -3.7); bone(nm, "head", p); PF.append(nm); box(nm, p, (3, 3, 3), "bafo", r=(i * 20, i * 35, 10), inf=-0.4, name="bafo")
 PC = []
@@ -353,9 +374,8 @@ def paint(k, face, r):
             elif m == "osso":
                 q = 3.7 + fs * 0.9 + N[j, i] * 0.7 - (1.1 * t if side else 0)
                 if (i, j) in crack: q = 1.0
-                if sp == "orbita" and face == "north": q = -1
+                if sp == "vazio": q = -1
                 if sp == "dentes" and side and face != "south" and j == h - 1: q = 5 if i % 2 == 0 else 0
-                if sp == "narina" and face == "north" and 0 < j < h - 0 and i != 0 and i != w - 1: q = -1
             elif m == "cartola":
                 q = 1.9 + fs * 0.8 + N[j, i] * 0.7
                 if edge and sp in ("aba", "topo"): q += 1.0
@@ -463,7 +483,7 @@ def particles(A, snow=1.0, fire=1.0, breath=1, wind=0.0, n=None):
     for i, b in enumerate(PB): life(A, b, (i * 0.618) % 1, n, lambda k, i=i: (1.6 * sin(k * 7 + i * 2) * k, k * (9 + i % 4 * 2) * (0.7 + 0.3 * fire), 1.5 * math.cos(k * 6 + i) * k + 3 * k), 1.1 * fire)
     for i, (b, s) in enumerate(PO): life(A, b, ((i % 4) * 0.25 + (0.12 if s > 0 else 0)) % 1, 2 * n, lambda k, s=s, i=i: (s * (0.3 + k * 3.6), k * 3.4 + 0.4 * sin(k * 8 + i), -1.5 - 1.6 * sin(k * 3) + k * 3.0), 1.0 * fire)
     for i, b in enumerate(PC): life(A, b, (i * 0.29) % 1, n, lambda k, i=i: (sin(k * 6 + i) * 0.7, k * 6, -k * 1.6), 0.9 * fire)
-    for i, b in enumerate(PF): life(A, b, (i * 0.13) % 1 if breath > 1 else (0.1 + i * 0.17) % 1, n if breath > 1 else max(1, n // 2), lambda k, i=i: ((i - 2) * 0.9 * k * breath, -3.2 - 1.2 * k + 2.6 * k * k, -11.5 - 6.5 * k * breath), 0.75 + 0.25 * breath)
+    for i, b in enumerate(PF): life(A, b, (i * 0.13) % 1 if breath > 1 else (0.1 + i * 0.17) % 1, n if breath > 1 else max(1, n // 2), lambda k, i=i: ((i - 2) * 0.9 * k * breath, -5.2 - 1.2 * k + 2.6 * k * k, -15.8 - 6.5 * k * breath), 0.75 + 0.25 * breath)
 def sway(A, b, ax, amp, cyc, ph=0.0, base=0.0, n=8): A.fn(b, "rotation", lambda q: tuple((base + amp * sin(2 * pi * (cyc * q + ph))) if a == ax else 0.0 for a in range(3)), n * max(1, cyc))
 CH = [f"corrente_{c}{i}" for c, m in (("e", 3), ("d", 2)) for i in range(1, m + 1)]
 def cloth(A, cyc, k):          # tudo que balanca, cada parte atrasada em relacao a anterior
