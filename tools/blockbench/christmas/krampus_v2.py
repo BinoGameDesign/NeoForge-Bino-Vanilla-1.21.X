@@ -80,6 +80,12 @@ def chain(b, pts, mat="ferro", step=2.6, inf=-0.12, start=0):     # corrente ao 
 def ends(e):
     f, t, o, R = V(*e["from"]), V(*e["to"]), V(*e["origin"]), Rm(e["rotation"]); k = int(np.argmax(t - f)); c = (f + t) / 2; a, b = c.copy(), c.copy(); a[k], b[k] = f[k], t[k]
     return o + R @ (a - o), o + R @ (b - o)
+def cap(b, c, w, l, R=None, drips=2):      # neve assentada: camadas que diminuem e pingos na beirada; R = "para cima" do mundo naquele osso
+    R = np.eye(3) if R is None else R; at = lambda x, y, z: V(*c) + R @ V(x, y, z); k = dict(sp="placa", name="neve_assentada")
+    box(b, at(0, 0, 0), (w, 1, l), "neve", R, inf=0.12, **k); box(b, at(0.25, 0.8, 0.15), (max(1, w - 1), 1, max(1, l - 1)), "neve", R, r=(0, 9, 0), inf=-0.05, **k)
+    if w >= 4 and l >= 3: box(b, at(-0.3, 1.45, 0.1), (w - 2, 1, l - 2), "neve", R, r=(0, -14, 0), inf=0.0, **k)
+    for i in range(drips): x = (i + 0.5) / drips * w - w / 2 + (0.35 if i % 2 else -0.2); box(b, at(x, -0.75 - 0.25 * (i % 2), -l / 2 + 0.25), (1, 1 + (i + w) % 2, 1), "neve", R, inf=-0.08, **k)
+HU = Rm((25, 0, 0))      # a cabeca e inclinada -25: isto devolve o "para cima" do mundo
 cubes_of = lambda b: [E[c] for c in B[b]["children"] if isinstance(c, str)]
 def drop(b):
     for c in [c for c in B[b]["children"] if isinstance(c, str)]:
@@ -133,7 +139,7 @@ for lay, (y, L, o) in enumerate(((5.8, 4, 0.7), (6.6, 3, 0.1))):
         for z in (1.4, 4.2): box("manto", UP.p(s * (6.7 + o), y - L / 2, z + rnd.uniform(-0.3, 0.3)), (4, L, 1), "pelo", UP.R, r=(0, 90, s * (10 + 5 * lay)), inf=0.12 - lay * 0.03, sp="franja", name="pelo")
     for x in (-5.0, -1.7, 1.7, 5.0): box("manto", UP.p(x, y - L / 2 - rnd.uniform(0, 0.8), 6.5 + o), (4, L, 1), "pelo", UP.R, r=(-(10 + 5 * lay), 0, rnd.uniform(-6, 6)), inf=0.12 - lay * 0.03, sp="franja", name="pelo")
 for x, z, w, l in ((-4.6, 2.8, 5, 5), (4.6, 2.8, 5, 5), (0, 4.6, 6, 4)): box("manto", UP.p(x, 6.3, z), (w, 1, l), "pelo", UP.R, r=(0, 0, -x * 1.6), inf=0.05, name="pelo_topo")
-for x, z in ((-5.2, 1.5), (4.8, -1.0), (1.0, 5.2)): box("manto", UP.p(x, 7.0, z), (4, 1, 3), "neve", UP.R, r=(0, 20 * x, -x * 1.6), inf=-0.1, sp="placa", name="neve_no_manto")
+for x, z, w_, l_ in ((-5.0, 1.5, 4, 3), (4.8, 0.0, 4, 4), (0.8, 5.0, 5, 3)): cap("manto", UP.p(x, 7.0, z), w_, l_)
 
 # cachecol rasgado (o osso "cachecol" ja existia, vazio)
 G[B["cachecol"]["uuid"]]["origin"] = [round(float(a), 3) for a in UP.p(0, 6.5, -2)]
@@ -172,8 +178,14 @@ SR = Rm((-14, 14, -10)); S = lambda x, y, z: V(4.0, 17.6, 12.0) + SR @ V(x, y, z
 box("saco", S(0, -0.6, 0), (9, 8, 8), "juta", SR, inf=0.2, sp="saco", name="saco"); box("saco", S(0, -1.6, 0), (10, 5, 9), "juta", SR, r=(0, 4, 0), inf=0.05, sp="saco", name="saco"); box("saco", S(0.4, -4.6, 0.3), (8, 2, 7), "juta", SR, r=(3, 0, -3), inf=0.1, name="saco")
 box("saco", S(0, 3.7, 0), (7, 2, 6), "juta", SR, inf=0.1, name="saco"); box("saco", S(0, 5.0, 0), (5, 1, 5), "corda", SR, inf=0.2, name="corda"); box("saco", S(3.0, 3.6, -3.0), (1, 4, 1), "corda", SR, r=(0, 0, 14), inf=-0.1, name="corda")
 box("saco", S(-2.4, -0.4, 4.4), (4, 4, 1), "juta", SR, r=(0, 0, 9), inf=-0.15, sp="remendo", name="remendo"); box("saco", S(4.8, -0.8, 1.2), (1, 3, 4), "juta", SR, r=(-12, 0, 0), inf=-0.15, sp="remendo", name="remendo")
-for x, z, ry in ((0, -2.7, 0), (0, 2.7, 180), (-2.7, 0, 90), (2.7, 0, -90)): box("saco", S(x * 1.12, 6.7, z * 1.12), (6, 3, 1), "juta", SR @ Rm((0, ry, 0)), r=(14, 0, 0), inf=-0.05, sp="boca", name="saco_boca")
-for i, (x, y, z, s_, m) in enumerate(((-1.2, 6.6, -0.9, 3, "carvao"), (1.3, 6.9, 0.6, 3, "brasa"), (-0.9, 7.2, 1.5, 2, "carvao"), (1.5, 7.3, -1.4, 2, "carvao"), (0, 8.2, 0.1, 3, "carvao"), (-1.7, 8.0, 0.4, 2, "brasa"))): box("saco", S(x, y, z), (s_,) * 3, m, SR, r=(i * 31, i * 47, i * 23), inf=-0.12, name="carvao")
+# boca aberta: pano que abre em leque acima do cordao, barra enrolada para fora (mais caida de um lado) e carvao empilhado dentro
+lip = lambda a, rad, y: S(rad * math.cos(a), y - 0.7 * math.cos(a - 0.6), rad * math.sin(a)); box("saco", S(0, 6.0, 0), (5, 1, 5), "carvao", SR, inf=0.1, sp="fundo", name="saco_fundo")
+for i in range(8):
+    a, c_ = i * math.pi / 4, (i + 1) * math.pi / 4; m = (a + c_) / 2; lo, hi = lip(m, 2.7, 5.4), lip(m, 4.3, 8.3); y_ = (hi - lo) / np.linalg.norm(hi - lo); x_ = SR @ V(-math.sin(m), 0, math.cos(m)); x_ -= y_ * (x_ @ y_); x_ /= np.linalg.norm(x_)
+    box("saco", (lo + hi) / 2, (3, 3, 1), "juta", np.stack([x_, y_, np.cross(x_, y_)], 1), inf=0.12 if i % 2 else 0.04, sp="prega", name="saco_boca"); stick("saco", lip(a - 0.06, 4.75, 8.35), lip(c_ + 0.06, 4.75, 8.35), 1, "juta", inf=0.3 + 0.06 * (i % 2), sp="barra", name="saco_barra")
+for i, (x, y, z, s_, m) in enumerate(((-1.7, 7.0, -1.5, 3, "carvao"), (1.6, 7.0, -1.6, 3, "carvao"), (1.8, 7.0, 1.5, 3, "carvao"), (-1.6, 7.0, 1.7, 3, "carvao"), (0, 7.5, 0, 4, "brasa"), (-0.9, 9.0, 0.9, 2, "carvao"), (1.0, 8.9, -0.8, 3, "carvao"), (-2.7, 8.3, 0.1, 2, "carvao"), (0.4, 8.6, 2.6, 2, "brasa"), (0, 8.4, -2.6, 2, "carvao"), (3.6, 8.3, 1.8, 2, "carvao"))): box("saco", S(x, y, z), (s_,) * 3, m, SR, r=(i * 31, i * 47, i * 23), inf=-0.12, name="carvao")
+for s in (-1, 1): stick("saco", S(s * 0.4, 5.0, 2.9), S(s * 2.0, 6.0, 3.9), 1, "corda", inf=-0.05, name="laco_saco"); stick("saco", S(s * 0.4, 4.9, 2.9), S(s * 1.1, 2.0, 4.3), 1, "corda", inf=-0.2, name="laco_saco")
+box("saco", S(0, 5.0, 3.0), (2, 1, 1), "corda", SR, inf=0.15, name="no_saco")
 for p, q in ((S(-2, 5, -2.8), UP.p(-1.6, 7.6, 3)), (UP.p(-1.6, 7.6, 3), UP.p(-5.4, 8.5, -3.2)), (UP.p(-5.4, 8.5, -3.2), UP.p(-6.4, 3.4, -6.8)), (S(-4.4, -3.5, -3), UP.p(-6.9, -1.5, 4.8))): stick("saco", p, q, 1, "corda", inf=0.1, name="alca")
 
 # ================================================================== BENGALA: nas costas (arma) e a copia na mao (arma_mao, escondida)
@@ -213,8 +225,8 @@ for s, arm, hand, fa, fingers in ((1, "arm", "hand", "antebraco", ("finger_1", "
     for b_, p, v, L in ((arm, at(sh, el, 0.35), M(0.1, 1, 0.5), 4), (arm, at(sh, el, 0.7), M(0.4, -0.5, 1), 4), (fa, el, M(0.7, 1.1, 0.8), 6), (fa, el, M(1, 0.35, 0.1), 4), (fa, at(el, wr, 0.33), M(1, 0.1, 0.6), 4), (fa, at(el, wr, 0.66), M(-0.7, 0.4, 1), 3.5)):
         v = v / np.linalg.norm(v); e_ = p + v * L; taper(b_, p, e_, "galho", inf=-0.05, name="graveto"); f_ = p + v * L * 0.55; taper(b_, f_, f_ + (v + M(-0.3, 0.7, -0.5)) * L * 0.36, "galho", inf=-0.18, name="graveto")
     # neve por cima e pingentes embaixo
-    for t, w in ((0.3, 4), (0.62, 3)): box(arm, at(sh, el, t, (0, 1.6, 0)), (w, 1, 3), "neve", along(sh, el) @ Rm((0, 0, 90 * s)), inf=-0.05, sp="placa", name="neve_no_galho", r=(0, 0, 180 if s < 0 else 0))
-    box(fa, el + V(0, 2.0, 0), (4, 1, 4), "neve", r=(0, 25, 5 * s), inf=-0.1, sp="placa", name="neve_no_galho")
+    for t, w_ in ((0.32, 5), (0.68, 4)): cap(arm, at(sh, el, t, (0, 1.75, 0)), w_, 3, Rm((0, -14 * s, 11 * s)), 2)
+    cap(fa, el + V(0, 1.9, 0), 4, 4, Rm((0, 25, 4 * s)), 2)
     for t, L in ((0.28, 2.6), (0.46, 4), (0.6, 2.2), (0.84, 3.2)): icicle(arm, at(sh, el, t, (0, -1.1, 0.2)), L)
     # algema com corrente partida
     k = 0.6; c = at(el, wr, k); R = along(el, wr); nm = "corrente_e" if s > 0 else "corrente_d"
@@ -255,33 +267,42 @@ MX = np.diag([-1.0, 1, 1]); EDGE = {}
 for s, b_ in ((1, "chifre costas"), (-1, "chifre_costas2")):
     drop(b_); m_ = lambda p: V(p[0] * s, p[1], p[2])
     pbox = lambda c, size, R, mat="chifre", **k: box(b_, m_(c), size, mat, R if s > 0 else MX @ R @ MX, **k)
-    tine = lambda p, u, L, bend: (stick(b_, m_(p), m_(p + u * L * .6), 2, "chifre", inf=-0.25, name="ponta_chifre"), stick(b_, m_(p + u * L * .55), m_(p + u * L + bend), 1, "chifre", inf=0.02, name="ponta_chifre"))
-    stick(b_, m_((2.6, 26.6, -2.2)), m_((3.7, 26.9, -2.1)), 4, "chifre", inf=-0.1, name="roseta")
-    stick(b_, m_((3.2, 26.8, -2.2)), m_((9.0, 28.0, -0.8)), 3, "chifre", inf=0.0, name="haste")
+    tine = lambda p, u, L, bend: (stick(b_, m_(p), m_(p + u * L * .6), 2, "chifre", inf=-0.25, sp="ponta", name="ponta_chifre"), stick(b_, m_(p + u * L * .55), m_(p + u * L + bend), 1, "chifre", inf=0.02, sp="ponta_fim", name="ponta_chifre"))
+    stick(b_, m_((2.6, 26.6, -2.2)), m_((3.7, 26.9, -2.1)), 4, "chifre", inf=-0.1, sp="roseta", name="roseta")
+    stick(b_, m_((3.2, 26.8, -2.2)), m_((9.0, 28.0, -0.8)), 3, "chifre", inf=0.0, sp="haste", name="haste")
     c, R = V(8.0, 27.6, -0.6), Rm((0, -14, 12)) @ Rm((14, 0, 0)); EDGE[s] = []
     for k, (h, tn) in enumerate(((5, 0), (8, 3.6), (9, 4.6), (8, 4.4), (6, 3.6))):
-        pbox(c + R @ V(1.6, h / 2 - 1.6, 0), (4, h, 2), R, inf=-0.2 - 0.05 * (k % 2), name="palma")
-        top = c + R @ V(1.6, h - 1.8, 0); EDGE[s].append(m_(top + R @ V(0, 0, -1.2)))
+        pbox(c + R @ V(1.6, h / 2 - 1.6, 0), (4, h, 2), R, inf=-0.2 - 0.05 * (k % 2), sp=f"palma{k}", name="palma")
+        top = c + R @ V(1.6, h - 1.8, 0); EDGE[s].append((top, R))
         if tn: tine(top, R @ V(0.12 * k - 0.1, 1, 0), tn, V(0, 0.6, -0.8))
-        if k in (1, 3): pbox(c + R @ V(1.6, h - 1.35, 0), (3, 1, 2), R, "neve", inf=0.02, sp="placa", name="neve_no_chifre")
+        if k in (2, 4): box(b_, m_(top + R @ V(0.12 * k - 0.1, 1, 0) * tn + V(0, 0.65, -0.8)), (1, 1, 1), "neve", HU, inf=0.12, sp="placa", name="neve_no_chifre")
         if k in (2, 3): icicle(b_, m_(c + R @ V(2.4, -1.5, 0)), 2.2 + k * 0.4)
         c = c + R @ V(3.2, 0, 0); R = R @ Rm((0, 13, 0)) @ Rm((0, 0, 8))
+    cap(b_, m_((7.0, 29.5, -1.0)), 4, 3, HU @ Rm((0, 10 * s, 11 * s)), 1)
     for y, L, a in ((3.2, 3.8, 0.45), (1.1, 4.4, 0.1), (-0.8, 3.2, -0.2)): tine(c + R @ V(0, y, 0), R @ V(1, a, 0), L, V(0, 1.0, -0.6))
-bone("luzes", "head", (0, 33, 4))
-wire = [EDGE[1][3], (EDGE[1][3] + EDGE[1][2]) / 2 - V(0, 2.0, 0.6), EDGE[1][2], (EDGE[1][2] + EDGE[1][1]) / 2 - V(0, 1.8, 0.4), EDGE[1][1], V(6.6, 31.6, 0.8), V(3.4, 30.8, 1.8), V(0, 30.6, 2.2)]
-wire = wire + [V(-p[0], p[1], p[2]) for p in wire[-2::-1]]
-path("luzes", wire, 1, "fio", inf=-0.33, name="fio")
-for i, p in enumerate(wire): box("luzes", p - V(0, 0.9, 0.2), (1, 2, 1), "luz", r=(0, i * 40, (i % 3 - 1) * 14), inf=-0.02, sp=("verm", "verde", "azul", "ouro", "apagada")[i % 5], name="lampada"); box("luzes", p, (1, 1, 1), "fio", inf=-0.12, name="soquete")
+# pisca-pisca amarelo: enrola na haste, engancha na base de cada ponta, faz barriga entre elas e sobra um fio pendurado
+bone("luzes", "head", (0, 33, 4)); DN = HU @ V(0, -1, 0)
+def bulb(b, p): box(b, p + DN * 0.35, (1, 1, 1), "fio", HU, inf=-0.12, name="soquete"); box(b, p + DN * 1.55, (1, 2, 1), "luz", HU, r=(0, 45, 0), inf=0.0, sp="ouro", name="lampada")
+def drape(b, p, q, sag, n=4):
+    pts = [p + (q - p) * i / n + DN * sag * 4 * (i / n) * (1 - i / n) for i in range(n + 1)]; path(b, pts, 1, "fio", inf=-0.34, name="fio"); return pts
+for s in (1, -1):
+    m_ = lambda p: V(p[0] * s, p[1], p[2]); a, c = V(4.6, 27.0, -1.9), V(8.6, 28.0, -0.9); ax = (c - a) / np.linalg.norm(c - a); e1 = np.cross(ax, V(0, 0, 1)); e1 /= np.linalg.norm(e1); e2 = np.cross(ax, e1)
+    turn = [m_(a + (c - a) * i / 12 + (e1 * math.cos(i * math.pi / 3) + e2 * math.sin(i * math.pi / 3)) * 2.0) for i in range(13)]; path("luzes", turn, 1, "fio", inf=-0.34, name="fio")
+    hook = [turn[-1]] + [m_(t + R @ V(0, 0.9, -1.15)) for t, R in EDGE[s][1:]]
+    for t, R in EDGE[s][1:]: box("luzes", m_(t + R @ V(0, 0.9, 0)), (2, 1, 2), "fio", R if s > 0 else MX @ R @ MX, inf=-0.12, sp="volta", name="fio")
+    for i, (p, q) in enumerate(zip(hook, hook[1:])): pts = drape("luzes", p, q, (1.0, 2.0, 1.3, 2.0)[i % 4]); bulb("luzes", pts[2])
+    for i in (2, 8): bulb("luzes", turn[i])
+    nm = "luzes_ponta_e" if s > 0 else "luzes_ponta_d"; o = hook[-1]; bone(nm, "luzes", o); e_ = o + DN * 4.6 + m_((0.8, 0, -0.3)); path(nm, [o, o + DN * 2.4 + m_((0.9, 0, -0.5)), e_], 1, "fio", inf=-0.34, name="fio"); bulb(nm, o + DN * 2.4 + m_((0.9, 0, -0.5))); bulb(nm, e_)
 
 # cartola amassada
 H = Frame((0, 29.3, -4.2), (4, 0, -5)); G[B["Hat"]["uuid"]]["origin"] = [0, 28.6, -4.2]
 def hb(c, s, m, r=(0, 0, 0), **k): return box("Hat", H.p(*c), s, m, H.R, r=r, **k)
 hb((0, 0, 0), (8, 1, 8), "cartola", inf=-0.05, sp="aba", name="aba"); hb((3.9, 0.3, 0), (1, 1, 7), "cartola", (0, 0, 25), inf=-0.1, name="aba"); hb((-3.9, 0.3, 0), (1, 1, 7), "cartola", (0, 0, -25), inf=-0.1, name="aba")
-hb((0, 1.9, 0), (5, 3, 5), "cartola", name="copa"); hb((0, 1.3, 0), (5, 1, 5), "la", inf=0.18, name="fita"); hb((1.3, 1.4, -2.75), (2, 2, 1), "ouro", inf=-0.1, sp="fivela", name="fivela")
+hb((0, 1.9, 0), (5, 3, 5), "cartola", name="copa"); hb((0, 1.5, 0), (5, 2, 5), "la", inf=0.18, sp="fita", name="fita"); hb((1.7, 1.6, -2.85), (3, 3, 1), "ouro", inf=-0.2, sp="fivela", name="fivela"); hb((2.75, 4.3, 0.6), (1, 3, 3), "la_azul", (4, 5, 5), inf=-0.2, sp="remendo", name="remendo_cartola")
 hb((-0.2, 3.9, 0.2), (5, 3, 5), "cartola", (4, 5, 5), inf=-0.12, sp="furo", name="copa"); hb((-0.7, 5.9, 0.6), (5, 2, 5), "cartola", (9, -4, 13), inf=0.08, name="copa"); hb((-1.0, 7.1, 0.8), (6, 1, 6), "cartola", (9, -4, 13), inf=-0.1, sp="topo", name="copa_topo")
-hb((-1.4, 7.8, 1.0), (4, 1, 4), "neve", (9, 12, 13), inf=-0.05, sp="placa", name="neve_na_cartola"); hb((-2.6, 0.8, 2.2), (3, 1, 3), "neve", (0, 20, 0), inf=0, sp="placa", name="neve_na_cartola")
-for x, r in ((-2.5, 28), (-0.9, -20)): hb((x, 2.0, -2.9), (3, 2, 1), "azevinho", (0, 0, r), inf=-0.15, name="azevinho")
-for x, y in ((-2.0, 1.5), (-1.3, 2.0), (-1.7, 2.6)): hb((x, y, -3.5), (1, 1, 1), "bola", inf=-0.12, name="azevinho_fruta")
+cap("Hat", H.p(-1.2, 7.9, 0.8), 5, 5, H.R @ Rm((9, 6, 13)), 2); cap("Hat", H.p(3.0, 0.9, 1.6), 2, 4, H.R, 0); cap("Hat", H.p(-3.1, 0.9, 0.4), 2, 5, H.R, 0)
+for x, y, z, r in ((-4.1, 1.9, -3.35, (0, 12, 20)), (-0.7, 2.1, -3.4, (0, -10, -20)), (-2.3, 3.3, -3.2, (0, 0, 74))): hb((x, y, z), (5, 3, 1), "azevinho", r, inf=-0.1, sp="folha", name="azevinho")
+for x, y in ((-2.9, 1.6), (-1.7, 1.7), (-2.3, 2.7)): hb((x, y, -4.0), (2, 2, 2), "bola", (0, 0, 8), inf=-0.4, name="azevinho_fruta")
 
 # monte de neve que ele arrasta (fica no chao)
 bone("rastro", "bone", (0, 0, 7))
@@ -289,8 +310,8 @@ for x, z, s, y in ((-6.2, 5, (5, 2, 6), 0.7), (6.2, 6, (5, 2, 6), 0.6), (0, 12.6
 
 # ================================================================== PARTICULAS (ossos pequenos)
 bone("particulas", "bone", (0, 16, 0)); PN = []
-for i in range(14):
-    a = i / 14 * 2 * math.pi; r = 15 + 5 * (i * 7 % 5) / 4; y = 3 + (i * 11 % 14) / 13 * 26; p = V(r * math.cos(a), y, r * math.sin(a)); nm = f"p_neve_{i + 1}"; bone(nm, "particulas", p); PN.append((nm, a, r, y))
+for i in range(18):      # flocos caindo de cima, espalhados em disco
+    a = i * 2.39996; r = 3 + 15 * math.sqrt((i + 0.5) / 18); y = 3 + (i * 11 % 18) / 17 * 34; p = V(r * math.cos(a), y, r * math.sin(a)); nm = f"p_neve_{i + 1}"; bone(nm, "particulas", p); PN.append((nm, a, r, y))
     s = 2 if i % 3 == 0 else 1
     if s == 2: box(nm, p, (3, 3, 1), "floco", inf=-0.3, name="floco"); box(nm, p, (3, 3, 1), "floco", r=(0, 90, 0), inf=-0.31, name="floco")
     else: box(nm, p, (1, 1, 1), "faisca", r=(45, 45, 0), inf=-0.15, sp="neve", name="floco")
@@ -308,7 +329,7 @@ for i in range(5): nm = f"p_peito_{i + 1}"; s = -1 if i % 2 else 1; p = UP.p(s *
 RES = 256
 def size(e): return tuple(max(1, int(math.floor(b - a + 1e-3))) if b - a > 1e-3 else 0 for a, b in zip(e["from"], e["to"]))
 keys, seen = {}, {}
-VAR = {"neve": 2, "galho": 2, "osso": 2, "ferro": 1}
+VAR = {"chifre": 2, "neve": 2, "galho": 2, "osso": 2, "ferro": 1}
 for e in d["elements"]:
     m, sp = MAT[e["uuid"]]; s = size(e); b0 = (m, sp) + s; c = seen.get(b0, 0); seen[b0] = c + 1
     keys.setdefault(b0 + (c % VAR.get(m, 1),), []).append(e)
@@ -325,7 +346,7 @@ def fuv(u, v, w, h, dd):
 # ================================================================== pintura: tons de uma paleta curta (pixel art), com ruido em manchas
 H_ = lambda s: [tuple(int(h[i:i + 2], 16) for i in (0, 2, 4)) for h in s.split()]
 PAL = {"neve": H_("7f97ba a5bcd8 c6d8ea dfeaf5 f0f6fc ffffff"), "galho": H_("1a100c 2b1c15 402c20 573e2c 70533a 8a6b4c"), "osso": H_("4a3828 7a6447 a89068 cdb98e e6d8b2 f6eed4"),
-       "chifre": H_("2c1c12 4b3420 6d4f31 8f6c44 b08c5e cfb085"), "cartola": H_("08070d 12101a 1d1a29 2b273b 3d3852 524c6b"), "ouro": H_("4a2c0a 805411 b98019 e3af33 f8d966 fff3b4"),
+       "chifre": H_("24160e 3b2617 563a23 735233 917048 b08f63 cdb286 e6d5b0"), "cartola": H_("0a0810 15121f 221e30 332e46 494261 655c80"), "ouro": H_("4a2c0a 805411 b98019 e3af33 f8d966 fff3b4"),
        "ferro": H_("101116 20222a 353842 50545f 727783 9aa0ac"), "carvao": H_("060608 0f0f13 1a1a20 2a2a32 41414c 5e5e6c"), "brasa": H_("03141f 07344c 0b6488 16a4cc 5cdcf2 c4faff"),
        "juta": H_("33230f 54391c 77532c 987041 b58d58 cfab78"), "corda": H_("4a3418 6e5028 95723c b99655 d4b578 e8d09a"), "la": H_("2e0409 540911 83131d ab2129 c93a39 e05d52"),
        "la_azul": H_("061230 0c2150 163878 2454a4 3f78c8 74a6e4"),
@@ -333,7 +354,7 @@ PAL = {"neve": H_("7f97ba a5bcd8 c6d8ea dfeaf5 f0f6fc ffffff"), "galho": H_("1a1
        "fio": H_("06140a 0c2412 14361c 1d4a27 2a6034 3b7a45"), "azevinho": H_("06200e 0c3a19 145526 1f7335 319248 55b566"), "bola": H_("38040c 6e0a16 a81522 d8303a f26a66 ffc0b4"),
        "espectro": H_("06405e 0a78a0 18b0d8 4cdcf4 94f2ff e2feff"), "bafo": H_("9fb4cc b9cbdf d0deec e2ecf5 f1f7fc ffffff"), "floco": H_("8cc0e8 b4d8f4 d4eafb eaf6ff ffffff ffffff")}
 PAL["faisca"] = PAL["floco"]
-LUZ = {"verm": H_("8a0c0c e02020 ff6a50 ffd0b8"), "verde": H_("0a6a1c 22c03c 76f07a dcffd0"), "azul": H_("0c3a9a 2a78f0 7ab8ff dceeff"), "ouro": H_("9a6204 f0a818 ffd860 fff6c8"), "apagada": H_("14161a 22262c 343a42 4c545e")}
+LUZ = {"verm": H_("8a0c0c e02020 ff6a50 ffd0b8"), "verde": H_("0a6a1c 22c03c 76f07a dcffd0"), "azul": H_("0c3a9a 2a78f0 7ab8ff dceeff"), "ouro": H_("d08c08 ffc21a ffe052 fff7bc"), "apagada": H_("14161a 22262c 343a42 4c545e")}
 im = Image.new("RGBA", (RES, RES), (0, 0, 0, 0)); gl = Image.new("RGBA", (RES, RES), (0, 0, 0, 0)); px, gx = im.load(), gl.load()
 nr = np.random.RandomState(24)
 def blotch(w, h, k=3):          # ruido em manchas, -1..1
@@ -370,20 +391,27 @@ def paint(k, face, r):
                 if sp == "no" and w >= 3 and h >= 3:
                     dist = max(abs(i - (w - 1) / 2), abs(j - (h - 1) / 2)); q = 2.4 + (1.1 if int(dist) % 2 else -0.9) + f[j, i] * 0.3
                 if sp == "casca" and f[j, i] > 0.86: q = 4.4
-                if m == "chifre" and (j if h >= w else i) % 4 == 3: q -= 0.55
+                if m == "chifre":        # fibras no comprimento, sulcos escuros que serpenteiam, base escura e ponta clara de tanto raspar
+                    L_ = (1 - t) if side else (1.0 if face == "up" else 0.0); a_ = i + (1 if N[j, i] > 0.45 else 0); fib = [0.35, -0.25, 0.1, -0.95, 0.45, 0.0, -0.35][(a_ * 3 + var * 2) % 7] if h >= w or sp else [0.3, -0.3, 0.0][j % 3]
+                    lo, hi = {"ro": (0.8, 2.2), "ha": (1.4, 2.9), "pa": (1.9, 4.6)}.get(sp[:2], (4.2, 5.8) if sp == "ponta" else (5.4, 7.0) if sp == "ponta_fim" else (2.4, 2.4))
+                    q = lo + (hi - lo) * L_ + fib * (0.5 if sp[:5] == "ponta" else 0.85) + N[j, i] * 0.35 + fs * 0.35
+                    if sp == "roseta": q += 1.1 if f[j, i] > 0.4 else 0
+                    if sp[:5] == "palma" and side and f[j, i] > 0.93: q -= 1.3
             elif m == "osso":
                 q = 3.7 + fs * 0.9 + N[j, i] * 0.7 - (1.1 * t if side else 0)
                 if (i, j) in crack: q = 1.0
                 if sp == "vazio": q = -1
                 if sp == "dentes" and side and face != "south" and j == h - 1: q = 5 if i % 2 == 0 else 0
             elif m == "cartola":
-                q = 1.9 + fs * 0.8 + N[j, i] * 0.7
+                q = 1.7 + fs * 0.8 + N[j, i] * 0.4 + ([0.5, -0.5, 0.1, 0.7, -0.3][(i + (N[j, i] > 0.3)) % 5] if side else [0.3, -0.3][(i + j) % 2])      # feltro escovado
+                if side and j == 0 or f[j, i] > 0.93: q += 0.9      # quina gasta e poeira
                 if edge and sp in ("aba", "topo"): q += 1.0
                 if sp == "furo" and face == "north" and (i, j) in ((3, 1), (4, 1), (4, 2)): q = -1
                 if sp == "furo" and face == "north" and (i, j) in ((2, 1), (3, 2), (5, 1), (4, 0)): q = 4
             elif m == "ouro":
                 q = 3.5 + fs - 1.6 * (t if side else 0) + f[j, i] * 0.2 + (1.4 if side and i == max(0, w // 2 - 1) and j < h - 1 else 0)
-                if sp == "fivela" and face == "north": q = 4
+                if sp == "fivela" and face in ("north", "south"): q = 5.4 if (i, j) == (0, 0) else 4 if i == 0 or j == 0 else 2.2
+                if sp == "fivela" and (i, j) == (1, 1) and face == "north": q = 1; P = PAL["la"]
             elif m == "ferro":
                 q = 2.6 + fs + N[j, i] * 0.7 + (0.8 if j == 0 else 0)
                 if sp == "elo":
@@ -404,9 +432,15 @@ def paint(k, face, r):
                 if m == "corda": q = 3 + fs * 0.6 + (0.9 if (i + j * 2) % 3 == 0 else -0.6)
                 if sp == "remendo": q += 0.7 if not edge else (-1.6 if (i + j) % 2 else 1.2)
                 if sp == "saco" and side and N[j, i] < -0.55: q -= 0.6
-                if sp == "boca" and side and j == 0 and i % 3 == 1: al = 0
+                if sp == "prega": q += [0.5, -0.7, 0.3][i % 3] - 0.5 * t
+                if sp == "barra": q += 0.8 if j % 3 else -0.4
             elif m in ("la", "la_azul"):
                 q = 2.7 + fs * 0.7 + (0.45 if j % 2 else -0.25) + (0.25 if i % 3 == 0 else 0) + N[j, i] * 0.6
+                if sp == "fita" and side: q = (4.2 if j == 0 else 1.8) + (0.6 if i % 2 else -0.3)
+                if sp == "remendo" and side: q = 5 if edge and (i + j) % 2 == 0 else 1.6 if edge else 3 + f[j, i]
+            elif m == "azevinho":        # folha: nervura clara no meio e recorte em pontas (so frente e verso)
+                q = 4.6 if j == 1 else (3.0 if j == 0 else 1.8) + f[j, i] * 0.4
+                if not side or face in ("east", "west") or (j != 1 and i % 2 == 0): al = 0
             elif m == "pelo": q = 2.3 + fs * 0.7 + [0.9, -0.8, 0.2, -0.3, 1.2][(i * 2 + int(abs(N[j, 0]) * 1.5)) % 5] - 0.7 * t
             elif m == "gelo": q = 4.4 - 1.4 * t + (0.8 if i == 0 else 0) + f[j, i] * 0.3
             elif m == "papel":
@@ -424,7 +458,7 @@ def paint(k, face, r):
                 if f[j, i] > 0.93: q -= 1.5
             elif m == "luz":
                 P = LUZ[sp]; q = 1.9 - 1.0 * t + (0.4 if i == 0 else 0); glow = 0 if sp == "apagada" else 1
-            elif m == "bola": q = 2.8 + fs - 1.0 * (t if side else 0) + (2.2 if (i, j) == (0, 0) and w > 1 else 0)
+            elif m == "bola": q = 2.7 + fs * 0.6 - 1.0 * (t if side else 0) + (1.6 if side and (i, j) == (0, 0) and w > 1 else 0)
             elif m == "bafo":
                 q = 3.8 + fs * 0.4 + f[j, i] * 0.5
                 if w == 3 and (i, j) in ((0, 0), (2, 0), (0, 2), (2, 2)): al = 0
@@ -434,7 +468,7 @@ def paint(k, face, r):
             elif m == "faisca":
                 P = PAL["espectro"] if sp == "brasa" else PAL["floco"]; q = 4; glow = 1 if sp == "brasa" else None
             # borda escura leve nos cantos (volume), menos em coisas pequenas
-            if q is not None and edge and w > 3 and h > 3 and m not in ("brasa", "luz", "doce", "ferro", "cartola") and sp != "placa": q -= 0.35
+            if q is not None and edge and w > 3 and h > 3 and m not in ("brasa", "luz", "doce", "ferro", "cartola", "chifre") and sp != "placa": q -= 0.35
             if sp == "franja" and side and h >= 3:           # barra rasgada
                 cut = [0, 2, 1, 0, 1, 2, 0][(i * 3 + var + w) % 7]
                 if j >= h - cut: al = 0
@@ -475,21 +509,24 @@ def life(A, b, phase, n, move, size):          # particula: nasce pequena, anda,
     ts = sorted({0.0, A.L} | {round(t, 4) for t, _ in ks if 0 < t < A.L})
     sc = lambda k: max(0.001, size * (min(1, k / 0.15) * (1 if k < 0.55 else max(0, 1 - (k - 0.55) / 0.45))))
     A.keys(b, "position", [(t, move(val(t))) for t in ts], "linear"); A.keys(b, "scale", [(t, (sc(val(t)),) * 3) for t in ts], "linear")
-def particles(A, snow=1.0, fire=1.0, breath=1, wind=0.0, n=None):
+def puff(A, n, k_):       # bafo gelado: so no rugido e na animacao "bafo", que o jogo toca de vez em quando
+    for i, b in enumerate(PF): life(A, b, i * 0.13 if n > 1 else 0, n, lambda k, i=i: ((i - 2) * 0.9 * k * k_, -5.2 - 1.2 * k + 2.6 * k * k, -15.8 - (6.5 + 0.8 * i) * k * k_), 0.75 + 0.25 * k_)
+def particles(A, snow=1.0, fire=1.0, breath=0, wind=0.0, n=None):
     n = n or max(1, round(A.L / 1.6))
     for i, (b, a, r, y) in enumerate(PN):
-        def mv(k, a=a, r=r, y=y, i=i): aa = a + k * (1.1 + wind); rr = r * (1 - 0.12 * k); return (rr * math.cos(aa) - r * math.cos(a), 5 - 11 * k + 1.2 * sin(k * 9 + i), rr * math.sin(aa) - r * math.sin(a))
-        life(A, b, (i * 0.381) % 1, max(1, n // 2), mv, (1.0 + 0.25 * (i % 3)) * snow); A.fn(b, "rotation", lambda q, i=i: (0, 360 * q * (1 if i % 2 else -1), 0), 4)
+        def mv(k, a=a, y=y, i=i): return (1.6 * sin(k * 7 + i) - 5 * wind * (k - .5), 42 - y - 41 * k, 1.3 * math.cos(k * 6 + i * 2) + 4 * wind * (k - .5))
+        life(A, b, (i * 0.381) % 1, max(1, n // 2), mv, (0.75 + 0.2 * (i % 3)) * snow); A.fn(b, "rotation", lambda q, i=i: (0, 360 * q * (1 if i % 2 else -1), 0), 4)
     for i, b in enumerate(PB): life(A, b, (i * 0.618) % 1, n, lambda k, i=i: (1.6 * sin(k * 7 + i * 2) * k, k * (9 + i % 4 * 2) * (0.7 + 0.3 * fire), 1.5 * math.cos(k * 6 + i) * k + 3 * k), 1.1 * fire)
     for i, (b, s) in enumerate(PO): life(A, b, ((i % 4) * 0.25 + (0.12 if s > 0 else 0)) % 1, 2 * n, lambda k, s=s, i=i: (s * (0.3 + k * 3.6), k * 3.4 + 0.4 * sin(k * 8 + i), -1.5 - 1.6 * sin(k * 3) + k * 3.0), 1.0 * fire)
     for i, b in enumerate(PC): life(A, b, (i * 0.29) % 1, n, lambda k, i=i: (sin(k * 6 + i) * 0.7, k * 6, -k * 1.6), 0.9 * fire)
-    for i, b in enumerate(PF): life(A, b, (i * 0.13) % 1 if breath > 1 else (0.1 + i * 0.17) % 1, n if breath > 1 else max(1, n // 2), lambda k, i=i: ((i - 2) * 0.9 * k * breath, -5.2 - 1.2 * k + 2.6 * k * k, -15.8 - 6.5 * k * breath), 0.75 + 0.25 * breath)
+    if breath: puff(A, n, breath)
 def sway(A, b, ax, amp, cyc, ph=0.0, base=0.0, n=8): A.fn(b, "rotation", lambda q: tuple((base + amp * sin(2 * pi * (cyc * q + ph))) if a == ax else 0.0 for a in range(3)), n * max(1, cyc))
 CH = [f"corrente_{c}{i}" for c, m in (("e", 3), ("d", 2)) for i in range(1, m + 1)]
 def cloth(A, cyc, k):          # tudo que balanca, cada parte atrasada em relacao a anterior
     for j, b in enumerate(CH): sway(A, b, 0, (4 + 2 * (j % 3)) * k, cyc, 0.1 + 0.09 * (j % 3))
     for j, b in enumerate(("cachecol_ponta_a", "cachecol_ponta_a2", "cachecol_ponta_b", "cachecol_ponta_b2")): sway(A, b, 0, (4 if j % 2 == 0 else 7) * k, cyc, 0.15 * j)
     for b, a in (("lista", 4), ("lista_2", 6)): sway(A, b, 0, a * k, cyc, 0.2 if b == "lista" else 0.32)
+    sway(A, "luzes_ponta_e", 0, 6 * k, cyc, 0.2); sway(A, "luzes_ponta_d", 0, 6 * k, cyc, 0.35)
     sway(A, "varas", 0, 2 * k, cyc, 0.3); sway(A, "saco", 2, 1.2 * k, cyc, 0.1); sway(A, "arma", 2, 0.8 * k, cyc, 0.2)
     sway(A, "sino1", 0, 6 * k, cyc, 0.1); sway(A, "sino2", 2, 7 * k, cyc, 0.2); sway(A, "sino3", 2, 7 * k, cyc, 0.45)
 def pulse(A, cyc, hi=1.06): A.fn("coracao", "scale", lambda q: (1 + (hi - 1) * max(0, sin(2 * pi * cyc * q)),) * 3, 8 * cyc)
@@ -500,7 +537,7 @@ A.fn("Upper", "rotation", lambda q: (2.2 * w(1)(q), 1.2 * w(1, .25)(q), 0)); A.f
 A.fn("head", "rotation", lambda q: (2 * w(1, .1)(q), 13 * w(1, .3)(q), 4 * w(1, .55)(q)), 12); A.fn("Hat", "rotation", lambda q: (0, 0, 2 * w(1, .4)(q)))
 for s, a, f, h in ((1, "arm", "antebraco", "hand"), (-1, "arm2", "antebraco2", "hand4")): A.fn(a, "rotation", lambda q, s=s: (2 * w(1, .1)(q), 0, s * 1.5 * w(1)(q))); A.fn(f, "rotation", lambda q: (-2 * w(1, .1)(q), 0, 0)); A.fn(h, "rotation", lambda q: (0.6 * w(1, .1)(q), 0, 0))
 for i, b in enumerate(("finger_1", "finger 2", "finger_4r", "finger_9", "finger_10", "finger_4r4")): A.fn(b, "rotation", lambda q, i=i: (7 * max(0, w(1, -.09 * i)(q)) ** 6, 0, 0), 24)
-cloth(A, 1, 1); pulse(A, 4); particles(A, breath=1); AN.append(A)
+cloth(A, 1, 1); pulse(A, 4); particles(A); AN.append(A)
 # andar: crava uma mao, puxa o corpo, crava a outra
 A = Anim("walk", 1.8, "loop")
 def drag(q):            # (levantar 0..1, avanco -1..1): 40% no ar indo para a frente, 60% cravado puxando
@@ -515,7 +552,7 @@ A.fn("rastro", "scale", lambda q: (1 + .05 * w(2)(q), 1 + .25 * w(2, .2)(q), 1 +
 cloth(A, 2, 2.2); pulse(A, 2); particles(A, wind=.5); AN.append(A)
 # pecas soltas depois de um impacto: balanco que vai morrendo
 def ring(A, t0, k=1.0, pre=()):
-    for j, (b, ax, amp, fr) in enumerate([(c, 0, 16, 2.1) for c in CH] + [("sino1", 0, 28, 3), ("sino2", 2, 28, 3.1), ("sino3", 2, -28, 2.9), ("cachecol_ponta_a", 0, 20, 1.8), ("cachecol_ponta_a2", 0, 26, 1.8), ("cachecol_ponta_b", 0, 18, 1.9), ("cachecol_ponta_b2", 0, 24, 1.9), ("lista", 0, 14, 2), ("lista_2", 0, 20, 2), ("saco", 0, 4, 2.4), ("arma", 0, 3, 3), ("luzes", 0, 3, 4), ("varas", 0, 6, 2.6)]):
+    for j, (b, ax, amp, fr) in enumerate([(c, 0, 16, 2.1) for c in CH] + [("sino1", 0, 28, 3), ("sino2", 2, 28, 3.1), ("sino3", 2, -28, 2.9), ("cachecol_ponta_a", 0, 20, 1.8), ("cachecol_ponta_a2", 0, 26, 1.8), ("cachecol_ponta_b", 0, 18, 1.9), ("cachecol_ponta_b2", 0, 24, 1.9), ("lista", 0, 14, 2), ("lista_2", 0, 20, 2), ("saco", 0, 4, 2.4), ("arma", 0, 3, 3), ("luzes_ponta_e", 0, 24, 2.2), ("luzes_ponta_d", 0, 24, 2.3), ("varas", 0, 6, 2.6)]):
         t = t0 + .03 * (j % 4); ts = [t] + [t + (i + 1) * .09 for i in range(int((A.L - t) / .09))]; g = lambda T: k * amp * math.exp(-3.2 * (T - t)) * sin(2 * pi * fr * (T - t)) * min(1, (A.L - T) / .15)
         A.keys(b, "rotation", [(0, Z)] + [(T, tuple(g(T) if a == ax else 0 for a in range(3))) for T in ts] + ([(A.L, Z)] if ts[-1] < A.L - .01 else []))
 # ataque (Pancada): recolhe, ergue os dois galhos, esmaga o chao em 0,75 s, dedos presos, solta
@@ -527,6 +564,7 @@ for s, a, f, h in ((1, "arm", "antebraco", "hand"), (-1, "arm2", "antebraco2", "
 A.keys("head", "rotation", [(0, Z), (.4, (16, 0, 0)), (.62, (20, 0, 0)), (.75, (-6, 0, 0)), (.86, (12, 0, 5)), (1.3, (10, 0, -3)), (1.8, Z)])
 A.keys("Hat", "position", [(0, Z), (.75, Z), (.88, (0, 2.6, .4)), (1.02, Z), (1.1, (0, .6, 0)), (1.18, Z), (1.8, Z)]); A.keys("Hat", "rotation", [(0, Z), (.75, Z), (.88, (-9, 0, 9)), (1.02, Z), (1.8, Z)])
 ring(A, .75); pulse(A, 2); particles(A, fire=1.3, wind=.6, n=2); AN.append(A)
+A = Anim("bafo", 1.6, "once"); puff(A, 1, 1.3); A.keys("head", "rotation", [(0, Z), (.3, (5, 0, 0)), (.7, (-4, 0, 0)), (1.6, Z)]); AN.append(A)
 # rugido: bracos abertos, peito em brasa, tudo chacoalha
 A = Anim("roar", 2.6, "once"); sh = lambda t, a: a * sin(t * 47) if .55 < t < 1.75 else 0
 T = [i * .05 for i in range(11, 35)]
