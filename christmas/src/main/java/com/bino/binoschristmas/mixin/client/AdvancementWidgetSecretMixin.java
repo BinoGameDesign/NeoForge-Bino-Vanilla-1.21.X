@@ -61,7 +61,7 @@ public abstract class AdvancementWidgetSecretMixin {
         if (binoschristmas$hidden()) SecretsClient.hovered(advancementNode.holder().id().getPath());
     }
 
-    @ModifyArg(method = "draw", require = 0, index = 0,
+    @ModifyArg(method = {"draw", "drawHover"}, require = 0, index = 0,
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderFakeItem(Lnet/minecraft/world/item/ItemStack;II)V"))
     private ItemStack binoschristmas$icon(ItemStack s) { return binoschristmas$hidden() ? new ItemStack(Items.PAPER) : s; }
 }
