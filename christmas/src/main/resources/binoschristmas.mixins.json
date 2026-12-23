@@ -16,7 +16,8 @@
     "client.LeavesFallMixin",
     "client.SnowGolemEventMixin",
     "client.ArmorSnowMixin",
-    "client.AdvancementWidgetSecretMixin"
+    "client.AdvancementWidgetSecretMixin",
+    "client.AdvancementWidgetAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

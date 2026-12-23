@@ -1,13 +1,13 @@
 {
   "display": {
     "icon": {
-      "id": "minecraft:bell"
+      "id": "binoschristmas:sleigh"
     },
     "title": {
-      "translate": "advancements.binoschristmas.chapter_3.title"
+      "translate": "advancements.binoschristmas.phase_4.title"
     },
     "description": {
-      "translate": "advancements.binoschristmas.chapter_3.description"
+      "translate": "advancements.binoschristmas.phase_4.description"
     },
     "frame": "goal",
     "show_toast": true,
@@ -19,11 +19,11 @@
       "trigger": "minecraft:impossible"
     }
   },
+  "parent": "binoschristmas:christmas/carols",
   "rewards": {
     "experience": 150,
     "loot": [
       "binoschristmas:missions/chapter_3"
     ]
-  },
-  "parent": "binoschristmas:christmas/chapter_2"
+  }
 }

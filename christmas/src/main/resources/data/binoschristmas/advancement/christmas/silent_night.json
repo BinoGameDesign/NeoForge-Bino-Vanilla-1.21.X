@@ -20,7 +20,10 @@
     }
   },
   "rewards": {
-    "experience": 500
+    "experience": 500,
+    "loot": [
+      "binoschristmas:missions/chapter_4"
+    ]
   },
-  "parent": "binoschristmas:christmas/chapter_4"
+  "parent": "binoschristmas:christmas/open_sky"
 }
