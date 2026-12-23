@@ -34,6 +34,11 @@ public abstract class CameraSleighSceneMixin {
             if (pose == null) return;
             setRotation(pose.yaw(), pose.pitch());
             setPosition(pose.pos());
+        } else if (com.bino.binoschristmas.client.scene.LetterScene.active()) {   // (23/12) lendo a carta do Papai Noel
+            var pose = com.bino.binoschristmas.client.scene.LetterScene.override(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
+            if (pose == null) return;
+            setRotation(pose.yaw(), pose.pitch());
+            setPosition(pose.pos());
         } else if (BoardingCam.active()) {
             BoardingCam.Pose pose = BoardingCam.override(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
             if (pose == null) return;
