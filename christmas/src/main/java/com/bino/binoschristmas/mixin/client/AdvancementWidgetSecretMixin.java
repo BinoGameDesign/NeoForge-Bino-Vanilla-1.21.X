@@ -41,7 +41,7 @@ public abstract class AdvancementWidgetSecretMixin {
     @Shadow @Final private AdvancementNode advancementNode;
     @Shadow @Final private DisplayInfo display;
     @Shadow @Final private Minecraft minecraft;
-    @Shadow @Final private int width;
+    @Shadow @Final @Mutable private int width;
     @Shadow @Final private int x;
     @Shadow @Final private int y;
     @Shadow @Final @Mutable private FormattedCharSequence title;
@@ -49,7 +49,7 @@ public abstract class AdvancementWidgetSecretMixin {
     @Shadow @Nullable private AdvancementWidget parent;
     @Shadow @Nullable private AdvancementProgress progress;
     @Unique private FormattedCharSequence binoschristmas$title;
-    @Unique private List<FormattedCharSequence> binoschristmas$description;
+    @Unique private int binoschristmas$width = -1;
 
     /** caminho da conquista se for do Christmas+, senao null */
     @Unique
@@ -64,22 +64,78 @@ public abstract class AdvancementWidgetSecretMixin {
     private void binoschristmas$secret(AdvancementProgress p, CallbackInfo ci) {
         String path = binoschristmas$path();
         if (path == null || !SecretsClient.isSecret(path)) return;
-        if (binoschristmas$title == null) { binoschristmas$title = title; binoschristmas$description = description; }
-        boolean hidden = !binoschristmas$done();
-        title = hidden ? Component.literal("???").getVisualOrderText() : binoschristmas$title;
-        description = hidden ? minecraft.font.split(Component.translatable("advancements.binoschristmas.secret.locked").withStyle(ChatFormatting.GRAY),
-                Math.max(120, width - 30)) : binoschristmas$description;
+        if (binoschristmas$title == null) binoschristmas$title = title;
+        title = binoschristmas$done() ? binoschristmas$title : Component.literal("???").getVisualOrderText();
+    }
+
+    /** missoes feitas entre estas (pelas caixinhas da aba) */
+    @Unique
+    private int binoschristmas$count(List<String> names) {
+        if (minecraft.getConnection() == null) return 0;
+        int n = 0;
+        for (String m : names) {
+            AdvancementHolder h = minecraft.getConnection().getAdvancements().get(BinosChristmas.id("christmas/" + m));
+            AdvancementWidget w = h == null ? null : tab.getWidget(h);
+            AdvancementProgress pr = w == null ? null : ((AdvancementWidgetAccessor) w).binoschristmas$progress();
+            if (pr != null && pr.isDone()) n++;
+        }
+        return n;
+    }
+
+    // balao: descricao (ou o texto da secreta escondida), progresso da fase e recompensa; a caixa cresce para caber o texto
+    @Unique
+    private void binoschristmas$describe(String path) {
+        String name = path.startsWith("christmas/") ? path.substring("christmas/".length()) : path;
+        boolean secret = SecretsClient.isSecret(path);
+        List<Component> parts = new java.util.ArrayList<>();
+        parts.add(secret && !binoschristmas$done()
+                ? Component.translatable("advancements.binoschristmas.secret.locked").withStyle(ChatFormatting.GRAY)
+                : display.getDescription().copy().withStyle(display.getType().getChatColor()));
+        for (int i = 1; i <= Missions.CHAPTERS.size(); i++) if (name.equals(Missions.chapter(i)))
+            parts.add(Component.translatable("advancements.binoschristmas.progress.phase", binoschristmas$count(Missions.CHAPTERS.get(i - 1)), 4)
+                    .withStyle(ChatFormatting.GRAY));
+        if (name.equals("secrets"))
+            parts.add(Component.translatable("advancements.binoschristmas.progress.secrets", binoschristmas$count(com.bino.binoschristmas.missions.Secrets.ALL),
+                    com.bino.binoschristmas.missions.Secrets.ALL.size()).withStyle(ChatFormatting.GRAY));
+        String key = "advancements.binoschristmas.reward." + name.replace('/', '.');
+        if (!net.minecraft.client.resources.language.I18n.exists(key)) {
+            boolean mission = false;
+            for (List<String> ch : Missions.CHAPTERS) mission |= ch.contains(name);
+            key = secret ? "advancements.binoschristmas.reward.secret" : mission ? "advancements.binoschristmas.reward.mission" : null;
+        }
+        if (key != null) parts.add(Component.translatable("advancements.binoschristmas.reward", Component.translatable(key)).withStyle(ChatFormatting.GOLD));
+        if (binoschristmas$width < 0) binoschristmas$width = width;
+        int max = Math.max(binoschristmas$width - 8, 150);
+        List<FormattedCharSequence> lines = new java.util.ArrayList<>();
+        for (Component c : parts) lines.addAll(minecraft.font.split(c, max));
+        int w = binoschristmas$width;
+        for (FormattedCharSequence l : lines) w = Math.max(w, minecraft.font.width(l) + 8);
+        description = lines;
+        width = w;
     }
 
     @Inject(method = "drawHover", at = @At("HEAD"), require = 0)
     private void binoschristmas$hover(GuiGraphics g, int x, int y, float fade, int w, int h, CallbackInfo ci) {
         String path = binoschristmas$path();
-        if (path != null && SecretsClient.isSecret(path) && !binoschristmas$done()) SecretsClient.hovered(path);
+        if (path == null) return;
+        binoschristmas$describe(path);
+        if (SecretsClient.isSecret(path) && !binoschristmas$done()) SecretsClient.hovered(path);
+    }
+
+    // a caixinha aberta redesenha o quadro e o icone por cima da marca: desenha de novo, no nivel do balao
+    @Inject(method = "drawHover", at = @At("TAIL"), require = 0)
+    private void binoschristmas$hoverMark(GuiGraphics g, int ox, int oy, float fade, int w, int h, CallbackInfo ci) {
+        binoschristmas$drawMark(g, ox, oy, 180);
     }
 
     // marquinha no canto de baixo do quadro, por cima do icone
     @Inject(method = "draw", at = @At("TAIL"), require = 0)
     private void binoschristmas$mark(GuiGraphics g, int ox, int oy, CallbackInfo ci) {
+        binoschristmas$drawMark(g, ox, oy, 180);   // acima do item (~150) e abaixo do balao aberto (~200)
+    }
+
+    @Unique
+    private void binoschristmas$drawMark(GuiGraphics g, int ox, int oy, float z) {
         String path = binoschristmas$path();
         if (path == null || display.isHidden() && !binoschristmas$done()) return;
         String name = path.startsWith("christmas/") ? path.substring("christmas/".length()) : path;
@@ -89,7 +145,7 @@ public abstract class AdvancementWidgetSecretMixin {
         else for (List<String> ch : Missions.CHAPTERS) if (ch.contains(name)) mark = binoschristmas$done() ? CHECK : CROSS;
         if (mark == null) return;
         g.pose().pushPose();
-        g.pose().translate(0, 0, 250);   // acima do item
+        g.pose().translate(0, 0, z);
         g.blit(mark, ox + x + 20, oy + y + 16, 0, 0, 9, 9, 9, 9);
         g.pose().popPose();
     }

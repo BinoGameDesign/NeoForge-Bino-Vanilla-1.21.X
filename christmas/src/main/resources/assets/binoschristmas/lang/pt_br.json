@@ -294,5 +294,18 @@
   "advancements.binoschristmas.phase_4.title": "Fase 4: Véspera",
   "advancements.binoschristmas.phase_4.description": "Complete as 4 missões desta fase para abrir a Noite Feliz",
   "advancements.binoschristmas.secrets.title": "Segredos de Natal",
-  "advancements.binoschristmas.secrets.description": "Missões escondidas. Clique numa delas com uma lareira acesa por perto para receber uma dica."
+  "advancements.binoschristmas.secrets.description": "Missões escondidas. Clique numa delas com uma lareira acesa por perto para receber uma dica.",
+  "advancements.binoschristmas.reward": "Recompensa: %s",
+  "advancements.binoschristmas.progress.phase": "Missões feitas: %s de %s",
+  "advancements.binoschristmas.progress.secrets": "Segredos achados: %s de %s",
+  "advancements.binoschristmas.reward.mission": "30 XP, biscoitos e um extra",
+  "advancements.binoschristmas.reward.secret": "50 XP",
+  "advancements.binoschristmas.reward.lights_street": "60 XP e 8 pisca-piscas",
+  "advancements.binoschristmas.reward.phase_1": "150 XP e uma toca de Natal",
+  "advancements.binoschristmas.reward.phase_2": "150 XP e 2 estrelas de árvore",
+  "advancements.binoschristmas.reward.phase_3": "150 XP e 4 presentes",
+  "advancements.binoschristmas.reward.phase_4": "carta com o caminho da Noite Feliz",
+  "advancements.binoschristmas.reward.silent_night": "500 XP, 6 barras de ouro e um presente com a bengala doce",
+  "advancements.binoschristmas.reward.gingerbread": "30 XP, biscoitos e um extra",
+  "advancements.binoschristmas.reward.zipline": "30 XP, biscoitos e um extra"
 }

@@ -8,4 +8,5 @@ import org.spongepowered.asm.mixin.gen.Accessor;
 public interface AdvancementWidgetAccessor {
     @Accessor("x") int binoschristmas$x();
     @Accessor("y") int binoschristmas$y();
+    @Accessor("progress") net.minecraft.advancements.AdvancementProgress binoschristmas$progress();
 }
