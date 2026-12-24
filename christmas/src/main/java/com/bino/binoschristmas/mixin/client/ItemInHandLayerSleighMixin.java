@@ -18,7 +18,7 @@ public abstract class ItemInHandLayerSleighMixin {
             at = @At("HEAD"), cancellable = true)
     private void binoschristmas$hideWhileDriving(PoseStack ps, MultiBufferSource buf, int light, LivingEntity e,
                                                  float a, float b, float c, float d, float f, float g, CallbackInfo ci) {
-        if (e instanceof Player p && p.getVehicle() instanceof SleighEntity s && s.getControllingPassenger() == p && !s.reindeer().isEmpty()) ci.cancel();
+        if (e instanceof Player p && p.getVehicle() instanceof SleighEntity s && s.gripping(p)) ci.cancel();
         // (07/12) na tirolesa a bengala fica pendurada no cabo (ZiplineCane), nao na mao
         if (e instanceof Player p && com.bino.binoschristmas.client.ZiplineClient.riding(p)) ci.cancel();
     }

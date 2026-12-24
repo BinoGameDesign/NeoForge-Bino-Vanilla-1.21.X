@@ -8,10 +8,10 @@ import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
 
 // (09/12) Micro cinematica ao entrar no treno: a camera sai para fora, do lado do banco escolhido, mostra o personagem
-// sentando (~1 s) e volta para a visao normal. So para quem entrou (cliente).
+// subindo e pegando as redeas (~2,5 s) e volta para a visao normal. So para quem entrou (cliente).
 public final class BoardingCam {
     private BoardingCam() {}
-    static final double IN = 0.45, HOLD = 1.25, OUT = 0.5;
+    static final double IN = 0.45, HOLD = 1.9, OUT = 0.6;
     @Nullable private static SleighEntity sleigh;
     private static double startAt = -100, side = 1;
     private static boolean wasRiding;
@@ -49,7 +49,7 @@ public final class BoardingCam {
         // do lado de fora do banco, um pouco a frente e acima, deslizando devagar (travelling)
         if (t < 0.3) side = s.localOffset(p).x >= 0 ? 1 : -1;   // o banco chega do servidor logo depois de sentar
         double drift = SceneKit.window(t, 0, IN + HOLD + OUT);
-        Vec3 eye = s.getPosition(pt).add(s.rot(new Vec3(side * (3.1 - 0.35 * drift), 2.0 + 0.2 * drift, 1.4 - 0.5 * drift), pt));
+        Vec3 eye = s.getPosition(pt).add(s.rot(new Vec3(side * (3.1 - 0.35 * drift), 2.0 + 0.2 * drift, 1.9 - 0.9 * drift), pt));
         Vec3 target = p.getPosition(pt).add(0, 1.1, 0);
         Vec3 look = target.subtract(eye);
         float yaw = (float) Math.toDegrees(Math.atan2(-look.x, look.z));

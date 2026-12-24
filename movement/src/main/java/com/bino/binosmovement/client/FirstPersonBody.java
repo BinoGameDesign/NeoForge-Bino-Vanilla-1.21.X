@@ -47,8 +47,11 @@ public final class FirstPersonBody {
     private static boolean down;
     /** maos ocupadas por outro mod (golpe do Combat desenhando as maos dele): ai fica como antes */
     public static java.util.function.Predicate<Player> handsBusyFn = p -> false;
+    /** outro mod desenha os dois bracos em primeira pessoa (redeas do treno do Christmas+, que liga por reflexao): os do corpo somem */
+    public static java.util.function.Predicate<Player> armsElsewhereFn = p -> false;
     private static long actionAt = -100000;
     public static boolean lookingDown(Player p) {
+        if (armsElsewhereFn.test(p)) return false;
         float pitch = p.getXRot();
         down = down ? pitch > 45f : pitch > 55f;
         // (30/11) usando as maos (quebrando/atacando/colocando bloco, comendo, bebendo, arco, escudo): fica a mao do jogo,
@@ -62,6 +65,7 @@ public final class FirstPersonBody {
 
     // a mao deste lado e' desenhada pelo jogo (tem item)? entao o braco do corpo nao aparece (sem braco duplicado)
     public static boolean vanillaHand(Player p, net.minecraft.world.entity.HumanoidArm side) {
+        if (armsElsewhereFn.test(p)) return true;
         if (lookingDown(p)) return false;
         boolean main = side == p.getMainArm();
         return !(main ? p.getMainHandItem() : p.getOffhandItem()).isEmpty();

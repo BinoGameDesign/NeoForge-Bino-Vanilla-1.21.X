@@ -41,7 +41,7 @@ final class SleighChestHands {
         } else if (active) {
             if (SleighChestScene.overBar) tR = tR.add(0, 0.04, 0);
             else if (SleighChestScene.hoverSlot >= 0) {
-                tR = SleighChestScene.cellPoint(SleighChestScene.hoverSlot).add(0, 0.06, 0).add(towardCam.scale(0.11))
+                tR = SleighChestScene.cellPoint(SleighChestScene.hoverSlot).add(0, 0.06, 0).add(towardCam.scale(0.14))
                         .add(SleighChestScene.right.scale(0.035));
                 omegaR = 17;
             } else {
@@ -62,8 +62,8 @@ final class SleighChestHands {
         LEFT.step(tL.add(0, -b, 0), dt, 15);
         Vec3 f = SceneKit.forward(yaw);
         if (SleighChestScene.phase != SleighChestScene.Phase.OUTRO && (w > 0.02 || RIGHT.pos.distanceToSqr(hR) > 0.001)) {
-            SceneKit.arm(ps, buf, cam, RIGHT.pos, SceneKit.shoulder(true, cam, yaw), true, light, f, player);
-            SceneKit.arm(ps, buf, cam, LEFT.pos, SceneKit.shoulder(false, cam, yaw), false, light, f, player);
+            SceneKit.arm(ps, buf, cam, RIGHT.pos, SceneKit.shoulder(true, cam, yaw), true, light, f, player, 0.9f);
+            SceneKit.arm(ps, buf, cam, LEFT.pos, SceneKit.shoulder(false, cam, yaw), false, light, f, player, 0.9f);
         }
         ItemStack held = SleighChestScene.carried();
         if (!held.isEmpty() && SleighChestScene.phase != SleighChestScene.Phase.OUTRO) {

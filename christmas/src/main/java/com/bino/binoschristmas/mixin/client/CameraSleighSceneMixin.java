@@ -25,6 +25,10 @@ public abstract class CameraSleighSceneMixin {
     private void binoschristmas$sleighScene(BlockGetter level, Entity entity, boolean detachedIn, boolean thirdPersonReverse,
                                             float partialTick, CallbackInfo ci) {
         Camera self = (Camera) (Object) this;
+        // (24/12) 1a pessoa no treno: a camera vai com a cabeca (corpo inclinado na descida, nas curvas, no estalo)
+        if (!detachedIn && !detached && entity instanceof net.minecraft.world.entity.player.Player p
+                && p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity s && s.boarding(p, partialTick) >= 1)
+            setPosition(self.getPosition().add(com.bino.binoschristmas.client.sleigh.SleighRider.eyeOffset(p, s, partialTick)));
         if (com.bino.binoschristmas.client.krampus.KrampusCinematic.active()) {   // (23/12) chegada e morte do Krampus
             var pose = com.bino.binoschristmas.client.krampus.KrampusCinematic.camera(self.getPosition(), self.getYRot(), self.getXRot(), partialTick);
             setRotation(pose.yaw(), pose.pitch(), pose.roll());

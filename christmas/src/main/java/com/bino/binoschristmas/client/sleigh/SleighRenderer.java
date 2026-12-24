@@ -62,28 +62,26 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
             Vec3 chest = r.getPosition(pt).add(e.rot(new Vec3(0, 0.95 * s, 0.55 * s), pt));
             strap(vc, pose, new Catenary(tip, chest, 1.01), origin, light, 0.04);
         }
-        // redeas: das maos de quem dirige, por cima do painel da frente (guia), ate a cabeca das renas.
-        // (04/12) antes iam reto e atravessavam o treno
-        // (18/12) subindo no treno: as redeas so aparecem depois de sentar
-        if (e.getControllingPassenger() instanceof net.minecraft.world.entity.player.Player driver && !e.reindeer().isEmpty() && e.boarding(driver, pt) >= 1) {
-            float flick = e.flick(pt), pull = e.pull(pt);
-            // (09/12) cada mao leva as redeas das renas do seu lado (mao esquerda = coluna +X; a rena sozinha do meio
-            // recebe das duas), passando por uma guia no painel bem na frente de quem dirige. Antes as duas maos iam
-            // para todas as renas e as tiras se cruzavam.
-            double seatX = e.localOffset(driver).x;
+        // redeas: da ponta da vara, por cima da frente do treno, ate a borda do painel. Ficam pousadas ali ate quem dirige
+        // pegar (GRIP no SleighEntity); dai em diante saem de dentro do punho (SleighRider.hand)
+        if (!e.reindeer().isEmpty()) {
+            var driver = e.getControllingPassenger() instanceof net.minecraft.client.player.AbstractClientPlayer p && e.gripping(p) ? p : null;
+            float flick = e.flick(pt), pull = driver == null ? 0 : e.pull(pt);
+            boolean held = driver != null && e.gripSec(pt) >= SleighEntity.GRIP;
             Vec3 g = SleighEntity.REIN_GUIDE;
             for (int side = -1; side <= 1; side += 2) {
-                Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
-                Vec3 guide = e.at(new Vec3(seatX + side * g.x, g.y, g.z), pt);
-                strap(vc, pose, new Catenary(hand, guide, 1.0015 - flick * 0.001), origin, light, 0.018);   // (24/12) quase esticada: com barriga afundava na borda do painel
-                // (18/12) da guia ate a ponta da vara (onde saem as correias), e nao mais ate a cabeca de cada rena:
-                // ligadas nas renas as tiras atravessavam tudo e ficavam tremendo
-                // (24/12) passam por cima da frente do treno antes de descer ate a vara (antes desciam atravessando a frente)
-                Vec3 nose = e.at(new Vec3(seatX * 0.3 + side * g.x, g.y + 0.08, SleighEntity.FRONT + 0.15), pt);
+                Vec3 guide = e.at(g.add(side * SleighEntity.REIN_HALF, 0, 0), pt);
+                Vec3 nose = e.at(new Vec3(g.x * 0.3 + side * SleighEntity.REIN_HALF, g.y + 0.08, SleighEntity.FRONT + 0.15), pt);
                 Vec3 tip2 = e.at(SleighEntity.POLE_TIP.add(side * 0.12, 0, 0), pt);
-                strap(vc, pose, new Catenary(guide, nose, 1.0015), origin, light, 0.018);
-                strap(vc, pose, new Catenary(nose, tip2, 1.01 - flick * 0.006 - pull * 0.005), origin, light, 0.018);
+                strap(vc, pose, new Catenary(guide, nose, 1.0015), origin, light, 0.024);
+                strap(vc, pose, new Catenary(nose, tip2, 1.012 + flick * 0.02 - pull * 0.009), origin, light, 0.024);
+                Vec3 hand = held ? SleighRider.hand(driver, e, side, pt) : null;
+                if (held) strap(vc, pose, new Catenary(hand, guide, 1.006 + flick * 0.03 - pull * 0.004), origin, light, 0.024);
+                // a sobra da redea: pendurada do punho (ou da borda do painel, para dentro do treno)
+                Vec3 from = held ? hand : guide;
+                strap(vc, pose, new Catenary(from, from.add(e.rot(held ? new Vec3(side * 0.03, -0.22, -0.2) : new Vec3(0, 0, -0.22), pt)), 1.05), origin, light, 0.024);
             }
+            if (driver != null && SleighRiderPose.reinsInFirstPerson(driver)) SleighRider.drawArms(driver, e, pt, ps, buf, light);
         }
         super.render(e, yaw, pt, ps, buf, light);
     }

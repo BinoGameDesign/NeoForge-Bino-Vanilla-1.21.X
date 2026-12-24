@@ -59,8 +59,9 @@ public class SleighEntity extends Entity {
     public static final float WIDE = 1.3f;
     static final double HALF_W = 9.5 / 16 * SCALE * WIDE, BACK = 19.5 / 16 * SCALE;
     public static final double FRONT = 21.5 / 16 * SCALE;   // casco (blocos)
-    // guia das redeas: em cima do painel da frente (as redeas passam por aqui e nao atravessam o treno)
-    public static final Vec3 REIN_GUIDE = new Vec3(0.16, 13.4 / 16 * SCALE, 11 / 16.0 * SCALE);   // x = meia distancia entre as duas guias, em volta de quem dirige
+    // guia das redeas: em cima da borda do painel, bem na frente de quem dirige (banco 0), uma para cada mao
+    public static final Vec3 REIN_GUIDE = new Vec3(-0.55, 13.4 / 16 * SCALE, 11 / 16.0 * SCALE);
+    public static final double REIN_HALF = 0.23;
     static final float MAX_PITCH = 40f, MAX_BANK = 32f;
     static final double[] SPEED = {0, 0.16, 0.22, 0.27, 0.31, 0.35};   // blocos por tick por numero de renas
     // lugares (x = lado, y = altura do assento, z = para a frente). Bancos do modelo novo: frente z -8..-2 px, tras z 2..9 px
@@ -142,7 +143,7 @@ public class SleighEntity extends Entity {
         if (lidTicks < 100) lidTicks++;
         long now = level().getGameTime();
         watchSeats();
-        boarding.values().removeIf(b -> now - b.at > b.ticks());
+        boarding.entrySet().removeIf(en -> now - en.getValue().at > en.getValue().ticks() || level().getEntity(en.getKey()) instanceof Entity r && r.getVehicle() != this);
     }
 
     private void openDoor(int seat) {
@@ -151,7 +152,7 @@ public class SleighEntity extends Entity {
             doorOpen[side] = true; doorTicks[side] = 0;
             level().playLocalSound(getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.WOODEN_DOOR_OPEN, net.minecraft.sounds.SoundSource.NEUTRAL, 0.6f, 1.1f, false);
         }
-        doorTimer[side] = 26;
+        doorTimer[side] = 36;   // aberta ate quem sobe passar (boardPath)
     }
     public float inForward, inTurn, inPitch, inYaw;
     public boolean inJump, inDown;
@@ -159,6 +160,8 @@ public class SleighEntity extends Entity {
     private int lerpSteps;
     private double lerpX, lerpY, lerpZ, lerpYRot, lerpXRot;
     private Vec3 lastPos;
+    private float steer, steerO;   // (24/12) quanto esta virando (-1..1, positivo = direita), para as maos nas redeas
+    public float steer(float pt) { return Mth.lerp(pt, steerO, steer); }
     public float bank, bankO;   // inclinacao de lado nas curvas (voando). A de frente e o xRot (sincronizado pelo jogo)
 
     public SleighEntity(EntityType<? extends SleighEntity> type, Level level) {
@@ -268,14 +271,15 @@ public class SleighEntity extends Entity {
     }
 
     // ------------------------------------------------------------------ subindo no treno (18/12, refeita 24/12; cliente)
-    // Quem senta nao aparece mais no banco de repente: anda ate o lado do banco (dois passos), pisa no patim, passa a perna
-    // por cima da lateral (bancos de tras: entra pela porta), afunda no banco e assenta. O treno balanca quando ele pisa
-    // e quando senta. Trocando de banco (tecla, swapSeat), da um pulinho de um banco para o outro.
+    // Quem senta anda ate o lado do banco (dois passos), pisa no patim com as maos na borda, passa para dentro (na frente,
+    // pelo vao entre o banco e o painel; atras, pela porta), vira para a frente, cai sentado e assenta. O treno balanca
+    // junto. A pose e a animacao "board" do player_sleigh.bbmodel (SleighRider); aqui fica por onde o pe passa, nos mesmos
+    // tempos. Trocando de banco (tecla, swapSeat), da um pulinho de um banco para o outro.
     // Visual: o servidor ja poe no banco na hora.
-    public static final int BOARD_TICKS = 34, SWAP_TICKS = 14;
-    /** fases da subida (fracao do tempo); as chaves da animacao "board" do player_sleigh.bbmodel seguem os mesmos tempos */
-    public static final float B_STEP = 0.3f, B_OVER = 0.45f, B_SIT = 0.72f, B_SETTLE = 0.88f;
-    private record Board(long at, Vec3 from, boolean swap) {
+    public static final int BOARD_TICKS = 44, SWAP_TICKS = 14;
+    /** segundos da subida em que o pe chega em cada ponto: lado do treno, subindo, patim, piso, em pe la dentro, sentado, fim */
+    static final double[] PATH_T = {0, 0.55, 0.8, 1.1, 1.4, 1.6, 1.88, 2.2};
+    private record Board(long at, Vec3 from, boolean swap, int side, float yaw) {
         int ticks() { return swap ? SWAP_TICKS : BOARD_TICKS; }
     }
     private final java.util.Map<Integer, Board> boarding = new java.util.HashMap<>();
@@ -287,36 +291,56 @@ public class SleighEntity extends Entity {
     }
     /** esta pulando de um banco para outro (e nao subindo no treno) */
     public boolean swapping(Entity e) { Board b = boarding.get(e.getId()); return b != null && b.swap; }
-    /** lado de fora do banco (+1 = +X, a esquerda do treno) */
-    public int seatSide(Entity e) { return localOffset(e).x >= 0 ? 1 : -1; }
-    // caminho no espaco do treno, no ponto de montaria (pe + 0,6; sentado = seat.y)
+    /** subindo: o lado do treno por onde entrou; trocando de banco: o lado para onde vai (+1 = +X, a esquerda do treno) */
+    public int boardSide(Entity e) { Board b = boarding.get(e.getId()); return b == null ? 1 : b.side; }
+    /** para onde o corpo olhava quando comecou a subir (graus, a partir da frente do treno) */
+    public float boardYaw(Entity e) { Board b = boarding.get(e.getId()); return b == null ? 0 : b.yaw; }
+
+    // caminho no espaco do treno, no ponto de montaria (pe + 0,6; sentado = seat)
     private Vec3 boardPath(Board b, Vec3 seat, float t) {
-        if (b.swap) { float k = smooth(t); return b.from.lerp(seat, k).add(0, Mth.sin(k * Mth.PI) * 0.45, 0); }
-        double sx = seat.x >= 0 ? 1 : -1;
-        boolean back = seat.z < 0;                                                         // porta: so nos bancos de tras
-        Vec3 ground = new Vec3(sx * (HALF_W + 0.55), b.from.y, seat.z);                   // em pe do lado do banco
-        Vec3 runner = new Vec3(sx * (HALF_W + 0.2), seat.y - 0.05, seat.z);               // um pe no patim
-        Vec3 over = new Vec3(sx * (HALF_W - (back ? 0.3 : 0.15)), seat.y + (back ? 0.3 : 0.55), seat.z);   // por cima da lateral / no vao da porta
-        Vec3 dip = seat.add(0, -0.1, 0);
-        if (t < B_STEP) { float k = smooth(t / B_STEP); return b.from.lerp(ground, k).add(0, Math.abs(Mth.sin(k * Mth.PI * 2)) * 0.06, 0); }
-        if (t < B_OVER) return ground.lerp(runner, smooth((t - B_STEP) / (B_OVER - B_STEP)));
-        if (t < B_SIT) return runner.lerp(over, smooth((t - B_OVER) / (B_SIT - B_OVER)));
-        if (t < B_SETTLE) return over.lerp(dip, smooth((t - B_SIT) / (B_SETTLE - B_SIT)));
-        return dip.lerp(seat, smooth((t - B_SETTLE) / (1 - B_SETTLE)));
+        if (b.swap) { float k = smooth(t); return b.from.lerp(seat, k).add(0, Mth.sin(k * Mth.PI) * 0.4, 0); }
+        double z = seat.z < 0 ? -0.05 : 0.85, g = b.from.y;                       // no vao da porta / na frente do banco
+        double in = seat.x * b.side > 0 ? 0.58 * b.side : seat.x;                 // entrou pelo outro lado: atravessa por dentro
+        return path(PATH_T, new Vec3[]{b.from, new Vec3(1.65 * b.side, g, z), new Vec3(1.5 * b.side, g + 0.05, z),
+                new Vec3(1.12 * b.side, 0.78, z), new Vec3(0.8 * b.side, 1.24, z), new Vec3(in, 1.3, z), seat.add(0, -0.05, 0), seat}, t * 2.2);
     }
-    // balanco do treno: pe no patim (pende para aquele lado) e o peso caindo no banco
+    // curva de Hermite por todos os pontos: passa por eles sem parar em cada um
+    private static Vec3 path(double[] ts, Vec3[] p, double t) {
+        int i = 0;
+        while (i < ts.length - 2 && t > ts[i + 1]) i++;
+        double h = ts[i + 1] - ts[i], k = Mth.clamp((t - ts[i]) / h, 0, 1), k2 = k * k, k3 = k2 * k;
+        return p[i].scale(2 * k3 - 3 * k2 + 1).add(slope(ts, p, i).scale(h * (k3 - 2 * k2 + k)))
+                .add(p[i + 1].scale(3 * k2 - 2 * k3)).add(slope(ts, p, i + 1).scale(h * (k3 - k2)));
+    }
+    private static Vec3 slope(double[] ts, Vec3[] p, int i) {
+        return i == 0 || i == ts.length - 1 ? Vec3.ZERO : p[i + 1].subtract(p[i - 1]).scale(1 / (ts[i + 1] - ts[i - 1]));
+    }
+    // o treno sente o peso: pe no patim (pende para aquele lado), pe la dentro e o corpo caindo no banco
     private void boardKicks() {
         long now = level().getGameTime();
-        for (java.util.Map.Entry<Integer, Board> en : boarding.entrySet()) {
-            Board b = en.getValue();
+        for (Board b : boarding.values()) {
             if (b.swap) continue;
-            float t0 = (now - 1 - b.at) / (float) BOARD_TICKS, t1 = (now - b.at) / (float) BOARD_TICKS;
-            Entity e = level().getEntity(en.getKey());
-            int sx = e == null ? 1 : seatSide(e);
-            if (t0 < B_STEP + 0.05f && t1 >= B_STEP + 0.05f) kick(-0.03f, 0f, -sx * 2.5f);
-            if (t0 < B_SETTLE && t1 >= B_SETTLE) kick(-0.05f, 1.2f, -sx * 1f);
+            long t = now - b.at;
+            if (t == 17) { kick(-0.03f, 0f, -b.side * 2.5f); sfx(SoundEvents.WOOD_STEP, 0.7f); }
+            if (t == 28) { kick(-0.02f, 0.4f, -b.side * 0.8f); sfx(SoundEvents.WOOD_STEP, 0.9f); }
+            if (t == 38) { kick(-0.05f, 1.2f, 0f); sfx(SoundEvents.WOOL_PLACE, 0.8f); }
         }
     }
+
+    // ------------------------------------------------------------------ redeas na mao (24/12, cliente)
+    /** segundos da animacao reins_grab em que a mao fecha na redea */
+    public static final float GRIP = 0.42f;
+    private long gripAt = -1;
+    private void gripTick() {
+        LivingEntity d = getControllingPassenger();
+        if (d == null || reindeer().isEmpty() || boarding(d, 0) < 1) { gripAt = -1; return; }
+        if (gripAt < 0) gripAt = level().getGameTime();
+        if (level().getGameTime() - gripAt == 9) sfx(SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.6f);
+    }
+    /** segundos desde que quem dirige foi pegar as redeas; -1 = ninguem com elas (subindo, sem renas) */
+    public float gripSec(float pt) { return gripAt < 0 ? -1 : (level().getGameTime() - gripAt + pt) / 20f; }
+    public boolean gripping(Player p) { return gripAt >= 0 && getControllingPassenger() == p; }
+
     // cliente: alguem mudou de banco (troca pela tecla) -> pulinho do banco antigo para o novo
     private void watchSeats() {
         java.util.Map<Integer, Integer> now = new java.util.HashMap<>();
@@ -327,7 +351,7 @@ public class SleighEntity extends Entity {
             Integer old = seatById.get(id);
             Entity e = level().getEntity(id);
             if (old != null && old != i && e != null && !boarding.containsKey(id))
-                boarding.put(id, new Board(level().getGameTime(), SEATS[old].add(0, e instanceof SnowGolem ? -0.45 : 0, 0), true));
+                boarding.put(id, new Board(level().getGameTime(), SEATS[old].add(0, e instanceof SnowGolem ? -0.45 : 0, 0), true, SEATS[i].x >= SEATS[old].x ? 1 : -1, 0));
         }
         seatById.clear();
         seatById.putAll(now);
@@ -407,10 +431,14 @@ public class SleighEntity extends Entity {
     @Override
     protected void addPassenger(Entity e) {
         super.addPassenger(e);
-        if (level().isClientSide && e instanceof Player) {   // de onde ele vem (antes do jogo colocar no banco)
+        if (level().isClientSide && e instanceof Player p) {   // de onde ele vem (antes do jogo colocar no banco)
+            // (24/12) o servidor manda a lista de passageiros inteira de novo quando muda qualquer um (golem subindo, rena
+            // atrelada): quem ja estava sentado ou subindo nao recomeca. Antes isso cancelava a subida nos bancos da frente
             Vec3 from = e.position().subtract(position()).yRot(getYRot() * Mth.DEG_TO_RAD).add(0, 0.6, 0);
-            double d = from.distanceTo(SEATS[1]);
-            if (d > 0.8 && d < 6) boarding.put(e.getId(), new Board(level().getGameTime(), from, false));
+            if (tickCount > 5 && from.length() < 6 && !boarding.containsKey(e.getId()) && !seatById.containsKey(e.getId())) {
+                boarding.put(e.getId(), new Board(level().getGameTime(), from, false, from.x >= 0 ? 1 : -1, Mth.wrapDegrees(p.yBodyRot - getYRot())));
+                p.yBodyRot = p.yBodyRotO = getYRot();
+            }
         }
         if (!level().isClientSide && e instanceof net.minecraft.server.level.ServerPlayer sp) com.bino.binoschristmas.missions.Missions.award(sp, com.bino.binoschristmas.missions.Missions.SLEIGH);   // missao
         if (level().isClientSide || seatOf(e) >= 0) return;
@@ -435,7 +463,6 @@ public class SleighEntity extends Entity {
     @Override
     protected void removePassenger(Entity e) {
         super.removePassenger(e);
-        boarding.remove(e.getId());
         climbs.remove(e.getId());
         if (!level().isClientSide) { int i = seatOf(e); if (i >= 0) entityData.set(SEAT_IDS[i], 0); }
     }
@@ -483,7 +510,7 @@ public class SleighEntity extends Entity {
             Vec3 local = localOffset(e);
             Board b = boarding.get(e.getId());
             float t = boarding(e, 0);
-            if (b != null && t < 1) local = boardPath(b, local, t);
+            if (b != null && t < 1) local = seatOf(e) < 0 ? b.from : boardPath(b, local, t);   // o banco chega do servidor logo depois
             return position().add(0, sh[0] + anim[0], 0).add(rot(local, getYRot(), getXRot() + sh[1] + anim[1], bank + sh[2] + anim[2]));
         }
         return position().add(rot(localOffset(e), getYRot(), getXRot(), bank));
@@ -528,6 +555,10 @@ public class SleighEntity extends Entity {
             r.fallDistance = 0;
         } else {
             e.fallDistance = 0;
+            if (e instanceof Player p && level().isClientSide) {   // (24/12) corpo de frente para o treno; quem vai de carona vira o corpo se olhar para tras
+                float d = Mth.wrapDegrees(p.getYHeadRot() - getYRot());
+                p.yBodyRot = getYRot() + (inSeat(0) == p || boarding(p, 0) < 1 ? 0 : d - Mth.clamp(d, -75, 75));
+            }
             if (e instanceof SnowGolem g) g.setYBodyRot(getYRot());   // golem sentado olhando para a frente (a cabeca ainda vira)
         }
     }
@@ -636,6 +667,8 @@ public class SleighEntity extends Entity {
         // inclina de lado nas curvas (voando); calculado igual em todo lado pelo quanto o treno virou
         bankO = bank;
         float turned = Mth.wrapDegrees(getYRot() - yRotO);
+        steerO = steer;
+        steer += (Mth.clamp(turned / 3f, -1, 1) - steer) * 0.25f;
         float bankTarget = flying() ? Mth.clamp(turned * 7f, -MAX_BANK, MAX_BANK) : 0f;
         bank += (bankTarget - bank) * 0.12f;
         if (!level().isClientSide) ram();
@@ -784,6 +817,7 @@ public class SleighEntity extends Entity {
         pullO = pull;
         pull += ((driven && braking ? 1 : 0) - pull) * 0.25f;
         lastSpeedSeen = v;
+        gripTick();
         shakeTick(v);
         groundFx(v);
         if (canFly() && !onGround() && !floating && v > 0.05 && random.nextFloat() < 0.7f) {   // rastro magico voando

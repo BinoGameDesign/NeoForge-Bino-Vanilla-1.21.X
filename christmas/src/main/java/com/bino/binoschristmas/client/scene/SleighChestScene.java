@@ -257,7 +257,7 @@ public final class SleighChestScene {
     @Nullable private static Vec3 lastFocus;
 
     static Pose scenePose() {
-        Vec3 eye = local(0, FLOOR + 1.3, 1.0);
+        Vec3 eye = local(0, FLOOR + 1.12, 0.86);   // (24/12) mais perto: o braco alcanca o bau no tamanho normal, sem esticar
         Vec3 lookAt = local(0, FLOOR, -0.02);
         Vec3 focus = hoverSlot >= 0 && phase == Phase.ACTIVE ? cellPoint(hoverSlot) : null;
         focusW += ((focus != null ? 1 : 0) - focusW) * (1 - Math.exp(-5 * Mth.clamp(clock() - lastFrame, 0, 0.1)));
