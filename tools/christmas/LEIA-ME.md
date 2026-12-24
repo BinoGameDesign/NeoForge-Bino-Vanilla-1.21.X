@@ -114,6 +114,6 @@ O presente é desenhado em código (o tamanho muda com o que tem dentro), então
 
 ## Ícones 32x32 do inventário (24/12)
 
-- `textures/item/fireplace.png`, `christmas_leaves.png` e `rudolph_skull.png`. Rascunhos de `gen_icons.py`: edite os PNGs direto e não rode mais o script.
+- `textures/item/fireplace.png`, `christmas_leaves.png` e `rudolph_skull.png`. Arte final do Bino (24/12): edite os PNGs direto.
 - No inventário aparece o ícone; na mão, no chão e na cabeça, o 3D (`models/item/<nome>_3d.json`).
 - `blank.png` é transparente de propósito: sem ela o ícone das folhas sairia pintado de verde.
