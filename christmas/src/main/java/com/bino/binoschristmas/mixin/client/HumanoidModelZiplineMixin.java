@@ -29,7 +29,7 @@ public abstract class HumanoidModelZiplineMixin {
         if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl) {
             float pt = age - p.tickCount;
             float b = sl.boarding(p, pt);
-            if (b < 1) { binoschristmas$board(b, age); return; }
+            if (b < 1 && !sl.swapping(p)) { binoschristmas$board(b, sl.seatSide(p)); return; }   // trocando de banco: pose de sentado do jogo
         }
         if (p.getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity sl && sl.getControllingPassenger() == p) {
             float pt = age - p.tickCount;
@@ -55,16 +55,25 @@ public abstract class HumanoidModelZiplineMixin {
         binoschristmas$hangZipline(age);
     }
 
-    // (18/12) subindo no treno (b = 0..1, mesmas fases do SleighEntity.boardPath): anda ate o patim com as maos na
-    // lateral, levanta a perna por cima e senta (a ultima fase mistura com a pose de sentado do jogo).
-    // O corpo vira de lado para o treno no SleighRiderPose.
-    private void binoschristmas$board(float b, float age) {
-        // animacao "board" do player_sleigh.bbmodel (comeca em pe e termina na pose de sentado do jogo)
-        for (ModelPart m : new ModelPart[]{rightArm, leftArm, rightLeg, leftLeg}) m.xRot = m.yRot = m.zRot = 0;
+    // (18/12, refeita 24/12) subindo no treno: animacao "board" do player_sleigh.bbmodel (b = 0..1, mesmas fases do
+    // SleighEntity.boardPath): dois passos ate o banco, maos na lateral, pe no patim, a outra perna por cima e senta.
+    // As chaves sao do lado +X do treno; do outro lado o corpo e espelhado (perna e braco trocam, y e z mudam de sinal).
+    // O giro e a inclinacao do corpo inteiro ficam no SleighRiderPose.
+    private void binoschristmas$board(float b, int side) {
+        boolean m = side < 0;
+        ModelPart[] parts = {rightArm, leftArm, rightLeg, leftLeg, head};
+        float headYaw = head.yRot, headPitch = head.xRot;
+        for (ModelPart part : parts) part.xRot = part.yRot = part.zRot = 0;
         com.bino.binoschristmas.client.sleigh.BoneAnim.apply(com.bino.binoschristmas.client.sleigh.PlayerSleighAnimations.BOARD,
                 b * com.bino.binoschristmas.client.sleigh.PlayerSleighAnimations.BOARD.lengthInSeconds(),
-                n -> switch (n) { case "right_arm" -> rightArm; case "left_arm" -> leftArm; case "right_leg" -> rightLeg; case "left_leg" -> leftLeg; default -> null; }, 1f);
-        head.yRot *= com.bino.binoschristmas.sleigh.SleighEntity.smooth((b - 0.7f) / 0.3f);   // de lado para o treno: olha para onde o corpo vai
+                n -> switch (n) {
+                    case "right_arm" -> m ? leftArm : rightArm; case "left_arm" -> m ? rightArm : leftArm;
+                    case "right_leg" -> m ? leftLeg : rightLeg; case "left_leg" -> m ? rightLeg : leftLeg;
+                    case "head" -> head; default -> null; }, 1f);
+        if (m) for (ModelPart part : parts) { part.yRot = -part.yRot; part.zRot = -part.zRot; }
+        // a cabeca volta a seguir o olhar quando ja esta sentando
+        float look = com.bino.binoschristmas.sleigh.SleighEntity.smooth((b - com.bino.binoschristmas.sleigh.SleighEntity.B_SIT) / 0.2f);
+        head.yRot += headYaw * look; head.xRot += headPitch * look;
         hat.copyFrom(head);
     }
 

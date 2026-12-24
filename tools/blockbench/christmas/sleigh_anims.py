@@ -49,10 +49,13 @@ json.dump(m, open(p, "w"))
 
 # ---------------------------------------------------------------- jogador
 p = os.path.join(HERE, "player_sleigh.bbmodel")
-if os.path.exists(p):
+# --troca nome1,nome2: troca so essas animacoes no player_sleigh.bbmodel que ja existe (o resto fica como esta)
+redo = sys.argv[sys.argv.index("--troca") + 1].split(",") if "--troca" in sys.argv else []
+exists = os.path.exists(p)
+if exists and not redo:
     print("jogador: player_sleigh.bbmodel ja existe, nao mexi")
     sys.exit()
-skin = sys.argv[1]
+skin = None if exists else sys.argv[1]
 # ossos com os nomes do PlayerModel do jogo (o Java procura por esses nomes). Coordenadas do Blockbench.
 BONES = [("head", (0, 24, 0), (-4, 24, -4), (4, 32, 4), (0, 0)),
          ("body", (0, 24, 0), (-4, 12, -2), (4, 24, 2), (16, 16)),
@@ -73,21 +76,30 @@ for name, piv, fr, to, (u, v) in BONES:
          "uv_offset": [u, v], "faces": faces(u, v, *(int(to[i] - fr[i]) for i in range(3))), "type": "cube", "uuid": U()}
     groups.append(g); elements.append(e)
     outliner.append({"uuid": g["uuid"], "isOpen": True, "children": [e["uuid"]]})
-gid = {g["name"]: g["uuid"] for g in groups}
+# arquivo que ja existe (--troca): as animacoes novas usam os ossos dele
+gid = {g["name"]: g["uuid"] for g in (json.load(open(p))["groups"] if exists else groups)}
 
 # Valores do Blockbench (graus). No jogo x e y trocam de sinal: x positivo aqui = braco/perna para a frente.
 SIT = {"right_leg": (81, -18, 4.5), "left_leg": (81, 18, -4.5), "right_arm": (36, 0, 0), "left_arm": (36, 0, 0)}   # sentado (pose do jogo)
-def legs(r_walk, l_walk, r_over, l_over):
-    return {
-        "right_leg": {"rotation": [(0, (0, 0, 0)), (0.12, (-r_walk, 0, 0)), (0.24, (r_walk, 0, 0)), (0.42, (0, 0, 0)), (0.84, (r_over, 0, 0)), (1.2, SIT["right_leg"])]},
-        "left_leg": {"rotation": [(0, (0, 0, 0)), (0.12, (l_walk, 0, 0)), (0.24, (-l_walk, 0, 0)), (0.42, (0, 0, 0)), (0.84, (l_over, 0, 0)), (1.2, SIT["left_leg"])]}}
-board = legs(25, 25, 97, -17)
-board["right_arm"] = {"rotation": [(0, (0, 0, 0)), (0.42, (52, 9, 0)), (0.84, (69, 9, 0)), (1.2, SIT["right_arm"])]}
-board["left_arm"] = {"rotation": [(0, (0, 0, 0)), (0.42, (52, -9, 0)), (0.84, (69, -9, 0)), (1.2, SIT["left_arm"])]}
+# (24/12) subida refeita, 1,7 s, com as fases do SleighEntity (B_STEP 0,3 / B_OVER 0,45 / B_SIT 0,72 / B_SETTLE 0,88):
+#   0 a 0,51 s dois passos ate o banco | 0,51 a 0,77 maos na lateral, pe esquerdo no patim, cabeca olha o patim
+#   0,77 a 1,22 perna direita por cima da lateral (aberta), bracos empurram | 1,22 a 1,5 afunda no banco | ate 1,7 assenta
+# Chaves do lado +X do treno; do outro lado o jogo espelha.
+def k(*pairs): return {"rotation": [(t, v) for t, v in pairs]}
+board = {
+    "right_leg": k((0, (0, 0, 0)), (0.13, (-25, 0, 0)), (0.26, (25, 0, 0)), (0.39, (-25, 0, 0)), (0.51, (0, 0, 0)), (0.64, (10, 0, 0)),
+                   (0.765, (0, 0, 0)), (0.9, (55, 0, -15)), (1.05, (100, 0, -25)), (1.224, (70, -10, 5)), (1.496, SIT["right_leg"]), (1.7, SIT["right_leg"])),
+    "left_leg": k((0, (0, 0, 0)), (0.13, (25, 0, 0)), (0.26, (-25, 0, 0)), (0.39, (25, 0, 0)), (0.51, (0, 0, 0)), (0.6, (70, 0, 0)),
+                  (0.765, (15, 0, 0)), (0.9, (5, 0, 0)), (1.05, (-5, 0, 5)), (1.224, (40, 10, -5)), (1.496, SIT["left_leg"]), (1.7, SIT["left_leg"])),
+    "right_arm": k((0, (0, 0, 0)), (0.13, (20, 0, 0)), (0.26, (-20, 0, 0)), (0.39, (20, 0, 0)), (0.51, (10, 0, 0)), (0.64, (45, 8, 0)),
+                   (0.765, (55, 8, 0)), (0.9, (30, 5, 0)), (1.05, (20, 0, 8)), (1.224, (40, 0, 0)), (1.496, SIT["right_arm"]), (1.7, SIT["right_arm"])),
+    "left_arm": k((0, (0, 0, 0)), (0.13, (-20, 0, 0)), (0.26, (20, 0, 0)), (0.39, (-20, 0, 0)), (0.51, (10, 0, 0)), (0.64, (45, -8, 0)),
+                  (0.765, (55, -8, 0)), (0.9, (30, -5, 0)), (1.05, (20, 0, -8)), (1.224, (40, 0, 0)), (1.496, SIT["left_arm"]), (1.7, SIT["left_arm"])),
+    "head": k((0, (0, 0, 0)), (0.51, (5, 0, 0)), (0.64, (25, 0, 0)), (0.765, (15, 0, 0)), (1.05, (-5, 0, 0)), (1.3, (0, 0, 0))),
+}
 HOLD_R, HOLD_L = (54.4, 11.5, 2.9), (54.4, -11.5, -2.9)
 P = [
-    # subindo: anda ate o patim com as maos na lateral (0 a 0,42 s), perna direita por cima (ate 0,84 s) e senta (1,2 s = pose do jogo)
-    anim("player_sleigh", "board", 1.2, "once", board, gid),
+    anim("player_sleigh", "board", 1.7, "once", board, gid),
     # segurando as redeas (pose parada de quem dirige)
     anim("player_sleigh", "reins_hold", 1, "loop", {"right_arm": {"rotation": [(0, HOLD_R)]}, "left_arm": {"rotation": [(0, HOLD_L)]}}, gid),
     # trote: as maos sobem e descem alternando (no jogo, mais forte quanto mais rapido; soma em cima do reins_hold)
@@ -100,6 +112,13 @@ P = [
     # freando: puxa as redeas para tras (no jogo, misturado aos poucos)
     anim("player_sleigh", "reins_pull", 1, "loop", {b: {"rotation": [(0, (-23, 0, 0))]} for b in ("right_arm", "left_arm")}, gid),
 ]
+if exists:
+    m = json.load(open(p))
+    keep = lambda a: a["name"].split(".")[-1] not in redo
+    m["animations"] = [x for x in m["animations"] if keep(x)] + [x for x in P if not keep(x)]
+    json.dump(m, open(p, "w"))
+    print("jogador: trocadas", redo)
+    sys.exit()
 src = json.load(open(os.path.join(HERE, "sleigh.bbmodel")))
 tex = dict(src["textures"][0])
 tex.update({"name": "player", "folder": "", "namespace": "", "width": 64, "height": 64, "uv_width": 64, "uv_height": 64, "uuid": U(),

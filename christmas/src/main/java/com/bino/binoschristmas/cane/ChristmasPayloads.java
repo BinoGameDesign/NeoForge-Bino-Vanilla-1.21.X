@@ -29,6 +29,13 @@ public final class ChristmasPayloads {
     }
 
     // cliente -> servidor: entrou (true) ou saiu (false) da tirolesa
+    // (24/12) quem esta no treno pediu para trocar de banco (SleighEntity.swapSeat)
+    public record SleighSwap() implements CustomPacketPayload {
+        public static final Type<SleighSwap> TYPE = new Type<>(BinosChristmas.id("sleigh_swap"));
+        public static final StreamCodec<ByteBuf, SleighSwap> CODEC = StreamCodec.unit(new SleighSwap());
+        @Override public Type<SleighSwap> type() { return TYPE; }
+    }
+
     public record Zipline(boolean on) implements CustomPacketPayload {
         public static final Type<Zipline> TYPE = new Type<>(BinosChristmas.id("zipline"));
         public static final StreamCodec<ByteBuf, Zipline> CODEC = StreamCodec.of(

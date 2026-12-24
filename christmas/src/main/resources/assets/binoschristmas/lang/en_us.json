@@ -24,6 +24,7 @@
   "key.categories.binoschristmas": "Christmas+",
   "key.binoschristmas.weapon_swap": "Swap hands (with the candy cane)",
   "key.binoschristmas.weapon_drop": "Drop item (with the candy cane)",
+  "key.binoschristmas.sleigh_swap": "Switch sleigh seat",
   "entity.binoschristmas.reindeer": "Reindeer",
   "entity.binoschristmas.sleigh": "Sleigh",
   "item.binoschristmas.reindeer_spawn_egg": "Reindeer Spawn Egg",

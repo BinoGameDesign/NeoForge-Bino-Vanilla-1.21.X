@@ -111,6 +111,8 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void keys(RegisterKeyMappingsEvent e) {
+        e.register(com.bino.binoschristmas.client.sleigh.SleighClient.SWAP_SEAT);   // (24/12) trocar de banco no treno
+        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post t) -> com.bino.binoschristmas.client.sleigh.SleighClient.keyTick());
         if (BinosChristmas.combatLoaded()) return;   // o Combat ja tem H e G para as armas
         e.register(WeaponKeys.SWAP);
         e.register(WeaponKeys.DROP);

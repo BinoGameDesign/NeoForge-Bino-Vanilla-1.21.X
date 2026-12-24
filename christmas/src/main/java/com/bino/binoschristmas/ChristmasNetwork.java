@@ -30,6 +30,8 @@ public final class ChristmasNetwork {
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.lights.LightsServer.onCable((ServerPlayer) ctx.player(), m.knot(), m.link(), m.paint())));
         r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.VillagerHat.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.VillagerHat.CODEC,
                 (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.villagerHat(m.id(), m.until())));
+        r.playToServer(com.bino.binoschristmas.cane.ChristmasPayloads.SleighSwap.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.SleighSwap.CODEC,
+                (m, ctx) -> ctx.enqueueWork(() -> { if (ctx.player().getVehicle() instanceof com.bino.binoschristmas.sleigh.SleighEntity s) s.swapSeat(ctx.player()); }));
         r.playToServer(Zipline.TYPE, Zipline.CODEC, (m, ctx) -> ctx.enqueueWork(() -> ZiplineServer.onState((ServerPlayer) ctx.player(), m.on())));
         r.playToClient(GingerSync.TYPE, GingerSync.CODEC, (m, ctx) -> ctx.enqueueWork(() -> com.bino.binoschristmas.client.ClientBridge.gingerSync(m)));
         r.playToClient(com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen.TYPE, com.bino.binoschristmas.cane.ChristmasPayloads.RudolphSeen.CODEC,
