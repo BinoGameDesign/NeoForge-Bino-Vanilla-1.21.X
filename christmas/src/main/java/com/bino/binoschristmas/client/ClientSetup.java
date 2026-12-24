@@ -30,6 +30,7 @@ public final class ClientSetup {
         e.registerEntityRenderer(ChristmasRegistry.KRAMPUS_SNOWBALL.get(), com.bino.binoschristmas.client.krampus.KrampusSnowballRenderer::new);
         e.registerBlockEntityRenderer(ChristmasRegistry.RUDOLPH_SKULL_BE.get(), com.bino.binoschristmas.client.krampus.RudolphSkullRenderer::new);
         com.bino.binoschristmas.client.sleigh.SleighClient.install();
+        com.bino.binoschristmas.client.scene.SceneEvents.install();
         e.registerBlockEntityRenderer(ChristmasRegistry.PRESENT_BE.get(), com.bino.binoschristmas.client.present.PresentRenderer::new);
     }
 

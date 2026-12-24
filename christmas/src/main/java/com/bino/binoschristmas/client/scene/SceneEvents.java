@@ -1,6 +1,8 @@
 package com.bino.binoschristmas.client.scene;
 
 import com.bino.binoschristmas.BinosChristmas;
+import com.bino.binoschristmas.client.krampus.KrampusCinematic;
+import com.bino.binoschristmas.client.reindeer.RudolphCinematic;
 import com.bino.binoschristmas.sleigh.SleighEntity;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.PauseScreen;
@@ -22,9 +24,24 @@ import net.neoforged.neoforge.client.event.ScreenEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
 
+import java.util.function.BooleanSupplier;
+
 // Liga ao jogo a cena do bau do treno e a micro cinematica de entrada (a camera vem do CameraSleighSceneMixin).
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public class SceneEvents {
+
+    /** alguma cena do Christmas+ esta com a camera */
+    static boolean cameraBusy() {
+        return KrampusCinematic.active() || RudolphCinematic.active() || BoardingCam.active()
+                || SleighChestScene.active() || FireplaceScene.active() || LetterScene.active();
+    }
+
+    // o Cinema+ nao roda cenas dele por cima das nossas. Por reflexao: o Christmas+ funciona sem ele (e com versoes antigas)
+    public static void install() {
+        try {
+            Class.forName("com.bino.binoscinema.CinemaApi").getField("sceneElsewhereFn").set(null, (BooleanSupplier) SceneEvents::cameraBusy);
+        } catch (ReflectiveOperationException ignored) { }
+    }
 
     @SubscribeEvent(priority = EventPriority.LOW)
     public static void onScreenOpening(ScreenEvent.Opening event) {

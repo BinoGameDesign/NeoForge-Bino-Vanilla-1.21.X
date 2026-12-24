@@ -92,13 +92,13 @@ public final class Detect {
         var o = mc.options;
         if (o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown() || o.keyJump.isDown()
                 || o.keyShift.isDown() || o.keyAttack.isDown() || o.keyUse.isDown()) input();
-        if (mc.screen != null) input();
+        if (mc.screen != null || CineCam.yields()) input();   // vendo uma cena do Christmas+ nao e' AFK
         if (CinemaConfig.afkCam() && CineCam.current() == null && !p.isDeadOrDying() && !p.isSleeping()
                 && Util.getMillis() - lastInput > CinemaConfig.afkSeconds() * 1000L)
             CineCam.start(new AfkShot(p));
 
         // ---- mirante: parado num cume alto (pode olhar em volta), uma vez por lugar
-        boolean still = p.onGround() && p.getDeltaMovement().horizontalDistanceSqr() < 1e-4 && mc.screen == null
+        boolean still = p.onGround() && p.getDeltaMovement().horizontalDistanceSqr() < 1e-4 && mc.screen == null && !CineCam.yields()
                 && !(o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown());
         stillTicks = still ? stillTicks + 1 : 0;
         if (stillTicks == 0) summitChecked = false;

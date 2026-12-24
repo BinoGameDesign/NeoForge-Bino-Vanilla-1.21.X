@@ -30,11 +30,14 @@ final class RiseShot extends Shot {
         o.yaw = p.getViewYRot(pt) + 60f * k;
         o.pitch = Mth.lerp(CamPose.smooth(CamPose.ramp(t, 0f, RISE * 0.6f)), p.getViewXRot(pt), 88f);
         o.letterbox = CamPose.ramp(t, 0f, 0.5f);
-        if (t >= RISE && !fired) {
-            fired = true;
-            firePos = p.position();
-            after.run();
-        }
+        if (t >= RISE) fire();
         return t < RISE + 5f;   // o teleporte nao aconteceu: volta
+    }
+
+    void fire() {
+        if (fired) return;
+        fired = true;
+        firePos = Minecraft.getInstance().player.position();
+        after.run();
     }
 }

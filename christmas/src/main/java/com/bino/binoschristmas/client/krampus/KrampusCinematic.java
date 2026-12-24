@@ -102,7 +102,7 @@ public final class KrampusCinematic {
         pos = live.lerp(pos, w);
         Vec3 d = look.subtract(pos);
         float yaw = (float) (Mth.atan2(d.z, d.x) * Mth.RAD_TO_DEG) - 90f, pitch = (float) -(Mth.atan2(d.y, d.horizontalDistance()) * Mth.RAD_TO_DEG), s = k.shake * w;
-        return new RudolphCinematic.Pose(pos, Mth.rotLerp(w, liveYaw, yaw) + s * 1.6f * Mth.sin(t * 5.1f), Mth.lerp(w, livePitch, pitch) + s * 1.6f * Mth.sin(t * 6.7f + 1), s * 1.2f * Mth.sin(t * 4.3f + 2), true);
+        return new RudolphCinematic.Pose(pos, Mth.rotLerp(w, liveYaw, yaw) + s * 1.6f * Mth.sin(t * 5.1f), Mth.lerp(w, livePitch, pitch) + s * 1.6f * Mth.sin(t * 6.7f + 1), s * 1.2f * Mth.sin(t * 4.3f + 2));
     }
 
     @SubscribeEvent

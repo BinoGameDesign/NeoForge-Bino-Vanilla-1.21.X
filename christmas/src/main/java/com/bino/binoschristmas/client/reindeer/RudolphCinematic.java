@@ -63,7 +63,7 @@ public final class RudolphCinematic {
         List<Cue> events;
     }
     static final class Cue { int tick; String name; }
-    public record Pose(Vec3 pos, float yaw, float pitch, float roll, boolean detached) {}
+    public record Pose(Vec3 pos, float yaw, float pitch, float roll) {}
 
     @Nullable private static Clip clip;
     @Nullable private static ReindeerEntity deer;
@@ -163,16 +163,22 @@ public final class RudolphCinematic {
         }
     }
 
-    @Nullable
     public static Pose camera(Vec3 live, float liveYaw, float livePitch, float pt) {
         float[] c = row(clip.camera, t + pt);
         int shot = (int) c[0];
-        if (!onDeer(shot)) {
+        if (!onDeer(shot) || skip[shot]) {   // visao do jogador
+            if (onDeer(shot)) c = new float[c.length];   // plano sem espaco: so os olhos dele, sem os numeros do plano
+            Minecraft mc = Minecraft.getInstance();
+            if (!mc.options.getCameraType().isFirstPerson()) {   // F5: a camera entra nos olhos dele, e no fim volta para onde estava
+                float k = bars(pt);
+                live = live.lerp(mc.player.getEyePosition(pt), k);
+                liveYaw = Mth.rotLerp(k, liveYaw, mc.player.getViewYRot(pt));
+                livePitch = Mth.lerp(k, livePitch, mc.player.getViewXRot(pt));
+            }
             float r = liveYaw * Mth.DEG_TO_RAD;
             return new Pose(live.add(-Mth.sin(r) * c[2] - Mth.cos(r) * c[1], c[3], Mth.cos(r) * c[2] - Mth.sin(r) * c[1]),
-                    liveYaw + c[4], livePitch + c[5], c[6], false);
+                    liveYaw + c[4], livePitch + c[5], c[6]);
         }
-        if (skip[shot]) return null;
         int side = mirror[shot] ? -1 : 1;
         Vec3 focus = at(0, 0, 1.3f, pt), pos = at(side * c[1], c[2], c[3], pt);
         BlockHitResult hit = wall(focus, pos);
@@ -180,7 +186,7 @@ public final class RudolphCinematic {
             Vec3 d = hit.getLocation().subtract(focus);
             pos = focus.add(d.scale(Math.max(0, 1 - 0.25 / Math.max(0.25, d.length()))));
         }
-        return new Pose(pos, yaw + side * c[4], c[5], side * c[6], true);
+        return new Pose(pos, yaw + side * c[4], c[5], side * c[6]);
     }
 
     @SubscribeEvent

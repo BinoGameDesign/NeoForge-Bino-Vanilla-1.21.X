@@ -1,6 +1,7 @@
 package com.bino.binoscinema.client.cam;
 
 import com.bino.binoscinema.BinosCinema;
+import com.bino.binoscinema.CinemaApi;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -39,8 +40,15 @@ public final class CineCam {
     /** a camera de cinema esta no comando neste quadro */
     public static boolean live() { return live; }
 
-    /** comeca uma cena; false se uma mais importante esta rodando */
+    /** outro mod esta com a camera (cenas do Christmas+). Morto nao conta: a cena da morte continua */
+    static boolean yields() {
+        var p = Minecraft.getInstance().player;
+        return p != null && p.isAlive() && CinemaApi.sceneElsewhereFn.getAsBoolean();
+    }
+
+    /** comeca uma cena; false se uma mais importante (ou de outro mod) esta rodando */
     public static boolean start(Shot s) {
+        if (yields()) return false;
         if (shot != null && s.priority() < shot.priority()) return false;
         if (shot != null) shot.onEnd();
         if (live) { start.set(cur); startFromEye = false; } else startFromEye = true;
@@ -70,6 +78,12 @@ public final class CineCam {
         lastNs = now;
         if (mc.isPaused()) dt = 0f;
         if (mc.level == null || mc.player == null) { shot = null; returning = false; live = false; return null; }
+        if (yields()) {
+            if (shot instanceof RiseShot r) r.fire();   // o teleporte pedido no mapa acontece mesmo sem a subida
+            stop(0f);
+            returning = false; live = false;
+            return null;
+        }
         eye.reset();
         eye.pos(cam.getPosition());
         eye.yaw = cam.getYRot(); eye.pitch = cam.getXRot();
