@@ -1,163 +1,196 @@
-# Natural+ (24/12): rascunhos da folhagem 3D (tufos, flores, juncos, coberturas do chao) e das particulas dela.
+# Natural+ (24/12): rascunhos da folhagem 3D (tufos, folhagens, flores, juncos, coberturas do chao) e das particulas dela.
 # Cinza = o jogo pinta com a cor do bioma; as coloridas (flores, cogumelos, agulhas...) aparecem como estao.
 # So cria o que ainda nao existe: pode rodar de novo sem apagar a pintura do Bino.
 #   python3 tools/natural/gen_foliage.py
 import json, math, os, random
-from PIL import Image
+from PIL import Image, ImageDraw
 
 A = os.path.abspath(os.path.join(os.path.dirname(__file__), "../../natural/src/main/resources/assets/binosnatural"))
 BLOCK, PART = os.path.join(A, "textures/block/foliage"), os.path.join(A, "textures/particle")
 for d in (BLOCK, PART, os.path.join(A, "particles")): os.makedirs(d, exist_ok=True)
 
 def new(w=16, h=16): return Image.new("RGBA", (w, h), (0, 0, 0, 0))
-def clamp(v): return max(0, min(255, int(round(v))))
-def gray(v): return (clamp(v),) * 3 + (255,)
-def mul(c, k): return tuple(clamp(x * k) for x in c) + (255,)
-def put(im, x, y, c):
-    if 0 <= x < im.width and 0 <= y < im.height: im.putpixel((x, y), c)
 def save(im, folder, name):
     p = os.path.join(folder, name + ".png")
     if not os.path.exists(p): im.save(p)
-    return p
 
-# uma lamina: nasce em (x0, embaixo), sobe h pixels e curva `bend` pixels ate a ponta. Escura embaixo, clara na ponta;
-# as largas (w=2) tem um lado sombreado e afinam no fim
-def blade(im, x0, h, bend, tone=1.0, w=1, color=None):
-    out = []
-    for i in range(h):
-        t = i / max(1, h - 1)
-        x, y = int(round(x0 + bend * t * t)), im.height - 1 - i
-        k = tone * (0.80 + 0.45 * t)
-        for s in range(w if t < 0.72 else 1):
-            kk = k * (0.86 if s else 1)
-            put(im, x + s, y, mul(color, kk) if color else gray(147 * kk))
-        out.append((x, y))
-    return out
+# (24/12, v2) Desenho fino: as formas sao feitas 8x maiores e reduzidas para 32 px, com borda dura (sem pixel meio
+# transparente) e poucos tons, para continuar com cara de pixel art.
+S = 8
+class Art:
+    def __init__(self, w=32, h=32):
+        self.w, self.h, self.im = w, h, Image.new("RGBA", (w * S, h * S), (0, 0, 0, 0))
+        self.d = ImageDraw.Draw(self.im)
+    def poly(self, pts, c): self.d.polygon([(x * S, y * S) for x, y in pts], fill=tone(c))
+    def line(self, pts, w, c): self.d.line([(x * S, y * S) for x, y in pts], fill=tone(c), width=max(1, round(w * S)), joint="curve")
+    def dot(self, x, y, r, c): self.d.ellipse([(x - r) * S, (y - r) * S, (x + r) * S, (y + r) * S], fill=tone(c))
+    def done(self, cut=0.42, step=9):
+        out = new(self.w, self.h); src = self.im.load()
+        for y in range(self.h):
+            for x in range(self.w):
+                px = [src[x * S + i, y * S + j] for i in range(S) for j in range(S)]
+                on = [q for q in px if q[3]]
+                if len(on) >= cut * S * S:
+                    out.putpixel((x, y), tuple(min(255, round(sum(q[k] for q in on) / len(on) / step) * step) for k in range(3)) + (255,))
+        return out
 
-def tuft(seed, n, hmin, hmax, spread=2.6, wide=0.35):
-    r = random.Random(seed); im = new()
-    xs = [2 + (11.0 * i / (n - 1)) + r.uniform(-0.6, 0.6) for i in range(n)]
-    order = list(range(n)); r.shuffle(order)
-    for i in order:
-        c = (xs[i] - 7.5) / 7.5                      # laminas do meio mais altas; as de fora abrem para fora
-        h = int(round(hmin + (hmax - hmin) * (1 - 0.55 * abs(c)) * r.uniform(0.75, 1)))
-        blade(im, xs[i], max(3, h), c * spread + r.uniform(-1.2, 1.2), r.uniform(0.88, 1.10), 2 if r.random() < wide else 1)
-    return im
+def tone(c):
+    if not isinstance(c, tuple): c = (c, c, c)
+    return tuple(max(0, min(255, int(round(v)))) for v in c[:3]) + (255,)
+def k(c, f): return tuple(v * f for v in c) if isinstance(c, tuple) else c * f
 
-def blob(im, cx, cy, rx, ry, col, r):
-    for y in range(im.height):
-        for x in range(im.width):
-            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
-            if d <= 1: put(im, x, y, mul(col, 1.08 - 0.25 * d + r.uniform(-0.05, 0.05)))
+G = 150                                   # cinza medio: o jogo multiplica pela cor do bioma (o chao do jogo e' 147)
+STEM = (98, 138, 62)
 
-STEM = (92, 134, 58)
-G = (147, 147, 147)
+# lamina fina: sai de x0 na base, curva `bend` ate a ponta, afina no caminho e clareia para cima
+def blade(a, x0, h, bend, c=G, w=1.35, t0=0.72, t1=1.22):
+    n, mid = 9, []
+    for i in range(n + 1):
+        t = i / n; mid.append((x0 + bend * t ** 1.8, a.h - h * (t - 0.10 * abs(bend) / h * t * t), w * (1 - 0.62 * t) / 2, t))
+    for (x, y, r, t), (x2, y2, r2, _) in zip(mid, mid[1:]):
+        a.poly([(x - r, y + 0.1), (x + r, y + 0.1), (x2 + r2, y2), (x2 - r2, y2)], k(c, t0 + (t1 - t0) * t))
+    return mid[-1][:2]
+
+def tuft(a, seed, n, lo, hi, spread=5, c=G, w=1.35):
+    r = random.Random(seed); xs = [a.w * (0.10 + 0.80 * (i + r.random()) / n) for i in range(n)]; r.shuffle(xs)
+    for x in xs:
+        side = (x - a.w / 2) / (a.w / 2)
+        blade(a, x, max(4, (lo + (hi - lo) * r.random()) * (1 - 0.35 * abs(side))), side * spread + r.uniform(-3.2, 3.2), k(c, r.uniform(0.84, 1.10)), w * r.uniform(0.85, 1.1))
+    return a
+
+# folha vista de cima: nasce em (x, y), aponta para `ang`; borda escura separa uma folha da outra; teeth = recortes
+def leaf(a, x, y, ang, ln, wd, c=G, teeth=0, fat=0.8, veins=True):
+    ca, sa = math.cos(ang), math.sin(ang)
+    P = lambda u, v: (x + ca * u - sa * v, y + sa * u + ca * v)
+    def outline(f):
+        up, n = [], 26
+        for i in range(n + 1):
+            t = i / n; r = wd / 2 * math.sin(math.pi * t ** fat) ** 0.75 * f
+            if teeth: r *= 1 - 0.20 * abs(math.sin(t * math.pi * teeth))
+            up.append((ln * (0.5 + (t - 0.5) * f), r))
+        return up
+    for f, m in ((1, 0.66), (0.80, 1.0)):
+        o = outline(f)
+        a.poly([P(u, -v) for u, v in o] + [P(u, v) for u, v in reversed(o)], k(c, m))
+    o = outline(0.80); a.poly([P(u, 0) for u, _ in o] + [P(u, v) for u, v in reversed(o)], k(c, 0.90))   # metade na sombra
+    if veins:
+        a.line([P(ln * 0.06, 0), P(ln * 0.86, 0)], 0.5, k(c, 1.24))
+        for t in (0.28, 0.46, 0.64):
+            for s in (-1, 1): a.line([P(ln * t, 0), P(ln * (t + 0.15), s * wd * 0.28)], 0.34, k(c, 1.12))
 
 # ------------------------------------------------------------------ gramas (cinza)
-for i, (n, a, b) in enumerate([(8, 5, 12), (9, 5, 11), (7, 6, 13), (10, 4, 9), (8, 4, 10), (6, 7, 14)]):
-    save(tuft(100 + i, n, a, b), BLOCK, f"grass_{i}")
-for i in range(2):                                    # capim alto com espigas
-    r = random.Random(200 + i); im = tuft(210 + i, 6, 5, 11)
-    for x0 in ((4, 8, 11) if i == 0 else (5, 10)):
-        for (x, y) in blade(im, x0, 15, r.uniform(-2.5, 2.5), 1.02)[-6:]:
-            put(im, x, y, gray(196)); put(im, x + (1 if y % 2 else -1), y, gray(172))
-    save(im, BLOCK, f"seed_{i}")
-for i in range(3):                                    # palha seca: fina, rala e aberta
-    save(tuft(300 + i, 6 + i, 5, 13, spread=4.2, wide=0.0), BLOCK, f"dry_{i}")
-for i in range(2):                                    # samambaia: talos com folhinhas dos dois lados
-    r = random.Random(400 + i); im = new()
-    for x0, h, b in ((7, 13, 0.5), (6, 11, -4.5), (9, 11, 4.5), (7, 8, -6), (8, 8, 6)):
-        pts = blade(im, x0, h, b, 0.9)
-        for j, (x, y) in enumerate(pts[2:-1]):
-            ln = 2 if j < len(pts) * 0.55 else 1
+for i, (n, lo, hi) in enumerate(((17, 12, 27), (19, 9, 24), (15, 14, 30), (22, 8, 20), (20, 7, 18), (14, 16, 31))):
+    save(tuft(Art(), 100 + i, n, lo, hi).done(), BLOCK, f"grass_{i}")
+for i in range(2):                                    # capim fino com espigas
+    r = random.Random(200 + i); a = tuft(Art(), 210 + i, 12, 8, 19)
+    for x0 in ((7, 14, 20, 25) if i == 0 else (10, 17, 23)):
+        x, y = blade(a, x0, r.uniform(25, 29), r.uniform(-4, 4), 158, 0.95)
+        for j in range(5): leaf(a, x + (0.4 if j % 2 else -0.4), y + j * 1.5 + 1, -math.pi / 2 + (0.5 if j % 2 else -0.5), 2.6, 1.5, 196 - j * 6, veins=False)
+    save(a.done(), BLOCK, f"seed_{i}")
+for i in range(3): save(tuft(Art(), 300 + i, 11 + i, 11, 28, spread=9, w=1.0).done(0.36), BLOCK, f"dry_{i}")
+save(tuft(Art(), 600, 12, 17, 31, spread=7, w=1.9).done(), BLOCK, "sedge")
+save(tuft(Art(), 620, 26, 4, 12, spread=3).done(), BLOCK, "sprout")
+
+# ------------------------------------------------------------------ folhagens (cinza)
+for i in range(4):                                    # raminho rasteiro: folhas recortadas em roda
+    r = random.Random(500 + i); a = Art(); n = (6, 7, 5, 8)[i]; turn = r.random() * 6.28
+    for ring, m in ((1.0, 0.86), (0.66, 1.06)):
+        for j in range(n if ring == 1 else n - 2):
+            an = turn + ring * 2 + j * 2 * math.pi / (n if ring == 1 else n - 2) + r.uniform(-0.2, 0.2)
+            ln = r.uniform(12.5, 15) * ring
+            leaf(a, 16 + math.cos(an) * 0.8, 16 + math.sin(an) * 0.8, an, ln, ln * r.uniform(0.58, 0.70), G * m * r.uniform(0.92, 1.08), teeth=4)
+    save(a.done(), BLOCK, f"leafy_{i}")
+a = Art(); r = random.Random(540)                     # trevos (3 folhinhas, vistos de cima)
+for x, y in ((8, 8), (22, 7), (15, 16), (7, 23), (24, 22), (16, 27)):
+    t = r.random() * 6.28; m = r.uniform(0.9, 1.12)
+    for j in range(3): leaf(a, x, y, t + j * 2.094, 5.4, 5.2, G * m, fat=1.25, veins=False); a.dot(x + math.cos(t + j * 2.094) * 2.4, y + math.sin(t + j * 2.094) * 2.4, 0.8, G * m * 1.22)
+save(a.done(), BLOCK, "clovers")
+for i in range(2):                                    # folha redonda (centela), com nervuras em leque
+    r = random.Random(550 + i); a = Art(); pts = lambda q: [(16 + math.cos(t) * q * (1 - 0.05 * abs(math.sin(t * 6))), 16 + math.sin(t) * q * (1 - 0.05 * abs(math.sin(t * 6))))
+                                                           for t in [math.pi / 2 + 0.16 + j * (2 * math.pi - 0.32) / 60 for j in range(61)]] + [(16, 17.5)]
+    a.poly(pts(15.4), G * 0.70); a.poly(pts(13.8), G * (1.0 + 0.05 * i)); a.poly([(16 + (x - 16) * 0.62, 16 + (y - 16) * 0.62) for x, y in pts(13.8)], G * 1.08)
+    for j in range(9):
+        t = math.pi / 2 + 0.55 + j * (2 * math.pi - 1.1) / 8; a.line([(16, 17), (16 + math.cos(t) * 12.4, 16 + math.sin(t) * 12.4)], 0.6, G * 1.28)
+    save(a.done(), BLOCK, f"round_{i}")
+for i in range(2):                                    # fronde de samambaia (16x32): o arco e' feito no modelo 3D
+    a = Art(16, 32); c = G * (1 - 0.06 * i)
+    for j in range(15):
+        y = 30 - j * 1.95; ln = 7.8 * math.sin(math.pi * min(1, 0.22 + 0.80 * j / 14)) ** 0.8 + 0.8
+        for s in (-1, 1): leaf(a, 8, y, -math.pi / 2 + s * (1.12 - 0.02 * j), ln, 2.5, c * (1.06 if (j + i) % 2 else 0.92), veins=False)
+    a.line([(8, 32), (8, 2)], 1.2, c * 1.2); save(a.done(0.38), BLOCK, f"frond_{i}")
+for i in range(2):                                    # folha larga da selva: inteira e recortada
+    a = Art(); leaf(a, 16, 32, -math.pi / 2, 31.5, 25, G, fat=0.62)
+    for t in (0.2, 0.34, 0.48, 0.62):
+        for s in (-1, 1): a.line([(16, 32 - 31 * t), (16 + s * 11 * math.sin(math.pi * t ** 0.62), 32 - 31 * (t + 0.17))], 0.7, G * 1.18)
+    im = a.done()
+    if i == 1:
+        for y0 in (9, 15, 21):                        # recortes da borda para dentro, como costela-de-adao
             for s in (-1, 1):
-                for q in range(1, ln + 1):
-                    if (j + (s > 0)) % 2 == 0: put(im, x + s * q, y - (q - 1), gray(158 - 12 * q + r.uniform(-8, 8)))
-    save(im, BLOCK, f"fern_{i}")
-for i in range(2):                                    # folha larga (selva)
-    r = random.Random(500 + i); im = new()
-    for cx, cy, rx, ry in (((4, 7, 3.2, 4.4), (11, 6, 3.4, 4.6), (7.5, 10, 3.0, 3.6)) if i == 0 else ((7.5, 5, 3.6, 5.0), (3.5, 10, 2.8, 3.2), (12, 10, 2.8, 3.4))):
-        for y in range(int(cy), 16): put(im, int(round(cx + (7.5 - cx) * (y - cy) / (16 - cy))), y, gray(118))
-        blob(im, cx, cy, rx, ry, G, r)
-        for y in range(int(cy - ry) + 1, int(cy + ry)): put(im, int(cx), y, gray(182))
+                for q in range(6, 16):
+                    for w in range(2):
+                        x, y = 16 + s * q - (s < 0), y0 - q // 3 + w + 2
+                        if 0 <= x < 32: im.putpixel((x, y), (0, 0, 0, 0))
     save(im, BLOCK, f"broad_{i}")
-im = tuft(600, 7, 8, 15, spread=3.6, wide=0.8); save(im, BLOCK, "sedge")
-im = new(); r = random.Random(610)                    # trevos
-for x0, h in ((3, 5), (7, 7), (11, 6), (14, 4), (5, 3), (9, 4)):
-    y = 15 - h
-    for yy in range(y + 1, 16): put(im, x0, yy, gray(122))
-    for dx, dy in ((0, -1), (-1, 0), (1, 0), (-1, -1), (1, -1), (0, 0)): put(im, x0 + dx, y + dy, gray(r.choice((160, 172, 182))))
-save(im, BLOCK, "clover")
-im = new(); r = random.Random(620)                    # brotinhos de musgo
-for x in range(1, 15):
-    if r.random() < 0.8: blade(im, x, r.randint(2, 6), r.uniform(-1, 1), r.uniform(0.9, 1.1))
-save(im, BLOCK, "sprout")
+im = new(); [im.putpixel((x, y), tone(G * (1.05 - 0.02 * y) * (0.92 if x % 4 == 0 else 1))) for x in range(16) for y in range(16)]
+save(im, BLOCK, "stem")
 
 # ------------------------------------------------------------------ coloridas
 def flower(seed, petal, core, spots, shape):
-    r = random.Random(seed); im = tuft(seed, 4, 2, 5)
-    im = Image.merge("RGBA", [im.getchannel(c).point(lambda v, k=k: int(v * k / 147)) for c, k in zip("RGB", STEM)] + [im.getchannel("A")])
+    r = random.Random(seed); a = tuft(Art(), seed, 9, 4, 11, c=STEM, w=1.2)
     for x0, h, b in spots:
-        x, y = blade(im, x0, h, b, 0.95, color=STEM)[-1]
-        pts = {"daisy": ((-1, 0), (1, 0), (0, -1), (0, 1)), "bell": ((-1, 0), (1, 0), (-1, 1), (1, 1), (0, 1)),
-               "spike": ((0, 1), (-1, 2), (1, 2), (0, 3), (-1, 4), (1, 4))}[shape]
-        for dx, dy in pts: put(im, x + dx, y + dy, mul(petal, r.uniform(0.86, 1.06)))
-        put(im, x, y, mul(core, 1))
-    return im
-SP = [((4, 9, -1), (9, 12, 1), (12, 7, 1)), ((3, 7, 0), (7, 11, -1), (12, 9, 1)), ((5, 10, -1), (11, 8, 1)), ((4, 12, 0), (8, 9, 0), (12, 11, 1)), ((3, 8, -1), (8, 11, 0), (13, 8, 0))]
+        x, y = blade(a, x0, h, b, STEM, 0.95)
+        c = k(petal, r.uniform(0.92, 1.05))
+        if shape == "daisy":
+            for j in range(8): leaf(a, x, y, j * math.pi / 4 + 0.2, 3.5, 1.9, c, veins=False)
+            a.dot(x, y, 1.15, core)
+        elif shape == "bell":
+            for j in (-0.9, 0, 0.9): leaf(a, x, y - 1, math.pi / 2 + j, 4.2, 2.5, c, veins=False)
+            a.dot(x, y - 0.6, 0.9, core)
+        else:
+            for j in range(7):
+                for s in (-1, 1): leaf(a, x, y + j * 1.5, -math.pi / 2 + s * 1.0, 1.4 + j * 0.28, 1.5, k(c, 1.12 - 0.05 * j), veins=False)
+    return a.done()
+SP = [((9, 18, -2), (18, 25, 2), (25, 15, 2)), ((6, 15, 0), (15, 23, -2), (25, 19, 2)), ((10, 21, -2), (21, 17, 2)), ((8, 25, 0), (16, 19, 0), (25, 23, 2)), ((7, 17, -2), (17, 23, 0), (26, 16, 0))]
 for name, seed, petal, core, sp, sh in (("flower_white", 700, (240, 240, 232), (236, 190, 60), SP[0], "daisy"), ("flower_yellow", 701, (244, 208, 62), (206, 142, 34), SP[1], "daisy"),
-                                        ("flower_blue", 702, (104, 132, 222), (170, 188, 246), SP[2], "bell"), ("flower_violet", 703, (152, 104, 200), (198, 158, 232), SP[3], "spike"),
+                                        ("flower_blue", 702, (104, 132, 222), (190, 204, 250), SP[2], "bell"), ("flower_violet", 703, (152, 104, 200), (198, 158, 232), SP[3], "spike"),
                                         ("flower_pink", 704, (236, 160, 192), (250, 226, 170), SP[4], "daisy")):
     save(flower(seed, petal, core, sp, sh), BLOCK, name)
-def mushrooms(seed, cap, dots):
-    r = random.Random(seed); im = new()
-    for cx, h, rr in ((4, 5, 2), (9, 7, 3), (13, 4, 1)):
-        for y in range(16 - h, 16): put(im, cx, y, (214, 202, 180, 255))
-        for y in range(rr):
-            for x in range(-rr + (y == rr - 1), rr + 1 - (y == rr - 1)): put(im, cx + x, 15 - h - y, mul(cap, 1.1 if y else 0.85))
-        if dots: put(im, cx - 1, 15 - h - rr + 1, (240, 232, 220, 255)); put(im, cx + 1, 15 - h, (240, 232, 220, 255))
-    return im
-save(mushrooms(800, (150, 112, 82), False), BLOCK, "mushroom_brown"); save(mushrooms(801, (192, 48, 40), True), BLOCK, "mushroom_red")
-r = random.Random(820); im = new()                    # graveto seco do deserto
-for x0, h, b in ((7, 12, -4), (8, 13, 3), (7, 9, 6), (8, 8, -7), (7, 6, 1)):
-    pts = blade(im, x0, h, b, 0.95, color=(142, 104, 62))
-    for (x, y) in pts[4::3]: put(im, x + r.choice((-1, 1)), y - 1, (164, 126, 78, 255))
-save(im, BLOCK, "shrub")
-im = new(); r = random.Random(830)                    # suculenta
-for a in range(-4, 5):
-    for t in range(0, 9):
-        x, y = 7.5 + math.sin(a * 0.36) * t, 15 - math.cos(a * 0.36) * t
-        put(im, int(x), int(y), mul((106, 146, 96) if t < 7 else (178, 122, 112), 0.8 + 0.05 * t + r.uniform(-0.04, 0.04)))
-save(im, BLOCK, "succulent")
-for i in range(2):                                    # juncos (16x32): folhas compridas e taboas marrons
-    r = random.Random(840 + i); im = new(16, 32)
-    for x0, h in ((2, 20), (4, 26), (6, 23), (9, 28), (11, 22), (13, 25)):
-        blade(im, x0, h - r.randint(0, 4), (x0 - 7.5) * 0.5 + r.uniform(-1, 1), r.uniform(0.85, 1.05), 2 if r.random() < 0.5 else 1, color=(112, 146, 66))
-    for x0, h in (((5, 28), (10, 31)) if i == 0 else ((8, 30),)):
-        for (x, y) in blade(im, x0, h, r.uniform(-1, 1), 0.95, color=(124, 140, 74))[-9:-2]:
-            put(im, x, y, (112, 74, 42, 255)); put(im, x + 1, y, (88, 56, 32, 255))
-    save(im, BLOCK, f"reed_{i}")
+for name, c, dots in (("cap_red", (198, 44, 36), True), ("cap_brown", (156, 114, 80), False), ("stalk", (222, 210, 188), False)):   # cogumelos 3D: texturas cheias
+    r = random.Random(name); im = new()
+    for y in range(16):
+        for x in range(16): im.putpixel((x, y), tone(k(c, r.choice((0.94, 1, 1.05)))))
+    if dots:
+        for x, y in ((2, 3), (9, 2), (13, 7), (5, 8), (10, 12), (2, 13)):
+            for dx, dy in ((0, 0), (1, 0), (0, 1), (1, 1)): im.putpixel((x + dx, y + dy), (244, 236, 224, 255))
+    save(im, BLOCK, name)
+a = Art(); r = random.Random(820)                     # graveto seco do deserto
+for x0, h, b in ((15, 25, -9), (16, 28, 6), (15, 19, 13), (16, 17, -14), (15, 13, 2), (16, 22, 1)):
+    x, y = blade(a, x0, h, b, (150, 112, 68), 1.2)
+    for s in (-1, 1): a.line([((x0 + x) / 2 + b * 0.05, (32 + y) / 2), ((x0 + x) / 2 + s * 4, (32 + y) / 2 - 5)], 0.75, (170, 130, 82))
+save(a.done(0.36), BLOCK, "shrub")
+a = Art()                                             # suculenta
+for an in (-1.45, 1.45, -1.0, 1.0, -0.5, 0.5, 0): leaf(a, 16, 32, -math.pi / 2 + an, 21, 6, (112, 152, 102), veins=False); a.dot(16 + math.sin(an) * 19, 32 - math.cos(an) * 19, 0.9, (186, 118, 112))
+save(a.done(), BLOCK, "succulent")
+for i in range(2):                                    # juncos (32x64) com taboas marrons
+    r = random.Random(840 + i); a = Art(32, 64)
+    for _ in range(13): blade(a, r.uniform(4, 28), r.uniform(34, 58), r.uniform(-8, 8), k((118, 150, 72), r.uniform(0.82, 1.08)), 1.8)
+    for x0, h in (((9, 55), (20, 60)) if i == 0 else ((15, 59), (24, 50))):
+        x, y = blade(a, x0, h, r.uniform(-2, 2), (128, 144, 78), 1.0)
+        a.line([(x, y + 4), (x, y + 13)], 2.6, (110, 72, 42)); a.line([(x - 0.5, y + 4.5), (x - 0.5, y + 12.5)], 0.8, (140, 96, 58))
+    save(a.done(), BLOCK, f"reed_{i}")
 
 # ------------------------------------------------------------------ coberturas (deitadas no chao, vistas de cima)
-im = new(); r = random.Random(900)                    # tapete de trevos (cinza)
-for _ in range(17):
-    x, y = r.randint(1, 14), r.randint(1, 14)
-    for dx, dy in ((0, -1), (-1, 1), (1, 1), (0, 0)): put(im, x + dx, y + dy, gray(r.choice((150, 164, 178))))
-save(im, BLOCK, "cover_clover")
-im = new(); r = random.Random(910)                    # musgo e graminha (cinza)
-for _ in range(95):
-    x, y = r.gauss(7.5, 3.6), r.gauss(7.5, 3.6); put(im, int(x), int(y), gray(r.uniform(122, 170)))
-save(im, BLOCK, "cover_moss")
-im = new(); r = random.Random(920)                    # agulhas de pinheiro
-for _ in range(24):
-    x, y, a = r.uniform(0, 16), r.uniform(0, 16), r.uniform(0, math.pi); c = r.choice(((126, 84, 46), (104, 68, 38), (146, 104, 58)))
-    for t in range(4): put(im, int(x + math.cos(a) * t), int(y + math.sin(a) * t), c + (255,))
-save(im, BLOCK, "cover_needles")
-im = new(); r = random.Random(930)                    # folhas secas
-for _ in range(9):
-    x, y = r.randint(1, 13), r.randint(1, 13); c = r.choice(((134, 92, 48), (112, 74, 40), (156, 112, 56), (96, 98, 46)))
-    for dx, dy, k in ((0, 0, 1), (1, 0, 0.9), (0, 1, 0.9), (1, 1, 1.1), (2, 1, 0.8)): put(im, x + dx, y + dy, mul(c, k))
-save(im, BLOCK, "cover_litter")
+a = Art(); r = random.Random(910)                     # musgo e graminha (cinza)
+for _ in range(120): x, y = r.gauss(16, 7), r.gauss(16, 7); a.line([(x, y), (x + r.uniform(-2, 2), y + r.uniform(-2, 2))], 1.1, G * r.uniform(0.80, 1.12))
+save(a.done(), BLOCK, "cover_moss")
+a = Art(); r = random.Random(920)                     # agulhas de pinheiro
+for _ in range(60):
+    x, y, t = r.uniform(0, 32), r.uniform(0, 32), r.uniform(0, math.pi)
+    a.line([(x, y), (x + math.cos(t) * 5.5, y + math.sin(t) * 5.5)], 0.95, r.choice(((126, 84, 46), (104, 68, 38), (146, 104, 58))))
+save(a.done(), BLOCK, "cover_needles")
+a = Art(); r = random.Random(930)                     # folhas secas
+for _ in range(15): leaf(a, r.uniform(4, 28), r.uniform(4, 28), r.random() * 6.28, r.uniform(5, 7.5), 3.8, r.choice(((134, 92, 48), (112, 74, 40), (156, 112, 56), (96, 98, 46))))
+save(a.done(), BLOCK, "cover_litter")
 
 # ------------------------------------------------------------------ particulas
 def particle(name, frames):
@@ -180,10 +213,11 @@ particle("firefly", [art(["        ", "  ....  ", " ..##.. ", " .####. ", " .###
 particle("butterfly", [art(["##    ##", "###  ###", "#o#xx#o#", "#o#xx#o#", " ##xx## ", " #oxxo# ", " ## x## ", "        "], W),
                        art(["  #  #  ", "  ## ## ", "  #xx#  ", "  #xx#  ", "  oxxo  ", "  #xx#  ", "   xx   ", "        "], W)])
 
-# confere: toda textura de tufo encosta no chao (senao fica flutuando) e tem fundo transparente
+# confere: textura de tufo tem que encostar no chao (senao flutua) e nada pode sair vazio
+SOLID, TOP = ("stem", "stalk", "cap_"), ("cover_", "leafy_", "clovers", "round_")
 for f in sorted(os.listdir(BLOCK)):
     im = Image.open(os.path.join(BLOCK, f)).convert("RGBA"); a = im.getchannel("A")
-    filled = sum(1 for v in a.tobytes() if v)
-    assert 0.05 < filled / (im.width * im.height) < 0.85, f"{f}: {filled} pixels"
-    assert f.startswith("cover_") or any(a.getpixel((x, im.height - 1)) for x in range(im.width)), f"{f}: nao encosta no chao"
-print(len(os.listdir(BLOCK)), "texturas em", BLOCK)
+    filled = sum(1 for v in a.tobytes() if v) / (im.width * im.height)
+    assert f.startswith(SOLID) or 0.08 < filled < 0.85, f"{f}: {filled:.2f} cheio"
+    assert f.startswith(TOP) or any(a.getpixel((x, im.height - 1)) for x in range(im.width)), f"{f}: nao encosta no chao"
+    print(f"{f} {im.width}x{im.height} {filled:.2f}")
