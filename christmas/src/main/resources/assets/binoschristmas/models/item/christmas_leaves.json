@@ -1,3 +1,1 @@
-{
-  "parent": "binoschristmas:block/christmas_leaves"
-}
+{ "parent": "minecraft:item/generated", "textures": { "layer0": "binoschristmas:item/blank", "layer1": "binoschristmas:item/christmas_leaves", "particle": "minecraft:block/spruce_leaves" } }

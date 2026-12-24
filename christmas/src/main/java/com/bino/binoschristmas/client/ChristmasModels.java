@@ -22,7 +22,8 @@ import java.util.Map;
 public final class ChristmasModels {
     private ChristmasModels() {}
 
-    static final List<String> HELD = List.of("candy_cane", "christmas_lights");
+    // folha decorada: o icone fica na layer1 (layer0 = blank.png), porque a layer0 recebe o verde de pinheiro do ClientSetup
+    static final List<String> HELD = List.of("candy_cane", "christmas_lights", "fireplace", "christmas_leaves", "rudolph_skull");
     public static final ModelResourceLocation BULB = ModelResourceLocation.standalone(BinosChristmas.id("block/light_bulb"));
 
     static ModelResourceLocation solid(String n) { return ModelResourceLocation.standalone(BinosChristmas.id("item/" + n + "_3d")); }

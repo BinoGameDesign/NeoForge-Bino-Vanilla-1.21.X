@@ -103,3 +103,9 @@ O presente é desenhado em código (o tamanho muda com o que tem dentro), então
 - Crânio: `bbmodel/rudolph_skull_3d.bbmodel` (bloco, item e cabeça do boneco da invocação).
 - Câmeras: `cinematics/krampus_arrival.json` e `krampus_death.json`, em blocos a partir dele [direita, frente, cima]. Também recarregam com F3+T.
 - Vida, dano e tempos: começo de `krampus/KrampusEntity.java`. Sons: `krampus.*` no `sounds.json` (por enquanto são sons do jogo mais graves).
+
+## Ícones 32x32 do inventário (24/12)
+
+- `textures/item/fireplace.png`, `christmas_leaves.png` e `rudolph_skull.png`. Rascunhos de `gen_icons.py`: edite os PNGs direto e não rode mais o script.
+- No inventário aparece o ícone; na mão, no chão e na cabeça, o 3D (`models/item/<nome>_3d.json`).
+- `blank.png` é transparente de propósito: sem ela o ícone das folhas sairia pintado de verde.
