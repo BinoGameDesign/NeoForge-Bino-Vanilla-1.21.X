@@ -172,7 +172,8 @@ public final class Missions {
         BlockState st = level.getBlockState(fire);
         Direction f = st.hasProperty(FireplaceBlock.FACING) ? st.getValue(FireplaceBlock.FACING) : Direction.NORTH;
         BlockPos at = fire.relative(f);
-        ItemEntity it = new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, s, 0, 0, 0);
+        // arremesso: cai uns 2 blocos adiante
+        ItemEntity it = new ItemEntity(level, at.getX() + 0.5, at.getY() + 0.3, at.getZ() + 0.5, s, f.getStepX() * 0.18, 0.2, f.getStepZ() * 0.18);
         it.setPickUpDelay(10);
         it.setUnlimitedLifetime();
         level.addFreshEntity(it);
