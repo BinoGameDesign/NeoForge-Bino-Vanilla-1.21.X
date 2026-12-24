@@ -74,6 +74,7 @@ public class KrampusEntity extends Monster {
     static final double EXTRA_PLAYER = 0.5;              // +50% de vida por jogador alem do primeiro
     static final float SLAM = 12, DASH = 10, BALL = 8, SWEEP = 9, PLUNGE = 14, HOOK = 8;
     static final float STUCK_BONUS = 1.5f;               // dano a mais com a bengala presa no chao
+    static final float FROM_MOBS = 0.25f, TO_MOBS = 2;    // contra golem e outros mobs: leva 1/4 do dano e bate o dobro. Jogador fica de fora
     static final int STUN_EVERY = 300, LEAVE_AFTER = 600;
     static final float SNOWBALL_FREEZE = 40;
     public static final int COOKIE = 80, COOKIE_SAFE = 200;
@@ -388,7 +389,8 @@ public class KrampusEntity extends Monster {
         if (t >= 11 && t <= 34 && t % 4 == 3) sound(ChristmasRegistry.KRAMPUS_BELLS.get(), 2.2f, 0.7f + random.nextFloat() * 0.15f);
         if (t < 14 || t > 34 || (t - 14) % 4 != 0) return;   // 6 pingentes
         LivingEntity x = getTarget();
-        List<Player> near = level().getEntitiesOfClass(Player.class, getBoundingBox().inflate(26), p -> p.isAlive() && !p.isSpectator());
+        LivingEntity target = x;
+        List<LivingEntity> near = level().getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(26), e -> e == target || e instanceof Player && canAttack(e));   // canAttack tira criativo e espectador
         if (!near.isEmpty()) x = near.get(random.nextInt(near.size()));
         if (x == null) return;
         boolean direct = t == 14 || t == 26;   // dois caem onde o jogador vai estar, o resto em volta
@@ -511,7 +513,8 @@ public class KrampusEntity extends Monster {
         });
     }
 
-    private boolean hit(LivingEntity e, float dmg) { return e.hurt(damageSources().mobAttack(this), dmg * (level().getDifficulty() == Difficulty.HARD ? 1.15f : 1f)); }
+    static float against(Entity e) { return e instanceof Player ? 1 : TO_MOBS; }
+    private boolean hit(LivingEntity e, float dmg) { return e.hurt(damageSources().mobAttack(this), dmg * against(e) * (level().getDifficulty() == Difficulty.HARD ? 1.15f : 1f)); }
 
     private static void push(LivingEntity e, Vec3 from, double strength, double lift) {
         Vec3 d = new Vec3(e.getX() - from.x, 0, e.getZ() - from.z);
@@ -571,6 +574,7 @@ public class KrampusEntity extends Monster {
     @Override
     public boolean hurt(DamageSource s, float amount) {
         if (s.is(DamageTypeTags.IS_FIRE)) amount *= 2;
+        if (s.getEntity() instanceof LivingEntity e && !(e instanceof Player)) amount *= FROM_MOBS;
         if (currentAct() == Act.PLUNGE && actTick > 21 && actTick < 79) amount *= STUCK_BONUS;
         if (s.is(DamageTypeTags.IS_PROJECTILE) && unreachable > 50) amount *= 0.5f;   // de cima da torre nao vale tudo
         return super.hurt(s, amount);

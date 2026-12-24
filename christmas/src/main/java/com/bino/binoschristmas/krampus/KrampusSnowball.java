@@ -39,7 +39,7 @@ public class KrampusSnowball extends ThrowableItemProjectile {
         Vec3 at = hit.getLocation();
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().move(at.subtract(position())).inflate(RADIUS), x -> x.isAlive() && canHitEntity(x))) {
             if (e.getBoundingBox().distanceToSqr(at) > RADIUS * RADIUS) continue;
-            if (e.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), KrampusEntity.BALL)) Freeze.add(e, KrampusEntity.SNOWBALL_FREEZE);
+            if (e.hurt(damageSources().mobProjectile(this, getOwner() instanceof LivingEntity o ? o : null), KrampusEntity.BALL * KrampusEntity.against(e))) Freeze.add(e, KrampusEntity.SNOWBALL_FREEZE);
         }
         sl.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, Blocks.SNOW_BLOCK.defaultBlockState()), at.x, at.y + 0.3, at.z, 110, 0.6, 0.4, 0.6, 0.3);
         sl.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y + 0.5, at.z, 50, 0.7, 0.5, 0.7, 0.14);
