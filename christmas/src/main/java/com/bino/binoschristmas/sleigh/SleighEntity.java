@@ -57,7 +57,8 @@ public class SleighEntity extends Entity {
     public static final float SCALE = 1.6f;
     // (04/12) mais largo para os lados (os jogadores ficavam colados): o modelo e esticado 1,3x so na largura
     public static final float WIDE = 1.3f;
-    static final double HALF_W = 9.5 / 16 * SCALE * WIDE, FRONT = 21.5 / 16 * SCALE, BACK = 19.5 / 16 * SCALE;   // casco (blocos)
+    static final double HALF_W = 9.5 / 16 * SCALE * WIDE, BACK = 19.5 / 16 * SCALE;
+    public static final double FRONT = 21.5 / 16 * SCALE;   // casco (blocos)
     // guia das redeas: em cima do painel da frente (as redeas passam por aqui e nao atravessam o treno)
     public static final Vec3 REIN_GUIDE = new Vec3(0.16, 13.4 / 16 * SCALE, 11 / 16.0 * SCALE);   // x = meia distancia entre as duas guias, em volta de quem dirige
     static final float MAX_PITCH = 40f, MAX_BANK = 32f;
@@ -72,7 +73,8 @@ public class SleighEntity extends Entity {
     private Vec3 lastClick;          // onde o jogador clicou (espaco do treno), para escolher o banco
     private java.util.UUID lastClicker;
     // renas: fileiras de 2 na frente do treno (a 1a fileira a 2,6 blocos, cada fileira 1,6 bloco mais longe)
-    static final double HITCH_Z = 3.7, ROW = 1.6;
+    // (24/12) 3,7 -> 4,3: as patas de tras da fileira mais perto entravam na barra de ferro da ponta da vara (z 2,98)
+    static final double HITCH_Z = 4.3, ROW = 1.6;
     public static final Vec3 POLE_TIP = new Vec3(0, 0.53, 2.98);
 
     private static final EntityDataAccessor<Integer> VIEWERS = SynchedEntityData.defineId(SleighEntity.class, EntityDataSerializers.INT);   // quantos estao com o bau aberto
@@ -156,7 +158,6 @@ public class SleighEntity extends Entity {
     private int lerpSteps;
     private double lerpX, lerpY, lerpZ, lerpYRot, lerpXRot;
     private Vec3 lastPos;
-    private int bellTimer;
     public float bank, bankO;   // inclinacao de lado nas curvas (voando). A de frente e o xRot (sincronizado pelo jogo)
 
     public SleighEntity(EntityType<? extends SleighEntity> type, Level level) {
@@ -229,6 +230,9 @@ public class SleighEntity extends Entity {
     private double lastDy;
     private int bumpCd;
     private void play(String name) { played.put(name, level().getGameTime()); }
+    private void sfx(net.minecraft.sounds.SoundEvent e, float vol) {
+        level().playLocalSound(getX(), getY(), getZ(), e, SoundSource.NEUTRAL, vol, 0.92f + random.nextFloat() * 0.16f, false);
+    }
     private float shake(int i, float pt) { return Mth.lerp(pt, shO[i], sh[i]) + Mth.lerp(pt, animO[i], anim[i]); }
     public float shakeY(float pt) { return shake(0, pt); }
     public float shakePitch(float pt) { return shake(1, pt); }
@@ -247,11 +251,12 @@ public class SleighEntity extends Entity {
                 float r = (float) v * (surface() > 1 ? 0.5f : 1.3f);
                 kick(r * 0.05f * rnd(), r * 4f * rnd(), r * 3f * rnd());
             }
-            if (wasGround && dy > 0.08 && bumpCd == 0) { play("bump"); bumpCd = 10; }   // subiu um bloco
-            if (!wasGround && (wasFlying || lastDy < -0.25)) play("land");              // pousou ou caiu
+            if (wasGround && dy > 0.08 && bumpCd == 0) { play("bump"); sfx(ChristmasRegistry.SLEIGH_BUMP.get(), 0.9f); bumpCd = 10; }   // subiu um bloco
+            if (!wasGround && (wasFlying || lastDy < -0.25)) { play("land"); sfx(ChristmasRegistry.SLEIGH_LAND.get(), 1.1f); }        // pousou ou caiu
         }
         if (fly && !wasFlying) {   // decolou: o treno empina e as redeas estalam
             play("takeoff");
+            sfx(ChristmasRegistry.SLEIGH_TAKEOFF.get(), 1f);
             if (getControllingPassenger() != null) snapReins();
         }
         wasGround = ground; wasFlying = fly; lastDy = dy;
@@ -503,7 +508,7 @@ public class SleighEntity extends Entity {
                 r.dropLeash(true, false);
                 if (!player.getAbilities().instabuild) player.getInventory().add(new ItemStack(Items.LEAD));
                 r.startRiding(this, true);
-                level().playSound(null, getX(), getY(), getZ(), ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL, 1f, 1.2f);
+                level().playSound(null, getX(), getY(), getZ(), SoundEvents.ARMOR_EQUIP_LEATHER.value(), SoundSource.NEUTRAL, 1f, 0.9f);   // (24/12) treno sem sinos: som do arreio
             }
             return InteractionResult.sidedSuccess(client);
         }
@@ -683,7 +688,7 @@ public class SleighEntity extends Entity {
     }
 
     // neve e gelo deslizam melhor
-    double surface() {
+    public double surface() {
         if (!onGround()) return 1;
         BlockState s = getBlockStateOn();
         if (s.is(BlockTags.SNOW) || s.is(BlockTags.ICE) || level().getBlockState(blockPosition()).is(net.minecraft.world.level.block.Blocks.SNOW)) return 1.15;
@@ -714,11 +719,6 @@ public class SleighEntity extends Entity {
         pull += ((driven && braking ? 1 : 0) - pull) * 0.25f;
         lastSpeedSeen = v;
         shakeTick(v);
-        if (v > 0.04 && --bellTimer <= 0) {   // sinos tocando conforme anda
-            bellTimer = Math.max(3, (int) (12 - v * 22));
-            level().playLocalSound(getX(), getY(), getZ(), ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL,
-                    0.35f + (float) v, 0.9f + random.nextFloat() * 0.3f, false);
-        }
         groundFx(v);
         if (canFly() && !onGround() && !floating && v > 0.05 && random.nextFloat() < 0.7f) {   // rastro magico voando
             Vec3 back = position().add(new Vec3((random.nextDouble() - 0.5) * 1.2, 0.1, -1.2).yRot(-getYRot() * Mth.DEG_TO_RAD));

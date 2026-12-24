@@ -36,7 +36,7 @@ public final class SleighHands {
                             int side, float lift) {
         float f = side < 0 ? 1f : -1f;   // 1 = braco direito
         ps.pushPose();
-        ps.translate(f * 0.42f, -0.62f + lift * 0.22f, -0.72f);
+        ps.translate(f * 0.56f, -0.74f + lift * 0.22f, -1.05f);   // (24/12) mais longe da camera e mais abertos (estavam enormes e colados)
         ps.mulPose(Axis.XP.rotationDegrees(-10f - lift * 33f));
         ps.mulPose(Axis.YP.rotationDegrees(f * 30f));
         ps.translate(f * -1.0f, 3.6f, 3.5f);

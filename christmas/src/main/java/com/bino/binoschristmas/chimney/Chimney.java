@@ -60,7 +60,7 @@ public final class Chimney {
             if (send(level, p, present)) {
                 chest.removeItem(slot, 1);
                 top.sleighDelivered(level.getGameTime());
-                level.playSound(null, p, com.bino.binoschristmas.ChristmasRegistry.SLEIGH_BELLS.get(), SoundSource.NEUTRAL, 1f, 1.3f);
+                level.playSound(null, p, net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.NEUTRAL, 1.4f, 1.2f);   // (24/12) treno sem sinos: brilho magico
                 if (level instanceof ServerLevel sl)
                     sl.sendParticles(ParticleTypes.END_ROD, p.getX() + 0.5, p.getY() + 1.4, p.getZ() + 0.5, 10, 0.3, 0.4, 0.3, 0.02);
                 return true;

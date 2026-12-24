@@ -30,7 +30,9 @@ public final class BoardingCam {
             side = x >= 0 ? 1 : -1;
         }
         wasRiding = riding;
-        if (sleigh != null && (!riding || SceneKit.clock() - startAt > IN + HOLD + OUT)) sleigh = null;
+        // (24/12) zera o peso junto: saindo do treno no meio da cena (para atrelar as renas), o peso ficava parado e o
+        // HUD e a mao sumiam de vez (SceneEvents esconde os dois enquanto ha peso)
+        if (sleigh != null && (!riding || SceneKit.clock() - startAt > IN + HOLD + OUT)) { sleigh = null; weight = 0; }
     }
 
     public record Pose(Vec3 pos, float yaw, float pitch) {}

@@ -154,6 +154,9 @@ public final class ChristmasRegistry {
     public static final DeferredHolder<SoundEvent, SoundEvent> REINDEER_CLICK = sound("reindeer.click");
     public static final DeferredHolder<SoundEvent, SoundEvent> RUDOLPH_CHIME = sound("rudolph.chime");
     public static final DeferredHolder<SoundEvent, SoundEvent> SLEIGH_BELLS = sound("sleigh.bells");
+    // (24/12) sons do treno (gerados por tools/sounds/gen_sleigh_sfx.py)
+    public static final DeferredHolder<SoundEvent, SoundEvent> SLEIGH_SLIDE_SNOW = sound("sleigh.slide_snow"), SLEIGH_SLIDE_GROUND = sound("sleigh.slide_ground"),
+            SLEIGH_WIND = sound("sleigh.wind"), SLEIGH_TAKEOFF = sound("sleigh.takeoff"), SLEIGH_LAND = sound("sleigh.land"), SLEIGH_BUMP = sound("sleigh.bump");
     public static final DeferredHolder<SoundEvent, SoundEvent> VILLAGER_MERRY_CHRISTMAS = sound("villager.merry_christmas");
 
     private static DeferredHolder<SoundEvent, SoundEvent> sound(String name) {

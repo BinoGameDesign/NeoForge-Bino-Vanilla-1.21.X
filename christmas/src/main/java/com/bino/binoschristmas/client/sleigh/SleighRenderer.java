@@ -75,11 +75,14 @@ public class SleighRenderer extends EntityRenderer<SleighEntity> {
             for (int side = -1; side <= 1; side += 2) {
                 Vec3 hand = ReinPose.handWorld(driver, e, side, pt);
                 Vec3 guide = e.at(new Vec3(seatX + side * g.x, g.y, g.z), pt);
-                strap(vc, pose, new Catenary(hand, guide, 1.004 - flick * 0.003 - pull * 0.002), origin, light, 0.018);
+                strap(vc, pose, new Catenary(hand, guide, 1.0015 - flick * 0.001), origin, light, 0.018);   // (24/12) quase esticada: com barriga afundava na borda do painel
                 // (18/12) da guia ate a ponta da vara (onde saem as correias), e nao mais ate a cabeca de cada rena:
                 // ligadas nas renas as tiras atravessavam tudo e ficavam tremendo
+                // (24/12) passam por cima da frente do treno antes de descer ate a vara (antes desciam atravessando a frente)
+                Vec3 nose = e.at(new Vec3(seatX * 0.3 + side * g.x, g.y + 0.08, SleighEntity.FRONT + 0.15), pt);
                 Vec3 tip2 = e.at(SleighEntity.POLE_TIP.add(side * 0.12, 0, 0), pt);
-                strap(vc, pose, new Catenary(guide, tip2, 1.015 - flick * 0.01 - pull * 0.008), origin, light, 0.018);
+                strap(vc, pose, new Catenary(guide, nose, 1.0015), origin, light, 0.018);
+                strap(vc, pose, new Catenary(nose, tip2, 1.01 - flick * 0.006 - pull * 0.005), origin, light, 0.018);
             }
         }
         super.render(e, yaw, pt, ps, buf, light);

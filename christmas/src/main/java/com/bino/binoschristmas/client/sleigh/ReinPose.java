@@ -45,7 +45,7 @@ public final class ReinPose {
         Minecraft mc = Minecraft.getInstance();
         if (p == mc.player && mc.options.getCameraType().isFirstPerson()) {
             Camera cam = mc.gameRenderer.getMainCamera();
-            Vector3f off = new Vector3f(-side * 0.3f, -0.42f + lift(p, s, side, pt) * 0.22f, -0.62f);   // na frente da camera, embaixo (side +1 = esquerda, igual ao treno: antes as redeas cruzavam)
+            Vector3f off = new Vector3f(-side * 0.4f, -0.54f + lift(p, s, side, pt) * 0.22f, -0.95f);   // na frente da camera, embaixo (side +1 = esquerda, igual ao treno: antes as redeas cruzavam)
             cam.rotation().transform(off);
             return cam.getPosition().add(off.x, off.y, off.z);
         }

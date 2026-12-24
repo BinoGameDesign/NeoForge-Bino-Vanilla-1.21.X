@@ -552,5 +552,53 @@
         "pitch": 0.8
       }
     ]
+  },
+  "sleigh.slide_snow": {
+    "subtitle": "subtitles.binoschristmas.sleigh.slide_snow",
+    "sounds": [
+      {
+        "name": "binoschristmas:sleigh/slide_snow"
+      }
+    ]
+  },
+  "sleigh.slide_ground": {
+    "subtitle": "subtitles.binoschristmas.sleigh.slide_ground",
+    "sounds": [
+      {
+        "name": "binoschristmas:sleigh/slide_ground"
+      }
+    ]
+  },
+  "sleigh.wind": {
+    "subtitle": "subtitles.binoschristmas.sleigh.wind",
+    "sounds": [
+      {
+        "name": "binoschristmas:sleigh/wind"
+      }
+    ]
+  },
+  "sleigh.takeoff": {
+    "subtitle": "subtitles.binoschristmas.sleigh.takeoff",
+    "sounds": [
+      {
+        "name": "binoschristmas:sleigh/takeoff"
+      }
+    ]
+  },
+  "sleigh.land": {
+    "subtitle": "subtitles.binoschristmas.sleigh.land",
+    "sounds": [
+      {
+        "name": "binoschristmas:sleigh/land"
+      }
+    ]
+  },
+  "sleigh.bump": {
+    "subtitle": "subtitles.binoschristmas.sleigh.bump",
+    "sounds": [
+      {
+        "name": "binoschristmas:sleigh/bump"
+      }
+    ]
   }
 }

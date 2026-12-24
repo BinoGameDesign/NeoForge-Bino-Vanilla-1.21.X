@@ -31,5 +31,6 @@ public final class SleighAnim {
         s.anim[0] = -BODY.y / 16f * SleighEntity.SCALE;
         s.anim[1] = BODY.xRot * Mth.RAD_TO_DEG;
         s.anim[2] = -BODY.zRot * Mth.RAD_TO_DEG;
+        SleighSounds.tick(s);   // (24/12) arrasto e vento
     }
 }
