@@ -55,7 +55,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 public final class Foliage {
     private Foliage() {}
 
-    private static final int PLANTS_IN = 28, PLANTS_OUT = 36, HEIGHT_RANGE = 64;
+    private static final int PLANTS_IN = 28, PLANTS_OUT = 36, HEIGHT_RANGE = 40;
     private static final long BUDGET = 2_000_000, HARD_BUDGET = 6_000_000;   // ns por quadro: normal / coladas na camera
     private static final Predicate<BlockState> RELEVANT = s -> Flora.ground(s) || SwayModel.sways(s.getBlock());
 
@@ -66,6 +66,9 @@ public final class Foliage {
     private static FoliageOptions opts = NaturalConfig.foliage();
     private static ClientLevel world;
     private static boolean pack, broken, rescan, mine;
+    private static final List<FoliageTile> ORDER = new ArrayList<>();   // com algo para desenhar, da frente para tras
+    private static float quality = 1;   // qualidade automatica: encolhe as distancias quando o FPS cai
+    private static int settle, slow;
     private static int stamp, lastX, lastZ, lastY, scanWait;
 
     static FoliageOptions opts() { return opts; }
@@ -122,7 +125,10 @@ public final class Foliage {
         TAKEN.clear();
         TILES.values().forEach(FoliageTile::close);
         TILES.clear();
+        ORDER.clear();
+        FoliageTile.forgetSprites();
         Trail.clear();
+        settle = 300;
         rescan = true;
         scanWait = 0;
     }
@@ -151,9 +157,11 @@ public final class Foliage {
             FoliageOptions now = NaturalConfig.foliage();
             if (!now.equals(opts)) {
                 opts = now;
+                quality = 1;
                 mc.levelRenderer.allChanged();
             }
             if (!opts.on()) return;
+            if (opts.auto()) adapt(mc);
             Wind.tick(mc.level);
             if (opts.trail()) Trail.tick(mc, mc.level, opts.recover() * 20);
             if (opts.particles()) FoliageLife.tick(mc.level, mc.gameRenderer.getMainCamera().getBlockPosition());
@@ -166,6 +174,22 @@ public final class Foliage {
         } catch (Throwable t) { fail(t); }
     }
 
+    // Qualidade automatica, como nos consoles: 5 segundos seguidos abaixo de 50 FPS e a folhagem detalhada fica mais perto.
+    // So desce (100%, 75%, 55%, 40%); volta ao maximo ao mudar uma opcao ou abrir outro mundo. Assim nunca fica subindo e descendo.
+    private static void adapt(Minecraft mc) {
+        if (settle > 0) { settle--; return; }   // mundo carregando: o FPS ainda nao diz nada
+        if (!mc.isWindowActive() || mc.screen != null || quality < 0.45f) { slow = 0; return; }
+        slow = mc.getFps() < 50 && mc.getFps() < mc.options.framerateLimit().get() * 0.85f ? slow + 1 : 0;
+        if (slow < 100) return;
+        slow = 0;
+        settle = 200;
+        quality = quality > 0.9f ? 0.75f : quality > 0.7f ? 0.55f : 0.40f;
+        rescan = true;
+        BinosNatural.LOGGER.info("Folhagem: FPS baixo ({}), qualidade em {}%", mc.getFps(), Math.round(quality * 100));
+    }
+
+    private static float distance() { return Math.max(16, opts.distance() * quality); }
+
     // ------------------------------------------------------------------ montar (antes do quadro)
 
     @SubscribeEvent
@@ -173,7 +197,7 @@ public final class Foliage {
         Minecraft mc = Minecraft.getInstance();
         if (broken) return;
         try {
-            if (mc.level != world) { reset(); world = mc.level; }
+            if (mc.level != world) { reset(); quality = 1; world = mc.level; }
             if (world == null || mc.player == null) return;
             if (!opts.on()) return;
             boolean p = OceanClient.irisShaders();
@@ -199,8 +223,8 @@ public final class Foliage {
     // quais pedacos existem em volta da camera
     private static void scan(Vec3 cam) {
         stamp++;
-        int r = (opts.distance() >> 4) + 1, ccx = Mth.floor(cam.x) >> 4, ccz = Mth.floor(cam.z) >> 4;
-        double max = opts.distance() + 8;
+        int r = ((int) distance() >> 4) + 1, ccx = Mth.floor(cam.x) >> 4, ccz = Mth.floor(cam.z) >> 4;
+        double max = distance() + 8;
         for (int cx = ccx - r; cx <= ccx + r; cx++)
             for (int cz = ccz - r; cz <= ccz + r; cz++) {
                 LevelChunk chunk = world.getChunkSource().getChunkNow(cx, cz);
@@ -232,10 +256,10 @@ public final class Foliage {
         QUEUE.clear();
         for (FoliageTile t : TILES.values()) {
             t.measure(cam);
-            // nivel de detalhe com folga de 4 blocos, para nao ficar trocando na divisa
-            int lod = t.dist < (t.lod == 0 ? 26 : 22) ? 0 : t.dist < (t.lod <= 1 ? 46 : 42) ? 1 : 2;
+            // nivel de detalhe com uma folga, para nao ficar trocando na divisa
+            int lod = t.dist < (t.lod == 0 ? 19 : 16) * quality ? 0 : t.dist < (t.lod <= 1 ? 37 : 33) * quality ? 1 : 2;
             if (lod != t.lod) { t.lod = lod; t.dirty = true; }
-            boolean near = opts.plants() && t.dist < Math.min(t.near ? PLANTS_OUT : PLANTS_IN, opts.distance() * 0.8 - (t.near ? 8 : 12));   // antes de a grama sumir ao longe
+            boolean near = opts.plants() && t.dist < Math.min(t.near ? PLANTS_OUT : PLANTS_IN, distance() * 0.8 - (t.near ? 8 : 12));   // antes de a grama sumir ao longe
             if (near != t.near) {
                 t.near = near;
                 if (near) t.dirty = true;
@@ -243,7 +267,13 @@ public final class Foliage {
             }
             if (t.dirty || t.bent) QUEUE.add(t);
         }
-        if (QUEUE.isEmpty()) return;
+        if (!QUEUE.isEmpty()) build();
+        ORDER.clear();
+        for (FoliageTile t : TILES.values()) if (t.grass.filled() || t.plants.filled()) ORDER.add(t);
+        ORDER.sort(Comparator.comparingDouble(t -> t.dist));
+    }
+
+    private static void build() {
         QUEUE.sort(Comparator.comparingDouble(t -> t.dist));
         long start = Util.getNanos();
         for (FoliageTile t : QUEUE) {
@@ -306,16 +336,16 @@ public final class Foliage {
             s.safeGetUniform("Scroll").set(Wind.wrap(Mth.lerp(pt, Wind.oldX, Wind.scrollX)), Wind.wrap(Mth.lerp(pt, Wind.oldZ, Wind.scrollZ)));
             s.safeGetUniform("Wind").set(Wind.dirX, Wind.dirZ, Wind.strength, opts.wind());
             s.safeGetUniform("Time").set((float) (Util.getMillis() % 3_600_000L) / 1000f);
-            s.safeGetUniform("FadeEnd").set((float) opts.distance());
+            s.safeGetUniform("FadeEnd").set(distance());
         }
         s.apply();
         if (!shadow || opts.shadows()) {
             if (!shadow) RenderSystem.disableCull();   // tufo e' um cartao so: aparece dos dois lados
-            for (FoliageTile t : TILES.values())
+            for (FoliageTile t : ORDER)   // da frente para tras: a placa pula os pixels que ja estao cobertos
                 if (t.grass.filled() && (shadow ? t.dist < 20 : e.getFrustum().isVisible(t.box))) place(s, t, cam, t.grass);
             if (!shadow) RenderSystem.enableCull();
         }
-        for (FoliageTile t : TILES.values())
+        for (FoliageTile t : ORDER)
             if ((t.taken || t.linger > 0) && t.plants.filled() && (shadow || e.getFrustum().isVisible(t.box))) place(s, t, cam, t.plants);
         if (s.CHUNK_OFFSET != null) s.CHUNK_OFFSET.set(0f, 0f, 0f);
         s.clear();

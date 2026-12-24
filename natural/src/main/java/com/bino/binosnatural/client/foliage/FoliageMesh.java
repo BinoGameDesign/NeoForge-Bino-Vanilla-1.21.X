@@ -58,11 +58,16 @@ final class FoliageMesh {
         if (state.isEmpty()) return;
         BufferBuilder bb = new BufferBuilder(BYTES, VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
         float[] t = new float[3];
+        BlockState last = null;
+        int lx = 0, ly = 0, lz = 0;
         for (int i = 0; i < state.size(); i++) {
             float rx = root[i * Q], rz = root[i * Q + 1], floor = root[i * Q + 2], bends = root[i * Q + 3];
             boolean flat = bends > 0 && Trail.sample(x0 + rx, y0 + Math.round(floor), z0 + rz, bends < 1, t);
             float amount = flat ? t[2] * bends : 0;
-            if (pack) IrisTerrain.block(bb, state.get(i), Mth.floor(rx), Math.round(floor), Mth.floor(rz));
+            if (pack) {   // so quando muda de bloco: as faces de um bloco vem juntas
+                int bx = Mth.floor(rx), by = Math.round(floor), bz = Mth.floor(rz);
+                if (state.get(i) != last || bx != lx || by != ly || bz != lz) IrisTerrain.block(bb, last = state.get(i), lx = bx, ly = by, lz = bz);
+            }
             for (int n = 0; n < 4; n++) {
                 int o = i * V + n * 5, c = color[i * 4 + n];
                 float x = verts[o], y = verts[o + 1], z = verts[o + 2], h = Math.max(0, y - floor);

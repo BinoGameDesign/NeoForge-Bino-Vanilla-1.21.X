@@ -20,5 +20,6 @@
   "binosnatural.config.foliage_recover": "Tempo para a grama levantar (s)",
   "binosnatural.config.foliage_particles": "Pólen, borboletas e vaga-lumes",
   "binosnatural.config.foliage_extras": "Flores, trevos e juncos de cada bioma",
-  "binosnatural.config.foliage_shadows": "Sombra da grama (com shaderpack)"
+  "binosnatural.config.foliage_shadows": "Sombra da grama (com shaderpack)",
+  "binosnatural.config.foliage_auto": "Qualidade automática (FPS baixo)"
 }

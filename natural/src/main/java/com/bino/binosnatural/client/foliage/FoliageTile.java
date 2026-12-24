@@ -5,6 +5,8 @@ import com.bino.binosnatural.client.foliage.Flora.Kind;
 import com.bino.binosnatural.client.foliage.Flora.Shape;
 import com.bino.binosnatural.client.foliage.Flora.Tint;
 import java.util.EnumSet;
+import java.util.IdentityHashMap;
+import java.util.Map;
 import java.util.Set;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.block.BlockColors;
@@ -137,14 +139,14 @@ final class FoliageTile {
         if (flora.main.length > 0) {
             float height = flora.height * worn * opts.height() * (0.72f + 0.56f * lush) * (0.6f + 0.4f * shade);
             float want = 8.5f * opts.density() * flora.density * (0.75f + 0.5f * lush) * shade * (1 - 0.7f * mat);
-            int count = (int) (want * (lod == 0 ? 1 : lod == 1 ? 0.55f : 0.32f) + next());
-            float wide = lod == 0 ? 1 : lod == 1 ? 1.15f : 1.4f;
+            int count = (int) (want * (lod == 0 ? 1 : lod == 1 ? 0.42f : 0.26f) + next());
+            float wide = lod == 0 ? 1 : lod == 1 ? 1.3f : 1.7f;
             for (int i = 0; i < count; i++) {
                 Kind kind = flora.main[next(flora.main.length)];
                 int spot = SPOTS[i % 9];
                 cards(kind, Mth.clamp((spot % 3 + next()) / 3f, minX, maxX), Mth.clamp((spot / 3 + next()) / 3f, minZ, maxZ), height * (0.75f + 0.5f * next()), wide);
             }
-            if (lod < 2 && worn * flora.density > 0.3f)
+            if (lod == 0 && worn * flora.density > 0.3f)
                 for (Direction d : Direction.Plane.HORIZONTAL) {
                     reseed(pos, 10 + d.get2DDataValue());
                     if ((border >> d.get2DDataValue() & 1) == 0) continue;
@@ -160,10 +162,11 @@ final class FoliageTile {
         if (mat > 0) {
             reseed(pos, 20);
             Kind kind = pick(flora.mats, pos, 19, 8);
+            if (lod == 2 && kind == Kind.ROUND) kind = Kind.LEAFY;   // de longe e' igual e custa menos
             boolean round = kind.shape == Shape.ROUND;
             float want = (round ? 14 : 10) * mat * Math.min(1.4f, opts.density());
-            int count = (int) (want * (lod == 0 ? 1 : lod == 1 ? 0.6f : 0.34f) + next());
-            float wide = lod == 0 ? 1 : lod == 1 ? 1.2f : 1.55f;
+            int count = (int) (want * (lod == 0 ? 1 : lod == 1 ? 0.38f : 0.15f) + next());
+            float wide = lod == 0 ? 1 : lod == 1 ? 1.5f : 2.2f;
             for (int i = 0; i < count; i++) {
                 float x = Mth.clamp(next(), minX, maxX), z = Mth.clamp(next(), minZ, maxZ);
                 if (round) roundLeaf(kind, x, z, wide); else leaves(kind, x, z, wide, i / Math.max(1f, want));
@@ -204,11 +207,13 @@ final class FoliageTile {
         float yaw = next() * Mth.PI, lean = h * (0.08f + 0.26f * next());
         float dry = Mth.clamp((dryness - 0.45f) * 0.9f + (next() - 0.5f) * 0.25f, 0, 0.45f);
         int tip = tint(kind, dry, 0.90f + 0.20f * next()), foot = tint(kind, dry * 0.3f, 0.92f * shadow(cx, cz)), lit = blend(cx, cz);
-        float x = rootX + cx, z = rootZ + cz, y = rootY;
-        for (int c = 0; c < 2; c++) {
+        float x = rootX + cx, z = rootZ + cz, y = rootY, cut = empty(sp);
+        h *= 1 - cut;
+        lean *= 1 - cut;
+        for (int c = 0; c < (lod == 2 ? 1 : 2); c++) {   // longe: um cartao so, mais largo
             float a = yaw + c * Mth.HALF_PI, dx = Mth.cos(a) * w, dz = Mth.sin(a) * w;
             float side = c == 0 ? 1 : -1, lx = -Mth.sin(a) * lean * side, lz = Mth.cos(a) * lean * side;
-            quad(sp, 0, 1, x, z, x - dx + lx, y + h, z - dz + lz, x - dx, y, z - dz, x + dx, y, z + dz, x + dx + lx, y + h, z + dz + lz, tip, foot, lit);
+            quad(sp, cut, 1, x, z, x - dx + lx, y + h, z - dz + lz, x - dx, y, z - dz, x + dx, y, z + dz, x + dx + lx, y + h, z + dz + lz, tip, foot, lit);
         }
     }
 
@@ -245,7 +250,7 @@ final class FoliageTile {
     // samambaia e folha larga: folhas saindo do meio que sobem e caem para fora, em pedacos (menos pedacos longe)
     private void fronds(Kind kind, float cx, float cz, float size) {
         boolean fern = kind == Kind.FERN;
-        int count = fern ? 7 : 5, parts = lod == 0 ? 4 : lod == 1 ? 2 : 1, lit = blend(cx, cz);
+        int count = lod == 2 ? 3 : fern && lod == 0 ? 7 : 5, parts = lod == 0 ? 4 : lod == 1 ? 2 : 1, lit = blend(cx, cz);
         float turn = next() * Mth.TWO_PI, dark = shadow(cx, cz), x = rootX + cx, z = rootZ + cz;
         for (int i = 0; i < count; i++) {
             TextureAtlasSprite sp = sprite(kind);
@@ -341,6 +346,19 @@ final class FoliageTile {
 
     private TextureAtlasSprite sprite(Kind kind) {
         return atlas(kind.textures[next(kind.textures.length)]);
+    }
+
+    // parte de cima da textura sem nenhum pixel (0 a 1): o cartao e' cortado ali, para nao gastar a placa de video com nada
+    private static final Map<TextureAtlasSprite, Float> EMPTY = new IdentityHashMap<>();
+    static void forgetSprites() { EMPTY.clear(); }
+
+    private static float empty(TextureAtlasSprite sp) {
+        return EMPTY.computeIfAbsent(sp, k -> {
+            int w = k.contents().width(), h = k.contents().height();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++) if (!k.contents().isTransparent(0, x, y)) return (float) y / h;
+            return 0f;
+        });
     }
 
     private static TextureAtlasSprite atlas(ResourceLocation id) { return Minecraft.getInstance().getTextureAtlas(TextureAtlas.LOCATION_BLOCKS).apply(id); }

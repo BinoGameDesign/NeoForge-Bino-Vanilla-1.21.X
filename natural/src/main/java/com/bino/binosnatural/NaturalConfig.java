@@ -10,7 +10,7 @@ public final class NaturalConfig {
     private static final ModConfigSpec.BooleanValue WAVES, PHYSICS, STORM_EJECT;
     private static final ModConfigSpec.BooleanValue OCEAN_RENDER, OCEAN_SHADERS;
     private static final ModConfigSpec.DoubleValue WAVE_SCALE;
-    private static final ModConfigSpec.BooleanValue FOLIAGE, PLANTS, TRAIL, LIFE, EXTRAS, SHADOWS;
+    private static final ModConfigSpec.BooleanValue FOLIAGE, PLANTS, TRAIL, LIFE, EXTRAS, SHADOWS, AUTO;
     private static final ModConfigSpec.DoubleValue DENSITY, HEIGHT, WIND;
     private static final ModConfigSpec.IntValue DISTANCE, RECOVER;
 
@@ -42,6 +42,7 @@ public final class NaturalConfig {
         RECOVER = c.comment("Segundos ate a grama amassada levantar").translation("binosnatural.config.foliage_recover").defineInRange("levantaEm", 8, 1, 60);
         LIFE = c.comment("Polen, sementes, borboletas, vaga-lumes e pedacinhos de grama").translation("binosnatural.config.foliage_particles").define("particulas", true);
         EXTRAS = c.comment("Flores, trevos, cogumelos, juncos e coberturas do chao de cada bioma").translation("binosnatural.config.foliage_extras").define("plantasDoBioma", true);
+        AUTO = c.comment("Quando o FPS cai abaixo de 50, a folhagem detalhada fica mais perto sozinha").translation("binosnatural.config.foliage_auto").define("qualidadeAutomatica", true);
         SHADOWS = c.comment("Com shaderpack: a grama nova tambem faz sombra (pesa mais)").translation("binosnatural.config.foliage_shadows").define("sombra", false);
         c.pop();
         CLIENT_SPEC = c.build();
@@ -64,11 +65,11 @@ public final class NaturalConfig {
     public static FoliageOptions foliage() {
         if (!CLIENT_SPEC.isLoaded()) return FoliageOptions.OFF;
         return new FoliageOptions(FOLIAGE.get(), DENSITY.get().floatValue(), HEIGHT.get().floatValue(), DISTANCE.get(), WIND.get().floatValue(), PLANTS.get(),
-                TRAIL.get(), RECOVER.get(), LIFE.get(), EXTRAS.get(), SHADOWS.get());
+                TRAIL.get(), RECOVER.get(), LIFE.get(), EXTRAS.get(), SHADOWS.get(), AUTO.get());
     }
 
     public record FoliageOptions(boolean on, float density, float height, int distance, float wind, boolean plants, boolean trail, int recover,
-                                 boolean particles, boolean biomePlants, boolean shadows) {
-        static final FoliageOptions OFF = new FoliageOptions(false, 1, 1, 64, 1, false, false, 8, false, false, false);
+                                 boolean particles, boolean biomePlants, boolean shadows, boolean auto) {
+        static final FoliageOptions OFF = new FoliageOptions(false, 1, 1, 64, 1, false, false, 8, false, false, false, false);
     }
 }
