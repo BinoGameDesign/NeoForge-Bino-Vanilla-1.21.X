@@ -18,4 +18,4 @@ include 'movement'
 include 'combat'
 include 'cinema'
 include 'christmas'   // Christmas+ (binoschristmas): mod de natal
-// NATURAL-OFF include 'natural'
+include 'natural'     // Natural+ (binosnatural): natureza viva (religado em 24/12, com o mar desligado nas opcoes)

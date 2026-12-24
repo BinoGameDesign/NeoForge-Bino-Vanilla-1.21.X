@@ -8,8 +8,8 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''
-Natureza viva. O mar ganha ondas que mudam com o clima (calmo, normal, tempestade), espuma nas cristas, cor de luz atravessando a crista e reflexo do sol; barcos, jogadores, itens e mobs boiam nas ondas.
-Living nature. The sea gets waves that change with the weather (calm, normal, storm), crest foam, light through the crests and sun glitter; boats, players, items and mobs float on the waves.
+Natureza viva. Grama 3D com plantas de cada bioma, que balanca no vento e deita quando alguem passa; folhas mais cheias; borboletas de dia e vaga-lumes a noite.
+Living nature. 3D grass with plants for each biome that sways in the wind and bends when walked through; bushier leaves; butterflies by day and fireflies by night.
 '''
 
 [[mixins]]

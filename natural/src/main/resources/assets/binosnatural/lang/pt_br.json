@@ -8,5 +8,17 @@
   "binosnatural.config.ocean_render": "Desenhar o mar novo",
   "binosnatural.config.ocean_shaders": "Também com shaderpack (Iris)",
   "subtitles.binosnatural.winter.wind": "Vento assobia",
-  "subtitles.binosnatural.winter.teeth": "Dentes batendo"
+  "subtitles.binosnatural.winter.teeth": "Dentes batendo",
+  "binosnatural.configuration.folhagem": "Folhagem",
+  "binosnatural.config.foliage": "Grama e plantas 3D",
+  "binosnatural.config.foliage_density": "Quantidade de grama",
+  "binosnatural.config.foliage_height": "Altura da grama",
+  "binosnatural.config.foliage_distance": "Distância da grama (blocos)",
+  "binosnatural.config.foliage_wind": "Força do vento (sem shaderpack)",
+  "binosnatural.config.foliage_plants": "Plantas do jogo balançam e deitam",
+  "binosnatural.config.foliage_trail": "A grama deita quando alguém passa",
+  "binosnatural.config.foliage_recover": "Tempo para a grama levantar (s)",
+  "binosnatural.config.foliage_particles": "Pólen, borboletas e vaga-lumes",
+  "binosnatural.config.foliage_extras": "Flores, trevos e juncos de cada bioma",
+  "binosnatural.config.foliage_shadows": "Sombra da grama (com shaderpack)"
 }

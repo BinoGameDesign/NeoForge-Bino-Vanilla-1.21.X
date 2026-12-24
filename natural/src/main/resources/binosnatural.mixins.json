@@ -11,7 +11,9 @@
         "client.SodiumFluidTopMixin",
         "client.CameraWaveMixin",
         "client.BoatTiltMixin",
-        "client.GameRendererOceanMixin"
+        "client.GameRendererOceanMixin",
+        "client.LevelRendererFoliageMixin",
+        "client.ExplosionFoliageMixin"
     ],
     "injectors": {
         "defaultRequire": 0

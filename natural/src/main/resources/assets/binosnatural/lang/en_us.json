@@ -8,5 +8,17 @@
   "binosnatural.config.ocean_render": "Draw the new sea",
   "binosnatural.config.ocean_shaders": "Also with shader packs (Iris)",
   "subtitles.binosnatural.winter.wind": "Wind howls",
-  "subtitles.binosnatural.winter.teeth": "Teeth chatter"
+  "subtitles.binosnatural.winter.teeth": "Teeth chatter",
+  "binosnatural.configuration.folhagem": "Foliage",
+  "binosnatural.config.foliage": "3D grass and plants",
+  "binosnatural.config.foliage_density": "Grass amount",
+  "binosnatural.config.foliage_height": "Grass height",
+  "binosnatural.config.foliage_distance": "Grass distance (blocks)",
+  "binosnatural.config.foliage_wind": "Wind strength (no shader pack)",
+  "binosnatural.config.foliage_plants": "Vanilla plants sway and bend",
+  "binosnatural.config.foliage_trail": "Grass bends when walked through",
+  "binosnatural.config.foliage_recover": "Grass recovery time (s)",
+  "binosnatural.config.foliage_particles": "Pollen, butterflies and fireflies",
+  "binosnatural.config.foliage_extras": "Flowers, clovers and reeds of each biome",
+  "binosnatural.config.foliage_shadows": "Grass shadows (with shader packs)"
 }

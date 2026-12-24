@@ -1,4 +1,4 @@
-# Copia o inverno do Christmas+ para o Natural+ (mesmo codigo; no Natural+ ele e o "dono": OWNER = true).
+# Copia o inverno do Christmas+ para o Natural+ (mesmo codigo; com os dois mods, vale o do Christmas+).
 # Rodar da raiz depois de mudar algo no inverno do Christmas+:  python3 tools/winter/sync_winter.py
 # Copia: o pacote Java winter/ (trocando o pacote e o id do mod) e as texturas/particulas do inverno.
 import os, re, shutil, subprocess, sys
@@ -10,7 +10,7 @@ for root, _, files in os.walk(SRC):
         s = open(os.path.join(root, f)).read()
         s = s.replace("com.bino.binoschristmas.winter", "com.bino.binosnatural.winter")
         s = s.replace('MODID = "binoschristmas"', 'MODID = "binosnatural"')
-        s = s.replace("static final boolean OWNER = false;   // true na copia do Natural+", "static final boolean OWNER = true;   // Natural+: o inverno daqui sempre funciona")
+        s = s.replace("static final boolean OWNER = true;   // false na copia do Natural+", "static final boolean OWNER = false;   // Natural+: so funciona sem o Christmas+")
         out = os.path.join(DST, os.path.relpath(root, SRC))
         os.makedirs(out, exist_ok=True)
         open(os.path.join(out, f), "w").write(s)
