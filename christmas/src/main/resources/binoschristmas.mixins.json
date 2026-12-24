@@ -13,6 +13,7 @@
     "client.HumanoidModelZiplineMixin",
     "client.ItemInHandLayerSleighMixin",
     "client.CameraSleighSceneMixin",
+    "client.LivingEntityRendererAccessor",
     "client.LeavesFallMixin",
     "client.SnowGolemEventMixin",
     "client.ArmorSnowMixin",

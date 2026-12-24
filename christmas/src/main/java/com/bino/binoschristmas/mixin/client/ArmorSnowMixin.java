@@ -1,9 +1,12 @@
 package com.bino.binoschristmas.mixin.client;
 
 import com.bino.binoschristmas.client.coat.SnowArmor;
+import com.bino.binoschristmas.client.sleigh.SleighRider;
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -29,5 +32,13 @@ public abstract class ArmorSnowMixin {
         }
         tee.flush(e, ps);
         ci.cancel();
+    }
+
+    // (24/12) bracos das redeas em 1a pessoa: da armadura, so as mangas do peitoral
+    @Inject(method = "setPartVisibility", at = @At("TAIL"))
+    private void binos$onlySleeves(HumanoidModel<?> model, EquipmentSlot slot, CallbackInfo ci) {
+        if (!SleighRider.armorArms) return;
+        model.setAllVisible(false);
+        model.rightArm.visible = model.leftArm.visible = slot == EquipmentSlot.CHEST;
     }
 }

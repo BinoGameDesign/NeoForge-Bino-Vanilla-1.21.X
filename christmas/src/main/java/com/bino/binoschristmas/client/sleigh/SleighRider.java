@@ -1,6 +1,7 @@
 package com.bino.binoschristmas.client.sleigh;
 
 import com.bino.binoschristmas.sleigh.SleighEntity;
+import com.bino.binoschristmas.mixin.client.LivingEntityRendererAccessor;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.animation.AnimationDefinition;
@@ -10,6 +11,8 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.layers.HumanoidArmorLayer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.entity.player.PlayerRenderer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
@@ -192,6 +195,26 @@ public final class SleighRider {
             arm.render(ps, buf.getBuffer(RenderType.entitySolid(skin)), light, OverlayTexture.NO_OVERLAY);
             sleeve.render(ps, buf.getBuffer(RenderType.entityTranslucent(skin)), light, OverlayTexture.NO_OVERLAY);
         }
+        armor(p, m, pt, ps, buf, light);
         ps.popPose();
+    }
+
+    /** desenhando so as mangas da armadura (ArmorSnowMixin esconde o resto) */
+    public static boolean armorArms;
+    // a camada de armadura do proprio jogo, entao vale para enfeite, encantamento e armaduras 3D de outros mods
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void armor(AbstractClientPlayer p, PlayerModel<AbstractClientPlayer> m, float pt, PoseStack ps, MultiBufferSource buf, int light) {
+        for (ModelPart arm : new ModelPart[]{m.rightArm, m.leftArm}) {   // de perto a manga fica mais justa, na medida da mao normal do Mining (HandArmor)
+            arm.xScale = arm.zScale = 0.78f;
+            arm.yScale = 0.84f;
+        }
+        armorArms = true;
+        try {
+            for (RenderLayer layer : ((LivingEntityRendererAccessor) Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(p)).binoschristmas$layers())
+                if (layer instanceof HumanoidArmorLayer) layer.render(ps, buf, light, p, 0, 0, pt, p.tickCount + pt, 0, 0);
+        } finally {
+            armorArms = false;
+            m.rightArm.resetPose(); m.leftArm.resetPose();   // o jogo nao desfaz a escala sozinho
+        }
     }
 }
