@@ -72,7 +72,7 @@ public class KrampusEntity extends Monster {
     // ------------------------------------------------------------------ balanceamento
     static final double HEALTH = 300, ARMOR = 6;
     static final double EXTRA_PLAYER = 0.5;              // +50% de vida por jogador alem do primeiro
-    static final float SLAM = 12, DASH = 10, BALL = 8, SWEEP = 9, PLUNGE = 14, HOOK = 8;
+    static final float SLAM = 14, DASH = 12, BALL = 10, SWEEP = 11, PLUNGE = 16, HOOK = 10;
     static final float STUCK_BONUS = 1.5f;               // dano a mais com a bengala presa no chao
     static final float FROM_MOBS = 0.25f, TO_MOBS = 2;    // contra golem e outros mobs: leva 1/4 do dano e bate o dobro. Jogador fica de fora
     static final int STUN_EVERY = 300, LEAVE_AFTER = 600;
@@ -404,7 +404,7 @@ public class KrampusEntity extends Monster {
         BlockPos top = base.above(up);
         BlockState ice = ChristmasRegistry.ICICLE.get().defaultBlockState().setValue(IcicleBlock.SIZE, 2);
         FallingBlockEntity fb = FallingBlockEntity.fall(level(), top, ice);
-        fb.setHurtsEntities(1.2f, 9);
+        fb.setHurtsEntities(1.4f, 11);
         fb.disableDrop();
         fb.setDeltaMovement(0, 0.12, 0);   // da um respiro antes de despencar
         marks.add(new Mark(Vec3.atBottomCenterOf(base), 0.9f, tickCount + 26, new Vector3f(1f, 1f, 1f)));
@@ -644,7 +644,6 @@ public class KrampusEntity extends Monster {
             case 86 -> { sound(ChristmasRegistry.KRAMPUS_BURST.get(), 1f, 1.4f); snow(at(0, 10, 16), 14, 0.4); }
             case 94 -> sound(ChristmasRegistry.RUDOLPH_CHIME.get(), 3f, 0.7f);
             case 112 -> sound(ChristmasRegistry.RUDOLPH_CHIME.get(), 3f, 1f);
-            case 126 -> sound(ChristmasRegistry.CANE_SWEET.get(), 0.6f, 1f);
             default -> {}
         }
     }
