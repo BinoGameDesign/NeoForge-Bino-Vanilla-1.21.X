@@ -46,7 +46,7 @@ import net.neoforged.neoforge.event.level.ChunkEvent;
 
 // Folhagem 3D do Natural+ (24/12, pedido do Bino; ideia vista no mod KJ Foliage, codigo e desenhos nossos).
 //  - Grama, trevos, flores, samambaias, juncos... nascem em cima do chao (Flora diz o que nasce em cada bioma).
-//  - As plantas do jogo perto da camera (32 blocos) tambem balancam e deitam (SwayModel).
+//  - As plantas do jogo perto da camera (28 blocos) tambem balancam e deitam (SwayModel).
 //  - Tudo e' so visual, no cliente: nada muda no mundo, nada para colher.
 // Como funciona: o mundo em volta da camera e' dividido em pedacos de 8x16x8 (FoliageTile). Cada um e' montado uma vez,
 // poucos por quadro (2 ms), e so' refeito quando um bloco muda ou alguem amassa a grama. Longe, menos tufos.
@@ -107,10 +107,12 @@ public final class Foliage {
                 }
     }
 
+    // o chao embaixo e a metade de cima das plantas altas podem estar em outro pedaco
     static void bend(int x, int y, int z) {
-        FoliageTile a = TILES.get(key(x, y, z)), b = TILES.get(key(x, y - 1, z));
-        if (a != null) a.bent = true;
-        if (b != null) b.bent = true;
+        for (int dy = -1; dy <= 1; dy++) {
+            FoliageTile t = TILES.get(key(x, y + dy, z));
+            if (t != null) t.bent = true;
+        }
     }
 
     public static void blast(Vec3 at, float radius) { if (opts.on() && !broken) Trail.blast(at, radius); }
@@ -233,7 +235,7 @@ public final class Foliage {
             // nivel de detalhe com folga de 4 blocos, para nao ficar trocando na divisa
             int lod = t.dist < (t.lod == 0 ? 26 : 22) ? 0 : t.dist < (t.lod <= 1 ? 46 : 42) ? 1 : 2;
             if (lod != t.lod) { t.lod = lod; t.dirty = true; }
-            boolean near = opts.plants() && t.dist < (t.near ? PLANTS_OUT : PLANTS_IN);
+            boolean near = opts.plants() && t.dist < Math.min(t.near ? PLANTS_OUT : PLANTS_IN, opts.distance() * 0.8 - (t.near ? 8 : 12));   // antes de a grama sumir ao longe
             if (near != t.near) {
                 t.near = near;
                 if (near) t.dirty = true;

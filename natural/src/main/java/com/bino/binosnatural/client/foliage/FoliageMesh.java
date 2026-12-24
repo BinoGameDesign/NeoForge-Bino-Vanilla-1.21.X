@@ -60,7 +60,7 @@ final class FoliageMesh {
         float[] t = new float[3];
         for (int i = 0; i < state.size(); i++) {
             float rx = root[i * Q], rz = root[i * Q + 1], floor = root[i * Q + 2], bends = root[i * Q + 3];
-            boolean flat = bends > 0 && Trail.sample(x0 + rx, y0 + Math.round(floor), z0 + rz, t);
+            boolean flat = bends > 0 && Trail.sample(x0 + rx, y0 + Math.round(floor), z0 + rz, bends < 1, t);
             float amount = flat ? t[2] * bends : 0;
             if (pack) IrisTerrain.block(bb, state.get(i), Mth.floor(rx), Math.round(floor), Mth.floor(rz));
             for (int n = 0; n < 4; n++) {

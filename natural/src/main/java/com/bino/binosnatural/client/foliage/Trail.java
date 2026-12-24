@@ -33,12 +33,13 @@ final class Trail {
     static void clear() { CELLS.clear(); }
 
     /** quanto a grama esta deitada neste ponto: {dx, dz, quanto} em out; false = em pe */
-    static boolean sample(double x, int y, double z, float[] out) {
+    static boolean sample(double x, int y, double z, boolean wholeBlock, float[] out) {
         if (CELLS.isEmpty()) return false;
         int bx = Mth.floor(x), bz = Mth.floor(z);
         float[] c = CELLS.get(BlockPos.asLong(bx, y, bz));
         if (c == null) return false;
         int o = cell(x - bx, z - bz);
+        if (wholeBlock) for (int i = 0; i < c.length; i += SIZE) if (c[i + SHOWN] > c[o + SHOWN]) o = i;   // planta do jogo: vale o pedaco mais amassado
         out[0] = c[o + DX]; out[1] = c[o + DZ]; out[2] = c[o + SHOWN];
         return out[2] > 0;
     }
@@ -105,7 +106,7 @@ final class Trail {
                 if (dx * dx + dz * dz <= r * r) press(x, y, z, dx + vx * 3, dz + vz * 3, amount, 0.4f);
             }
         // pedacinhos de grama voando de quem corre
-        if (vx * vx + vz * vz > 0.02 && level.random.nextFloat() < 0.25f && Foliage.opts().particles()) bits(mc, level, e, y, vx, vz);
+        if (vx * vx + vz * vz > 0.06 && level.random.nextFloat() < 0.25f && Foliage.opts().particles()) bits(mc, level, e, y, vx, vz);
     }
 
     private static void bits(Minecraft mc, ClientLevel level, Entity e, int y, double vx, double vz) {
