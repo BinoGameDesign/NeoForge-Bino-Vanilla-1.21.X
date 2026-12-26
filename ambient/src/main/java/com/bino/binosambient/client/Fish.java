@@ -47,7 +47,7 @@ final class Fish extends Critter {
         Motes.ring(level, x, surface, z, 0.55f * scale + 0.2f * k);
         for (int i = 0; i < 8 * k + 3; i++)
             level.addParticle(ParticleTypes.SPLASH, x + r.nextGaussian() * 0.12, surface + 0.05, z + r.nextGaussian() * 0.12, r.nextGaussian() * 0.06, 0.12 * k, r.nextGaussian() * 0.06);
-        level.playLocalSound(x, surface, z, SoundEvents.FISHING_BOBBER_SPLASH, Soundscape.SOURCE, 0.10f + 0.14f * k * scale, 1.2f + r.nextFloat() * 0.5f, true);
+        Soundscape.play(level, SoundEvents.FISHING_BOBBER_SPLASH, x, surface, z, 0.10f + 0.14f * k * scale, 1.2f + r.nextFloat() * 0.5f);
     }
 
     @Override Models.Model model() { return Models.get("fish"); }

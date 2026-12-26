@@ -36,5 +36,6 @@ public final class AmbientConfig {
     public static boolean prints() { return PRINTS.get(); }
     public static float flocks() { return FLOCKS.get().floatValue(); }
     public static float swarm() { return SWARM.get().floatValue(); }
-    public static float volume() { return VOLUME.get().floatValue(); }
+    /** 0.35: as gravacoes sao fortes; aqui, e nao no padrao da opcao, para valer em quem ja tem o arquivo salvo */
+    public static float volume() { return VOLUME.get().floatValue() * 0.35f; }
 }

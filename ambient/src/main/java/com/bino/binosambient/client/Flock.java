@@ -126,7 +126,7 @@ final class Flock {
         mode = Mode.CRUISE;
         timer = 160;
         if (threat == null) return;
-        level.playLocalSound(from.x, from.y, from.z, SoundEvents.PARROT_FLY, Soundscape.SOURCE, 0.35f + 0.05f * birds.size(), 0.9f + kind.beat * 0.2f, false);
+        Soundscape.play(level, SoundEvents.PARROT_FLY, from.x, from.y, from.z, 0.35f + 0.05f * birds.size(), 0.9f + kind.beat * 0.2f);
         if (kind.callsInFlight) song = 4;   // avisa os outros
     }
 

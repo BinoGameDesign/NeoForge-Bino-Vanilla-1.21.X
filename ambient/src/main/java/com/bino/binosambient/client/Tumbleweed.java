@@ -32,7 +32,7 @@ final class Tumbleweed extends Critter {
         move();
         if (y < floor && floor - y < 1.2) {
             y = floor;
-            if (v.y < -0.12) level.playLocalSound(x, y, z, SoundEvents.AZALEA_LEAVES_STEP, Soundscape.SOURCE, 0.25f, 0.7f + r.nextFloat() * 0.3f, false);
+            if (v.y < -0.12) Soundscape.play(level, SoundEvents.AZALEA_LEAVES_STEP, x, y, z, 0.25f, 0.7f + r.nextFloat() * 0.3f);
             boolean lively = Wind.strength > 0.15f && r.nextInt(14) == 0;   // rajada: da um salto
             v = new Vec3(v.x, lively ? 0.14 + r.nextDouble() * 0.12 : v.y < -0.12 ? -v.y * 0.45 : 0, v.z);
         }
