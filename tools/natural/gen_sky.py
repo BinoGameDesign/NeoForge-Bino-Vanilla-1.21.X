@@ -3,12 +3,14 @@
 #   sky_clouds.png  (4096x2048)  16 nuvens soltas para o alto, em 4 colunas x 4 linhas de 1024x512 (AnimeSky espalha pelo ceu)
 # Cinza = luz (branco = lado do sol, escuro = sombra azulada); a cor de cada hora do dia vem dos shaders.
 # Cada nuvem e' uma pilha de recortes feitos de bolas dentro de bolas: a massa da a sombra grande, as bolas dao o relevo.
+# As nuvens do alto vem quase todas de fotos (natural/art/nuvens, dominio publico), repintadas em tons chapados.
 # Nao apaga texturas ja pintadas: para gerar de novo, use --force.
 import os, sys
 import numpy as np
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(__file__), '../../natural/src/main/resources/assets/binosnatural/textures/environment')
+PHOTOS = os.path.join(os.path.dirname(__file__), '../../natural/art/nuvens')
 LIGHT = np.array([-0.46, 0.74, 0.49])   # de cima e da esquerda (y cresce para cima)
 rng = np.random.default_rng(26)
 
@@ -31,9 +33,6 @@ def perlin(w, h, fx, fy):
     top = corner(0, 0) * (1 - u) + corner(1, 0) * u
     bot = corner(0, 1) * (1 - u) + corner(1, 1) * u
     return top * (1 - v) + bot * v
-
-def fbm(w, h, fx, fy, octaves):
-    return sum(0.55 ** i * perlin(w, h, fx * 2 ** i, fy * 2 ** i) for i in range(octaves))
 
 def blur(m, r):
     """desfoque gaussiano que da a volta nas bordas"""
@@ -171,57 +170,56 @@ def fluffy(width, height, sheets, crumbs):
     light, alpha = paint((s.z > -1e8).astype(np.float32), s.t, 34, noise)
     return g * (1 - alpha) + light * alpha, a * (1 - alpha) + alpha
 
-def torn(width, height, holes, pieces):
-    """farrapos: ruido em varias escalas, rasgado; relevo tirado da espessura"""
-    yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32)
-    yy, xx = yy + 60 * perlin(CW, CH, 4, 3), xx + 60 * perlin(CW, CH, 4, 3)
-    f = np.full((CH, CW), -9, np.float32)
-    for i in range(pieces):
-        k = (i + 0.5) / pieces - 0.5
-        x, y = CW / 2 + k * width * 0.8, CH / 2 + rng.uniform(-0.35, 0.35) * height
-        f = np.maximum(f, 1 - np.hypot((xx - x) / (width / pieces * rng.uniform(0.6, 1.1)), (yy - y) / (height * rng.uniform(0.3, 0.6))))
-    lumps = sum(0.62 ** i * (np.abs(perlin(CW, CH, 10 * 2 ** i, 7 * 2 ** i)) - 0.2) for i in range(5))
-    f = f - holes * lumps * 1.6 + 0.35 * fbm(CW, CH, 14, 5, 4) - 0.18
-    m = (f > 0).astype(np.float32)
-    gy, gx = np.gradient(blur(np.sqrt(np.clip(f, 0, 1.5)), 2.2))
-    k = height * 0.20
-    t = (-gx * k * LIGHT[0] - gy * k * LIGHT[1] + LIGHT[2]) / np.sqrt(1 + (gx * k) ** 2 + (gy * k) ** 2) * 0.5 + 0.5
-    noise = 0.04 * perlin(CW, CH, 40, 20) + 0.03 * perlin(CW, CH, 110, 55)
-    light, a = paint(m, t, height * 0.7, noise)
-    a = a * (0.35 + 0.65 * ss(0.0, 0.35, f + noise))   # partes finas deixam ver o ceu
-    return light * a, a
-
-def wisps(width, height, bend):
-    """fiapos altos: riscos finos e curvos, bem transparentes nas pontas"""
-    yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32)
-    u, v = (xx - CW / 2) / (width / 2), (yy - CH / 2) / (height / 2)
-    v = v - bend * u * u + 0.35 * perlin(CW, CH, 3, 2) + 0.10 * perlin(CW, CH, 12, 6)
-    env = np.clip(1 - u * u, 0, 1) * np.clip(1 - v * v, 0, 1)
-    # ruido muito esticado, lido nas coordenadas ja curvas
-    n = fbm(CW, CH, 3, 26, 3) + 0.5 * fbm(CW, CH, 8, 60, 2)
-    iy = np.clip((v * 0.5 + 0.5) * CH, 0, CH - 1).astype(int)
-    n = n[iy, np.arange(CW)[None, :]]
-    a = ss(0.10, 0.75, env * 0.75 + n * 0.95 - 0.12) * ss(0.0, 0.25, env)
-    light = np.clip(0.62 + 0.5 * n + 0.25 * a, 0, 1)
-    return light * a, a
+def photo(name, thin=False, turn=0.0):
+    """nuvem tirada de foto (natural/art/nuvens): o azul do ceu vira transparencia, a luz da nuvem vira cinza"""
+    im = Image.open(os.path.join(PHOTOS, name)).convert('RGB')
+    k = min(CW * 0.90 / im.width, CH * 0.88 / im.height, 2.4)   # recorte pequeno fica menor, nao borrado
+    im = im.resize((int(im.width * k), int(im.height * k)), Image.LANCZOS)
+    rgb = np.asarray(im)[::-1].astype(np.float32) / 255   # y cresce para cima
+    h, w = rgb.shape[:2]
+    rgb = np.dstack([blur(rgb[..., c], 1.3) for c in range(3)])
+    white = 1 - (rgb.max(2) - rgb.min(2)) / np.maximum(rgb.max(2), 1e-3)   # 1 = cinza ou branco, baixo = azul
+    # cor do ceu limpo: um plano ajustado nos pedacos mais azuis
+    pts = [(x / w, y / h, np.percentile(white[y:y + h // 6, x:x + w // 8], 10)) for y in range(0, h - h // 6 + 1, h // 6) for x in range(0, w - w // 8 + 1, w // 8)]
+    pts = np.array(pts)
+    pts = pts[pts[:, 2] < np.percentile(pts[:, 2], 15) + 0.12]
+    fit = np.linalg.lstsq(np.c_[pts[:, 0], pts[:, 1], np.ones(len(pts))], pts[:, 2], rcond=None)[0] if len(pts) > 5 else [0, 0, pts[:, 2].mean()]
+    sky = fit[0] * np.linspace(0, 1, w)[None, :] + fit[1] * np.linspace(0, 1, h)[:, None] + fit[2]
+    a = np.clip((white - sky) / np.maximum(np.percentile(white, 99) - sky, 0.05), 0, 1)
+    a = ss(0.10, 1.0, a) if thin else ss(0.14, 0.62, a)
+    lum = rgb @ np.array([0.3, 0.59, 0.11], np.float32)
+    inside = lum[a > 0.6]
+    q = np.interp(lum, np.quantile(inside, [0.0, 0.10, 0.30, 0.50, 0.70, 0.85, 1.0]), [0.05, 0.18, 0.38, 0.56, 0.76, 0.97, 1.0])
+    if thin: q = 0.55 + 0.45 * a
+    else: q = 0.45 * q + 0.55 * (0.16 + 0.26 * ss(0.25, 0.33, q) + 0.22 * ss(0.50, 0.58, q) + 0.36 * ss(0.72, 0.80, q))   # um pouco chapado, como pintura
+    m = 0.10 if thin else 0.05   # o corte da foto se desfaz
+    ex, ey = np.minimum(np.arange(w), w - 1 - np.arange(w)) / w, np.minimum(np.arange(h), h - 1 - np.arange(h)) / h
+    a = a * ss(0.0, m, ex)[None, :] * ss(0.0, m, ey)[:, None]
+    G, A = np.zeros((CH, CW), np.float32), np.zeros((CH, CW), np.float32)
+    y, x = (CH - h) // 2, (CW - w) // 2
+    G[y:y + h, x:x + w], A[y:y + h, x:x + w] = q * a, a
+    if turn:
+        G, A = (np.asarray(Image.fromarray(v).rotate(turn, Image.BICUBIC)).clip(0, 1) for v in (G, A))
+    return G, A
 
 def overhead():
+    # as 10 primeiras tem corpo; da 10 em diante sao fiapos (AnimeSky.Puff.wispy)
     kinds = [
-        lambda: fluffy(720, 300, 6, 16), lambda: torn(820, 260, 1.0, 5), lambda: fluffy(420, 220, 4, 12), lambda: wisps(940, 240, 0.35),
-        lambda: fluffy(300, 260, 4, 9), lambda: torn(620, 330, 1.35, 4), lambda: fluffy(800, 190, 5, 18), lambda: torn(880, 200, 1.7, 9),
-        lambda: fluffy(560, 330, 7, 10), lambda: wisps(860, 330, -0.5), lambda: torn(420, 220, 1.1, 3), lambda: fluffy(240, 130, 2, 14),
-        lambda: torn(700, 170, 1.4, 6), lambda: fluffy(640, 240, 5, 22), lambda: wisps(900, 170, 0.15), lambda: torn(500, 300, 1.9, 7),
+        lambda: photo('01_old_inlet.jpg'), lambda: photo('02_old_inlet.jpg'), lambda: photo('03_old_inlet.jpg'), lambda: photo('04_old_inlet.jpg'),
+        lambda: photo('05_mortuary_chapel.jpg'), lambda: photo('06_mortuary_chapel.jpg'), lambda: photo('07_mortuary_chapel.jpg'), lambda: fluffy(720, 300, 6, 16),
+        lambda: fluffy(560, 330, 7, 10), lambda: fluffy(640, 240, 5, 22), lambda: photo('10_old_inlet.jpg', True), lambda: photo('11_old_inlet.jpg', True),
+        lambda: photo('12_mortuary_chapel.jpg', True, 19.5), lambda: photo('13_mortuary_chapel.jpg', True), lambda: photo('14_feathered_sky.jpg', True), lambda: photo('15_feathered_sky.jpg', True),
     ]
     G, A = np.zeros((CH * 4, CW * 4), np.float32), np.zeros((CH * 4, CW * 4), np.float32)
     edge = np.minimum(ss(6, 50, np.minimum(np.arange(CW), CW - 1 - np.arange(CW)))[None, :], ss(6, 40, np.minimum(np.arange(CH), CH - 1 - np.arange(CH)))[:, None])
     for i, make in enumerate(kinds):
         g, a = make()
-        d = [11 * perlin(CW, CH, 36, 18) + 6 * perlin(CW, CH, 120, 60) + 3 * perlin(CW, CH, 320, 160) for _ in range(2)]
-        g, a = warp((g, a), *d)
+        if i < 10:   # contorno de pincel; nos fiapos ele viraria arranhao
+            g, a = warp((g, a), *[7 * perlin(CW, CH, 36, 18) + 5 * perlin(CW, CH, 120, 60) + 2 * perlin(CW, CH, 320, 160) for _ in range(2)])
         r, c = 3 - i // 4, i % 4   # linha 0 = em cima na imagem pronta
         G[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW], A[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW] = g * edge, a * edge
-        on = a * edge > 0.5
-        print('  nuvem %2d: cobertura %.2f, cortada na borda %.3f' % (i, on.mean(), (a * (1 - edge)).mean()))
+        on = a > 0.5
+        print('  nuvem %2d: cheia %.2f, bem fraca (sobra de ceu?) %.2f, tons' % (i, on.mean(), ((a > 0.02) & (a < 0.12)).mean()), (np.percentile(g[on] / a[on], [10, 50, 90]).round(2) if on.any() else '-'))
     save('sky_clouds.png', G, A)
 
 if __name__ == '__main__':

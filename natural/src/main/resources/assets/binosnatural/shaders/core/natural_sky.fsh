@@ -22,26 +22,47 @@ float hash(ivec2 c, int salt) {
     return float(n >> 16u) / 65535.0;
 }
 
-// uma camada de estrelas: no maximo uma por celula. size em radianos; cross = comprimento do brilho em cruz (0 = sem)
-vec3 starLayer(vec2 face, int side, float cells, float chance, float size, float cross, float gold) {
-    vec2 p = face * cells;
-    ivec2 c = ivec2(floor(p));
+float puffNoise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    ivec2 c = ivec2(i.xy);
+    int z = int(i.z);
+    vec4 near = vec4(hash(c, z), hash(c + ivec2(1, 0), z), hash(c + ivec2(0, 1), z), hash(c + 1, z));
+    vec4 far = vec4(hash(c, z + 1), hash(c + ivec2(1, 0), z + 1), hash(c + ivec2(0, 1), z + 1), hash(c + 1, z + 1));
+    vec4 m = mix(near, far, f.z);
+    return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
+}
+
+float cloudy3(vec3 p) { return puffNoise(p) * 0.5 + puffNoise(p * 2.1 + 7.0) * 0.27 + puffNoise(p * 4.3 + 19.0) * 0.15 + puffNoise(p * 8.9 + 41.0) * 0.08; }
+
+vec3 cubeDir(vec2 f, int side) {
+    float s = (side & 1) == 0 ? 1.0 : -1.0;
+    return normalize(side < 2 ? vec3(s, f) : side < 4 ? vec3(f.x, s, f.y) : vec3(f, s));
+}
+
+// uma camada de estrelas: no maximo uma por celula. A distancia e' medida no ceu (e nao na face do cubo), senao as
+// estrelas esticam nos cantos. dim = brilho das mais fracas; flare = comprimento da cruz (0 = sem)
+vec3 starLayer(vec3 d, vec2 face, int side, float cells, float chance, float size, float dim, float flare, vec3 right) {
+    ivec2 c = ivec2(floor(face * cells));
     int s = side * 16 + int(cells) * 128;
     if (hash(c, s) > chance) return vec3(0.0);
-    vec2 d = (fract(p) - 0.25 - 0.5 * vec2(hash(c, s + 1), hash(c, s + 2))) / cells;
-    float big = 0.8 + 0.7 * hash(c, s + 3) * hash(c, s + 4);
-    float r = length(d) / (size * big);
+    float room = flare > 0.0 ? 0.5 : 0.94;   // as pequenas usam a celula quase toda: sem cara de grade
+    vec2 at = (vec2(c) + 0.5 + room * (vec2(hash(c, s + 1), hash(c, s + 2)) - 0.5)) / cells;
+    vec3 off = d - cubeDir(at, side);
+    float power = hash(c, s + 3);
+    power = dim + (1.0 - dim) * power * power * power * power;   // muitas fracas, poucas fortes
+    float r = length(off) / (size * (0.75 + 0.5 * power));
     float light = exp(-r * r);
-    if (cross > 0.0) {
-        vec2 q = abs(d);
-        float len = cross * big;
-        light += 0.22 * exp(-r * 0.55);
-        light += exp(-q.x / len - q.y / 0.0009) + exp(-q.y / len - q.x / 0.0009);
-        light *= smoothstep(0.24, 0.12, max(abs(d.x), abs(d.y)) * cells);   // some antes da borda da celula
+    if (flare > 0.0) {
+        float x = abs(dot(off, right)), y = sqrt(max(dot(off, off) - x * x, 0.0));
+        float len = flare * power;
+        light += 0.20 * exp(-r * 0.5) + 0.8 * (exp(-x / len - y / 0.0009) + exp(-y / len - x / 0.0009));
+        light *= smoothstep(0.17, 0.08, length(off) * cells);   // some antes da borda da celula
     }
-    float twinkle = 0.75 + 0.25 * sin(Time * (0.5 + floor(hash(c, s + 5) * 4.0) * 0.5) + hash(c, s + 6) * 6.2831853);
-    vec3 tint = hash(c, s + 7) < gold ? vec3(1.0, 0.88, 0.55) : mix(vec3(0.72, 0.86, 1.0), vec3(1.0), hash(c, s + 8));
-    return tint * light * twinkle;
+    float twinkle = 0.8 + 0.2 * sin(Time * (0.5 + floor(hash(c, s + 5) * 4.0) * 0.5) + hash(c, s + 6) * 6.2831853);
+    float warm = hash(c, s + 7);
+    vec3 tint = warm < 0.18 ? vec3(1.0, 0.80, 0.52) : warm < 0.45 ? vec3(1.0, 0.95, 0.86) : vec3(0.70, 0.83, 1.0);
+    return tint * light * power * twinkle;
 }
 
 vec3 stars(vec3 d) {
@@ -50,13 +71,21 @@ vec3 stars(vec3 d) {
     if (a.x >= a.y && a.x >= a.z) { f = d.yz / a.x; side = d.x > 0.0 ? 0 : 1; }
     else if (a.y >= a.z) { f = d.xz / a.y; side = d.y > 0.0 ? 2 : 3; }
     else { f = d.xy / a.z; side = d.z > 0.0 ? 4 : 5; }
-    float band = dot(d, normalize(vec3(0.45, 0.35, 0.82)));   // faixa mais cheia, como uma via lactea
-    band = exp(-band * band * 9.0);
-    return vec3(0.05, 0.11, 0.24) * band
-            + starLayer(f, side, 110.0, 0.10 + 0.40 * band, 0.0012, 0.0, 0.25) * 0.75
-            + starLayer(f, side, 46.0, 0.14 + 0.30 * band, 0.0017, 0.0, 0.35)
-            + starLayer(f, side, 11.0, 0.22, 0.0022, 0.004, 0.6)
-            + starLayer(f, side, 4.0, 0.12, 0.0030, 0.011, 0.3);
+    vec3 right = normalize(dFdx(d) + vec3(1e-9, 0.0, 0.0));   // cruzes sempre retas na tela
+    // via lactea: brilho difuso em nuvem, com falhas escuras no meio
+    float band = dot(d, normalize(vec3(0.45, 0.35, 0.82))) + 0.22 * (puffNoise(d * 2.3 + 5.0) - 0.5);
+    float n = cloudy3(d * 4.0 + 20.0);
+    float core = exp(-band * band * 40.0), wide = exp(-band * band * 9.0);
+    float dust = smoothstep(0.40, 0.62, cloudy3(d * 5.5 + 60.0)) * exp(-band * band * 90.0);
+    float milk = (0.35 * wide + 0.9 * core) * smoothstep(0.28, 0.75, n) * (1.0 - 0.75 * dust);
+    vec3 c = milk * mix(vec3(0.10, 0.22, 0.46), vec3(0.34, 0.28, 0.52), smoothstep(0.42, 0.66, puffNoise(d * 3.1 + 33.0)) * core);
+    // grupos e vazios
+    float crowd = smoothstep(0.38, 0.72, puffNoise(d * 3.4 + 11.0) * 0.6 + puffNoise(d * 8.0 + 3.0) * 0.4);
+    c += starLayer(d, f, side, 95.0, 0.02 + 0.10 * crowd + 0.45 * milk, 0.0010, 0.10, 0.0, right) * 0.8;
+    c += starLayer(d, f, side, 37.0, 0.03 + 0.16 * crowd, 0.0013, 0.22, 0.0, right);
+    c += starLayer(d, f, side, 9.0, 0.05 + 0.10 * crowd, 0.0019, 0.45, 0.0035, right);
+    c += starLayer(d, f, side, 3.0, 0.10, 0.0026, 0.65, 0.011, right);
+    return c;
 }
 
 void main() {
@@ -80,7 +109,11 @@ void main() {
     float moonUp = smoothstep(-0.12, 0.02, -SunDir.y);
     vec2 q = turn.yz / 0.045;
     float moon = turn.x < 0.0 ? 1.0 - smoothstep(0.95, 1.0, length(q)) : 0.0;
-    if (Stars > 0.0) c += stars(turn) * Stars * smoothstep(0.02, 0.25, up) * (1.0 - moon * moonUp);
+    float full = 0.5 + 0.5 * cos(MoonPhase * 6.2831853);
+    if (Stars > 0.0) {   // perto do horizonte e em volta da lua cheia, menos estrelas
+        float wash = 0.85 * full * moonUp * exp((-turn.x - 1.0) * 14.0);
+        c += stars(turn) * Stars * smoothstep(0.03, 0.42, up) * (1.0 - wash) * (1.0 - moon * moonUp);
+    }
 
     // sol redondo com brilho em volta
     vec3 sunColor = mix(vec3(1.0, 0.99, 0.92), vec3(1.0, 0.88, 0.56), low);
@@ -88,7 +121,6 @@ void main() {
     c = mix(c, sunColor, smoothstep(0.99885, 0.99905, mu) * sunUp);
     // lua com as fases do jogo
     if (moonUp > 0.0) {
-        float full = 0.5 + 0.5 * cos(MoonPhase * 6.2831853);
         c += vec3(0.30, 0.50, 0.80) * pow(max(-turn.x, 0.0), 120.0) * (0.10 + 0.40 * full) * moonUp;
         float bulge = sqrt(max(1.0 - dot(q, q), 0.0));
         float lit = smoothstep(-0.04, 0.10, q.x * sin(MoonPhase * 6.2831853) + bulge * cos(MoonPhase * 6.2831853));

@@ -99,9 +99,13 @@ public final class AnimeSky {
     private static final float AREA = 8.4f, REACH = AREA / 2;
     private static final int GRID = 9;
 
-    /** cell = qual das 16 nuvens da textura; size = largura no teto; tilt = inclinacao; squash = altura */
-    private record Puff(int cell, float x, float z, float size, float tilt, float squash) {
-        boolean wispy() { return cell == 3 || cell == 9 || cell == 14; }
+    /** cell = qual das 16 nuvens da textura; near = 0 longe (pequena, apagada, lenta) a 1 perto; tilt = inclinacao; squash = altura */
+    private record Puff(int cell, float x, float z, float near, float tilt, float squash) {
+        boolean wispy() { return cell >= 10; }
+
+        float size() { return wispy() ? 1.5f + 0.9f * near : 0.75f + 1.35f * near * near; }
+
+        float opacity() { return (wispy() ? 0.75f : 1f) * (0.35f + 0.65f * near); }
     }
 
     private static final List<Puff> PUFFS = new ArrayList<>();
@@ -116,9 +120,9 @@ public final class AnimeSky {
             }
             float cell = AREA / GRID;
             PUFFS.add(new Puff(bag.removeLast(), (i % GRID + 0.15f + 0.7f * r.nextFloat()) * cell, (i / GRID + 0.15f + 0.7f * r.nextFloat()) * cell,
-                    Mth.lerp(r.nextFloat() * r.nextFloat(), 0.75f, 2.1f), (r.nextFloat() - 0.5f) * 0.7f, 0.8f + 0.4f * r.nextFloat()));
+                    r.nextFloat(), (r.nextFloat() - 0.5f) * 0.7f, 0.8f + 0.4f * r.nextFloat()));
         }
-        PUFFS.sort(Comparator.comparing(p -> !p.wispy()));   // fiapos atras
+        PUFFS.sort(Comparator.comparing((Puff p) -> !p.wispy()).thenComparing(Puff::near));   // fiapos atras, depois da mais longe para a mais perto
     }
 
     private static ShaderInstance shader, cloudShader;
@@ -245,16 +249,17 @@ public final class AnimeSky {
 
     /** uma nuvem do alto: de pe e virada para a camera (deitada no teto, ela ficaria achatada e esticada) */
     private static void puff(BufferBuilder bb, Puff p, double t) {
-        float x = (float) wrap(p.x + t * 0.0028, AREA) - REACH, z = (float) wrap(p.z + t * 0.0015, AREA) - REACH;
+        double way = t * (0.5 + 0.5 * p.near);   // as de longe andam mais devagar
+        float x = (float) wrap(p.x + way * 0.0028, AREA) - REACH, z = (float) wrap(p.z + way * 0.0015, AREA) - REACH;
         float dist = Mth.sqrt(x * x + z * z);
-        float alpha = Mth.clamp((REACH - dist) / (REACH * 0.28f), 0f, 1f);
+        float alpha = Mth.clamp((REACH - dist) / (REACH * 0.45f), 0f, 1f) * p.opacity();
         if (alpha <= 0) return;
         Vector3f dir = new Vector3f(x, 1, z).normalize();
         // "para cima" quase o zenite: exatamente nele, a nuvem giraria ao passar por cima da cabeca
         Vector3f up = new Vector3f(0.30f, 1, 0.15f);
         up.sub(new Vector3f(dir).mul(up.dot(dir))).normalize().rotateAxis(p.tilt, dir.x, dir.y, dir.z);
         Vector3f right = new Vector3f(dir).cross(up);
-        float half = p.size / 2 / (0.8f + 0.6f * Mth.sqrt(1 + dist * dist));
+        float half = p.size() / 2 / (0.8f + 0.6f * Mth.sqrt(1 + dist * dist));
         right.mul(half);
         up.mul(half * 0.5f * p.squash * (0.6f + 0.4f * dir.y));
         float u = (p.cell % 4) / 4f, v = (p.cell / 4) / 4f;
