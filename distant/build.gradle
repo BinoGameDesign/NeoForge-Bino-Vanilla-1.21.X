@@ -114,3 +114,6 @@ tasks.register('selfCheck', JavaExec) {
     jvmArgs '-ea'
     workingDir = temporaryDir   // o jogo cria uma pasta logs
 }
+
+// o SelfCheck nao e' um teste do JUnit: sem isto o Gradle 9 falha o build
+tasks.named('test') { failOnNoDiscoveredTests = false }
