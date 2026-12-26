@@ -33,7 +33,7 @@ final class Flock {
         this.level = level;
         this.kind = kind;
         r = level.random;
-        song = r.nextInt(kind.songGap + 1);
+        song = r.nextInt(kind.songGap * 3 + 1);
         life = 2400 + r.nextInt(3600);
         turn = r.nextDouble() * 6.28;
         int n = kind.flock(r, amount);
@@ -141,7 +141,7 @@ final class Flock {
     private void sing(long time) {
         if (kind.song == null || --song > 0) return;
         boolean dawn = time > 22800 || time < 1600;
-        song = (int) (kind.songGap * (0.5 + r.nextDouble()) * (dawn ? 0.4 : 1));
+        song = (int) (kind.songGap * 3 * (0.5 + r.nextDouble()) * (dawn ? 0.4 : 1));
         Bird b = birds.get(r.nextInt(birds.size()));
         if (!b.resting() && !kind.callsInFlight) return;
         Soundscape.play(level, kind.song, b.x, b.y, b.z, 1, kind.songPitch * (0.95f + r.nextFloat() * 0.1f));

@@ -109,17 +109,17 @@ public final class Ambience {
         boolean early = since < 200;   // acabou de entrar: o mundo ja comeca habitado
         double a = r.nextDouble() * Math.PI * 2;
         Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
-        // la no alto, um bando a cada poucos segundos
-        if (since % 40 == 0 && Ground.loaded(level, at.x, at.z) && r.nextInt(early ? 1 : 3) == 0 && room(true, 3)) {
+        // la no alto, um bando de vez em quando: entre um e outro o ceu fica vazio, em media por mais de um minuto
+        if (since % 40 == 0 && Ground.loaded(level, at.x, at.z) && r.nextFloat() < 0.03f * AmbientConfig.flocks() && room(true, 1)) {
             Species kind = Species.sky(level, BlockPos.containing(at.x, Ground.top(level, at.x, at.z), at.z), r);
             if (kind != null && !alone(kind)) {
-                Vec3 p = at.add(dir.scale(early ? 70 : 110));
+                Vec3 p = at.add(dir.scale(110));
                 int ground = Ground.top(level, at.x, at.z);
                 if (Ground.loaded(level, p.x, p.z)) ground = Math.max(ground, Ground.top(level, p.x, p.z));   // nao nasce dentro de um morro
-                FLOCKS.add(new Flock(level, kind, new Vec3(p.x, ground + kind.passing(), p.z), at, AmbientConfig.flocks() * 1.4f, true));
+                FLOCKS.add(new Flock(level, kind, new Vec3(p.x, ground + kind.passing(), p.z), at, AmbientConfig.flocks(), true));
             }
         }
-        if (since % (early ? 8 : 50) != 0 || !room(false, 4)) return;
+        if (since % (early ? 8 : 50) != 0 || !early && r.nextFloat() > 0.1f * AmbientConfig.flocks() || !room(false, early ? 1 : 2)) return;
         double d = early ? 22 + r.nextDouble() * 30 : 52 + r.nextDouble() * 28;
         Vec3 p = at.add(dir.scale(d));
         if (!Ground.loaded(level, p.x, p.z)) p = at.add(dir.scale(d = Math.min(d, 36)));
@@ -144,8 +144,8 @@ public final class Ambience {
 
     /** aranhas, besouros e centopeias em qualquer face de pedra ou terra sem luz do ceu */
     private static void cave(ClientLevel level, Vec3 at, float swarm) {
-        if (since % 5 != 0 || crawlers(true) + count(Dangler.class) >= 14 * swarm) return;
         RandomSource r = level.random;
+        if (since % 5 != 0 || r.nextFloat() > 0.06f * swarm || crawlers(true) + count(Dangler.class) >= 5 * swarm) return;
         for (int i = 0; i < 12; i++) {
             BlockPos p = BlockPos.containing(at.x + (r.nextDouble() - 0.5) * 32, at.y + (r.nextDouble() - 0.5) * 14, at.z + (r.nextDouble() - 0.5) * 32);
             if (level.getBrightness(LightLayer.SKY, p) > 0 || !Crawler.free(level, p)) continue;
@@ -183,11 +183,11 @@ public final class Ambience {
         if (Math.abs(p.getY() - at.y) > 10 || b.value().coldEnoughToSnow(p) || !Crawler.free(level, p)) return;
         boolean woods = b.is(BiomeTags.IS_FOREST) || b.is(BiomeTags.IS_TAIGA) || b.is(BiomeTags.IS_JUNGLE) || b.is(Tags.Biomes.IS_SWAMP);
         if (day && !woods && r.nextInt(3) > 0) {
-            if (count(Grasshopper.class) < 7 * swarm && level.getBlockState(p.below()).is(BlockTags.DIRT) && Crawler.solid(level, p.below()))
+            if (count(Grasshopper.class) < 3 * swarm && level.getBlockState(p.below()).is(BlockTags.DIRT) && Crawler.solid(level, p.below()))
                 add(new Grasshopper(level, Vec3.atBottomCenterOf(p), b.is(BiomeTags.IS_SAVANNA) || b.is(BiomeTags.IS_BADLANDS)));
             return;
         }
-        if (crawlers(false) >= 10 * swarm) return;
+        if (crawlers(false) >= 3 * swarm) return;
         Direction to = Direction.DOWN;
         for (int i = 0; i < 24; i++) {   // um tronco por perto e' melhor: ali o capim nao esconde
             BlockPos q = p.offset(r.nextInt(9) - 4, r.nextInt(3), r.nextInt(9) - 4);
@@ -205,22 +205,22 @@ public final class Ambience {
         if (since % 10 != 0) return;
         RandomSource r = level.random;
         boolean day = time < 12200 || time > 23500;
-        ground(level, at, day, swarm);
-        if (day && count(Butterfly.class) < 12 * swarm) {
+        if (r.nextFloat() < 0.12f * swarm) ground(level, at, day, swarm);
+        if (day && count(Butterfly.class) < 4 * swarm) {
             double a = r.nextDouble() * 6.28, d = 7 + r.nextDouble() * 15, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
             BlockPos p = BlockPos.containing(x, Ground.floor(level, x, z), z);
             Holder<Biome> b = level.getBiome(p);
             boolean garden = b.is(Biomes.MEADOW) || b.is(Biomes.FLOWER_FOREST) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) || b.is(BiomeTags.IS_JUNGLE);
-            if (Math.abs(p.getY() - at.y) < 14 && level.getBlockState(p.below()).is(BlockTags.DIRT) && Butterfly.likes(b, p) && r.nextFloat() < (garden ? 0.9f : 0.4f))
+            if (Math.abs(p.getY() - at.y) < 14 && level.getBlockState(p.below()).is(BlockTags.DIRT) && Butterfly.likes(b, p) && r.nextFloat() < (garden ? 0.25f : 0.06f))
                 add(new Butterfly(level, new Vec3(x, p.getY() + 0.8, z), Butterfly.kindFor(b, r), null));
         }
-        if (day && time > 1000 && time < 11500 && count(Dragonfly.class) < 4 * swarm) for (int i = 0; i < 4; i++) {
+        if (day && time > 1000 && time < 11500 && count(Dragonfly.class) < 2 * swarm && r.nextInt(12) == 0) for (int i = 0; i < 4; i++) {
             double a = r.nextDouble() * 6.28, d = 6 + r.nextDouble() * 18, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d, w = Ground.water(level, x, z, 1);
             if (Double.isNaN(w) || Math.abs(w - at.y) > 14 || !Butterfly.likes(level.getBiome(BlockPos.containing(x, w, z)), BlockPos.containing(x, w, z))) continue;
             add(new Dragonfly(level, new Vec3(x, w + 0.7, z), w));
             break;
         }
-        if (night(level) && count(Butterfly.class) < 6 * swarm) for (int i = 0; i < 150; i++) {   // mariposas: procura uma luz por perto
+        if (night(level) && count(Butterfly.class) < 3 * swarm && r.nextInt(6) == 0) for (int i = 0; i < 150; i++) {   // mariposas: procura uma luz por perto
             BlockPos p = BlockPos.containing(at.x + (r.nextDouble() - 0.5) * 24, at.y + (r.nextDouble() - 0.4) * 12, at.z + (r.nextDouble() - 0.5) * 24);
             BlockState s = level.getBlockState(p);
             if (s.getLightEmission(level, p) < 10 || !s.getFluidState().isEmpty() || s.is(BlockTags.FIRE)) continue;
@@ -244,7 +244,7 @@ public final class Ambience {
             if (!Butterfly.likes(b, p) || b.is(BiomeTags.IS_SAVANNA)) continue;
             boolean swamp = b.is(Tags.Biomes.IS_SWAMP), wet = level.getFluidState(p.below()).is(FluidTags.WATER);
             if (wet ? !swamp : !level.getBlockState(p.below()).is(BlockTags.DIRT)) continue;
-            float chance = swamp ? 0.16f : b.is(BiomeTags.IS_JUNGLE) || b.is(Biomes.CHERRY_GROVE) || b.is(Biomes.FLOWER_FOREST) ? 0.08f : 0.05f;
+            float chance = swamp ? 0.08f : b.is(BiomeTags.IS_JUNGLE) || b.is(Biomes.CHERRY_GROVE) || b.is(Biomes.FLOWER_FOREST) ? 0.04f : 0.02f;
             if (r.nextFloat() > chance * dusk * swarm) continue;
             int c = swamp ? 0xC6FF4E : b.is(BiomeTags.IS_JUNGLE) ? 0x9CFF6C : b.is(BiomeTags.IS_FOREST) ? 0xE2F458 : 0xFFE25C;
             Motes.firefly(level, x, p.getY() + 0.4 + r.nextDouble() * 1.5, z, c);
@@ -262,7 +262,7 @@ public final class Ambience {
     private static void fish(ClientLevel level, Vec3 at, long time) {
         RandomSource r = level.random;
         boolean feeding = time > 11500 && time < 13800 || time > 22500 || time < 1500;   // sobem para comer ao amanhecer e ao anoitecer
-        if (r.nextInt(feeding ? 50 : 130) != 0) return;
+        if (r.nextInt(feeding ? 300 : 900) != 0) return;
         for (int i = 0; i < 8; i++) {
             double a = r.nextDouble() * 6.28, d = 7 + r.nextDouble() * 26, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
             if (!Ground.loaded(level, x, z)) continue;

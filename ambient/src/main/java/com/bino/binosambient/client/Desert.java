@@ -35,7 +35,7 @@ final class Desert {
         if (left > 0) whirl(level, r);
         if (level.getRainLevel(1f) > 0.2f || !is(level.getBiome(BlockPos.containing(at)))) return;
         float gust = Mth.clamp((Wind.strength - 0.12f) * 14, 0.08f, 1);   // com tempo seco a rajada vai de 0,12 a 0,20
-        for (int i = 0; i < 7; i++) {
+        for (int i = 0; i < 3; i++) {
             if (r.nextFloat() > gust * amount) continue;
             double x = at.x + (r.nextDouble() - 0.5) * 34 - Wind.dir.x * 8, z = at.z + (r.nextDouble() - 0.5) * 34 - Wind.dir.z * 8;
             int c = sand(level, x, z);
@@ -43,12 +43,12 @@ final class Desert {
                     Wind.dir.scale(0.12 + gust * 0.16 + r.nextDouble() * 0.05), c, 0.16f, 26);
         }
         long time = level.getDayTime() % 24000;
-        if (left <= 0 && time > 2500 && time < 10500 && r.nextInt(1800) == 0) {
+        if (left <= 0 && time > 2500 && time < 10500 && r.nextInt(6000) == 0) {
             double a = r.nextDouble() * 6.28, d = 14 + r.nextDouble() * 16;
             devil = at.add(Math.cos(a) * d, 0, Math.sin(a) * d);
             left = sand(level, devil.x, devil.z) != 0 ? 240 + r.nextInt(200) : 0;
         }
-        if (weeds < 3 && r.nextInt(160) == 0) {
+        if (weeds < 2 && r.nextInt(900) == 0) {
             Vec3 side = Wind.dir.yRot(Mth.HALF_PI);
             double off = (r.nextDouble() - 0.5) * 40, back = 26 + r.nextDouble() * 16, x = at.x - Wind.dir.x * back + side.x * off, z = at.z - Wind.dir.z * back + side.z * off;
             if (Ground.loaded(level, x, z) && sand(level, x, z) != 0 && Math.abs(Ground.top(level, x, z) - at.y) < 20) Ambience.add(new Tumbleweed(level, x, z));

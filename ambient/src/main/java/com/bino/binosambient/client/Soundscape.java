@@ -45,8 +45,8 @@ final class Soundscape {
         Crickets.want = calm && night && open && !cold && !sea ? dry ? 0.12f : 0.3f : 0;
         if (level.getGameTime() % 20 == 0 && Crickets.want > 0 && AmbientConfig.volume() > 0 && (crickets == null || !mc.getSoundManager().isActive(crickets))) mc.getSoundManager().play(crickets = new Crickets());
         if (!calm || !open) return;
-        if (swamp && night && r.nextInt(50) == 0) around(level, SoundEvents.FROG_AMBIENT, at, 6 + r.nextDouble() * 12, 0.5f, 0.8f + r.nextFloat() * 0.4f);
-        if (woods && !night && r.nextInt(1400) == 0) around(level, WOODPECKER, at.add(0, 6, 0), 16 + r.nextDouble() * 8, 1, 0.95f + r.nextFloat() * 0.1f);
+        if (swamp && night && r.nextInt(160) == 0) around(level, SoundEvents.FROG_AMBIENT, at, 6 + r.nextDouble() * 12, 0.5f, 0.8f + r.nextFloat() * 0.4f);
+        if (woods && !night && r.nextInt(3000) == 0) around(level, WOODPECKER, at.add(0, 6, 0), 16 + r.nextDouble() * 8, 1, 0.95f + r.nextFloat() * 0.1f);
         if (--far > 0) return;
         far = 2400 + r.nextInt(3600);   // a cada 2 a 5 minutos
         SoundEvent call = !night ? null : dry ? COYOTE : b.is(BiomeTags.IS_TAIGA) || cold && !sea ? r.nextBoolean() ? WOLF : LOON : b.is(BiomeTags.IS_RIVER) || swamp ? LOON : null;

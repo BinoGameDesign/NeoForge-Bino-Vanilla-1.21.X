@@ -17,22 +17,22 @@ import org.jetbrains.annotations.Nullable;
 // Os passaros. Um passaro novo = uma linha aqui, um lugar em pick() (pousa) ou sky() (passa no alto), o modelo e a pintura em tools/ambient/gen_critters.py e o canto em gen_sounds.py.
 enum Species {
     //        modelo       tamanho voo      pouso   bando  foge  veloc. asa   postura altura  canto (0 = so pousado)
-    SPARROW("sparrow",      .46f, Fly.BURST, Rest.ANY,    4, 9,  7, .34f, 2.2f, .55f,  7, "sparrow",   160, false),   // pardal
+    SPARROW("sparrow",      .46f, Fly.BURST, Rest.ANY,    3, 6,  7, .34f, 2.2f, .55f,  7, "sparrow",   160, false),   // pardal
     ROBIN("robin",          .50f, Fly.BURST, Rest.ANY,    1, 3,  7, .34f, 1.9f, .60f,  8, "robin",     140, false),   // sabia
     THRUSH("thrush",        .50f, Fly.BURST, Rest.TREE,   1, 2,  8, .34f, 1.9f, .60f,  8, "thrush",    170, false),
-    CHICKADEE("chickadee",  .42f, Fly.BURST, Rest.TREE,   3, 6,  5, .32f, 2.3f, .50f,  7, "chickadee", 110, false),   // chapim
+    CHICKADEE("chickadee",  .42f, Fly.BURST, Rest.TREE,   2, 4,  5, .32f, 2.3f, .50f,  7, "chickadee", 110, false),   // chapim
     JAY("jay",              .56f, Fly.BURST, Rest.TREE,   1, 4,  9, .36f, 1.3f, .55f,  9, "jay",       200, true),    // gaio
-    SWALLOW("swallow",      .44f, Fly.DART,  Rest.NONE,   4, 9,  0, .46f, 1.7f, .30f,  5, null,          0, false),   // andorinha
-    CROW("crow",            .62f, Fly.FLAP,  Rest.ANY,    3, 8, 11, .36f, .72f, .45f, 13, "crow",      150, true),    // corvo
-    GULL("gull",            .66f, Fly.GLIDE, Rest.SHORE,  3, 8,  8, .34f, .55f, .12f, 11, "gull",      110, true),    // gaivota
+    SWALLOW("swallow",      .44f, Fly.DART,  Rest.NONE,   3, 6,  0, .46f, 1.7f, .30f,  5, null,          0, false),   // andorinha
+    CROW("crow",            .62f, Fly.FLAP,  Rest.ANY,    2, 5, 11, .36f, .72f, .45f, 13, "crow",      150, true),    // corvo
+    GULL("gull",            .66f, Fly.GLIDE, Rest.SHORE,  2, 5,  8, .34f, .55f, .12f, 11, "gull",      110, true),    // gaivota
     OWL("owl",              .60f, Fly.GLIDE, Rest.TREE,   1, 1,  6, .28f, .60f, 1.20f, 8, "owl",       260, false),   // coruja
-    MACAW("macaw",          .60f, Fly.FLAP,  Rest.TREE,   2, 6,  8, .40f, .95f, .95f, 11, "macaw",     120, true),    // arara-vermelha
+    MACAW("macaw",          .60f, Fly.FLAP,  Rest.TREE,   2, 4,  8, .40f, .95f, .95f, 11, "macaw",     120, true),    // arara-vermelha
     MACAW_BLUE("macaw",     .60f, Fly.FLAP,  Rest.TREE,   2, 4,  8, .40f, .95f, .95f, 11, "macaw",     140, true),    // arara-caninde
     TOUCAN("toucan",        .58f, Fly.BURST, Rest.TREE,   2, 4,  8, .34f, 1.2f, .70f,  9, "toucan",    150, false),   // tucano
-    VULTURE("vulture",      .95f, Fly.SOAR,  Rest.NONE,   2, 6,  0, .32f, .40f, .70f, 30, null,          0, true),    // urubu
+    VULTURE("vulture",      .95f, Fly.SOAR,  Rest.NONE,   1, 3,  0, .32f, .40f, .70f, 30, null,          0, true),    // urubu
     EAGLE("eagle",         1.00f, Fly.SOAR,  Rest.NONE,   1, 2,  0, .38f, .42f, .80f, 30, "eagle",     500, true),    // aguia
     EGRET("egret",          .74f, Fly.FLAP,  Rest.SHORE,  1, 4, 10, .30f, .50f, .10f,  7, null,          0, false),   // garca
-    CRANE("crane",         1.00f, Fly.WEDGE, Rest.NONE,   7, 13, 0, .42f, .42f, .10f, 34, "crane",      90, true);    // grou, so em sky()
+    CRANE("crane",         1.00f, Fly.WEDGE, Rest.NONE,   5, 9, 0, .42f, .42f, .10f, 34, "crane",      90, true);    // grou, so em sky()
 
     /** BURST = rajadas de asa; FLAP = bate sempre; GLIDE = bate e plana; DART = caca no ar; SOAR = plana em circulos; WEDGE = passa em V */
     enum Fly { BURST, FLAP, GLIDE, DART, SOAR, WEDGE }
