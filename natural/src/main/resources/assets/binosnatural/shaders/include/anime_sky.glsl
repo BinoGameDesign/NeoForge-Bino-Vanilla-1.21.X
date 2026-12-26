@@ -7,6 +7,26 @@ uniform vec3 Haze;        // cor do horizonte = cor da neblina do jogo
 uniform vec3 CloudDark;   // sombra, corpo e borda iluminada das nuvens
 uniform vec3 CloudMid;
 uniform vec3 CloudLight;
+uniform float CloudTime;  // segundos: nuvens mudando de forma
+uniform float SunCover;   // 1 = sol atras de uma nuvem da frente
+
+float hash(ivec2 c, int salt) {
+    uint n = uint(c.x) * 374761393u + uint(c.y) * 668265263u + uint(salt) * 2246822519u;
+    n = (n ^ (n >> 13u)) * 1274126177u;
+    n = (n ^ (n >> 16u)) * 2654435769u;
+    return float(n >> 16u) / 65535.0;
+}
+
+float puffNoise(vec3 p) {
+    vec3 i = floor(p), f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    ivec2 c = ivec2(i.xy);
+    int z = int(i.z);
+    vec4 near = vec4(hash(c, z), hash(c + ivec2(1, 0), z), hash(c + ivec2(0, 1), z), hash(c + 1, z));
+    vec4 far = vec4(hash(c, z + 1), hash(c + ivec2(1, 0), z + 1), hash(c + ivec2(0, 1), z + 1), hash(c + 1, z + 1));
+    vec4 m = mix(near, far, f.z);
+    return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
+}
 
 float sunLow() { return exp(-SunDir.y * SunDir.y * 14.0); }
 

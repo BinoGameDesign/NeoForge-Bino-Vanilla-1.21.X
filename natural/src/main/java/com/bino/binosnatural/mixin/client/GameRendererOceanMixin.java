@@ -16,5 +16,6 @@ public abstract class GameRendererOceanMixin {
     private void binosnatural$ocean(DeltaTracker delta, CallbackInfo ci) {
         AnimeSky.afterLevel();   // antes do mar: o mar fica por cima do ceu
         OceanClient.afterLevel();
+        AnimeSky.drawRays();
     }
 }

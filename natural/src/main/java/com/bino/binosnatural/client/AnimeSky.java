@@ -4,6 +4,7 @@ import com.bino.binosnatural.BinosNatural;
 import com.bino.binosnatural.NaturalConfig;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
@@ -31,11 +32,13 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector4f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 import java.io.IOException;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -46,6 +49,7 @@ import java.util.Random;
 //  - Sem shaderpack: desenha logo depois do ceu do jogo, antes do terreno (e do terreno distante do Vanilla+).
 //  - Com shaderpack: desenha no fim do quadro, so onde a profundidade do Iris diz que nao ha nada (como o mar).
 //  - A agua reflete este ceu: o mar pelo natural_ocean, a agua do jogo e a do shaderpack pelo natural_water_sky.
+//  - Uma nuvem da frente pode tampar o sol: a luz cai um pouco e raios vazam por entre as nuvens (natural_sun_rays).
 //  - Some aos poucos na chuva: ai aparece o ceu fechado do jogo.
 @EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
 public final class AnimeSky {
@@ -98,19 +102,20 @@ public final class AnimeSky {
 
     /** nuvem solta do alto. Sempre de pe, com a base para o horizonte: gira em volta do jogador na mesma altura, entao nunca
      *  passa por cima da cabeca (ali "para cima" nao existe e ela apareceria deitada ou de ponta-cabeca). Angulos em radianos. */
-    private record Puff(int cell, float turn, float up, float half, float opacity, float speed) {}
+    private record Puff(int cell, float turn, float up, float half, float opacity, float speed, float seed) {}
 
     private static final List<Puff> PUFFS = new ArrayList<>();
     static {   // da mais longe (apagada, lenta) para a mais perto; as 16 nuvens da textura: 0-5 grandes, 6-10 medias, 11-15 grupos de pequenas
         Random r = new Random(26);
         // camadas do fundo: muitas e bem transparentes
-        ring(r, 16, 30, 44, 24, 38, 0.16f, 0.30f, 0.0005f, 0, 15);
-        ring(r, 11, 49, 62, 28, 44, 0.14f, 0.26f, 0.0007f, 0, 15);
-        ring(r, 5, 68, 75, 22, 32, 0.12f, 0.22f, 0.0008f, 6, 15);
+        ring(r, 16, 30, 44, 24, 38, 0.16f, 0.30f, 0.0010f, 0, 15);
+        ring(r, 11, 49, 62, 28, 44, 0.14f, 0.26f, 0.0014f, 0, 15);
+        ring(r, 5, 68, 75, 22, 32, 0.12f, 0.22f, 0.0017f, 6, 15);
         // camadas da frente
-        ring(r, 13, 24, 34, 20, 31, 0.45f, 0.65f, 0.0009f, 6, 15);
-        ring(r, 8, 39, 51, 32, 46, 0.72f, 0.90f, 0.0012f, 0, 10);
-        ring(r, 6, 57, 68, 26, 40, 0.86f, 1.00f, 0.0016f, 0, 15);
+        ring(r, 13, 24, 34, 20, 31, 0.45f, 0.65f, 0.0022f, 6, 15);
+        ring(r, 8, 39, 51, 32, 46, 0.72f, 0.90f, 0.0032f, 0, 10);
+        ring(r, 6, 57, 68, 26, 40, 0.86f, 1.00f, 0.0044f, 0, 15);
+        ring(r, 4, 71, 76, 22, 30, 0.86f, 0.96f, 0.0050f, 6, 10);   // perto do alto: tampam o sol do meio-dia
     }
 
     /** uma roda de nuvens em volta do ceu: altura e largura em graus */
@@ -121,16 +126,16 @@ public final class AnimeSky {
         for (int i = 0; i < count; i++)
             PUFFS.add(new Puff(cells.get(i % cells.size()), (i + 0.6f * (r.nextFloat() - 0.5f)) / count * Mth.TWO_PI,
                     Mth.lerp(r.nextFloat(), low, high) * Mth.DEG_TO_RAD, Mth.lerp(r.nextFloat(), narrow, wide) / 2 * Mth.DEG_TO_RAD,
-                    Mth.lerp(r.nextFloat(), faint, solid), speed));
+                    Mth.lerp(r.nextFloat(), faint, solid), speed, r.nextFloat()));
     }
 
-    private static ShaderInstance shader, cloudShader, waterShader;
+    private static ShaderInstance shader, cloudShader, waterShader, rayShader;
     private static final Matrix4f invProj = new Matrix4f(), invView = new Matrix4f(), viewProj = new Matrix4f();
     private static float pt;
     private static boolean pending;   // com shaderpack: desenhar no fim do quadro
     // ceu refletido na agua: o mesmo ceu desenhado com o mundo de ponta-cabeca, numa imagem com metade do tamanho da tela
     private static final Matrix4f mirrorProj = new Matrix4f();
-    private static TextureTarget mirror, solidDepth, waterDepth;
+    private static TextureTarget mirror, solidDepth, waterDepth, cloudMask;
     private static boolean mirrored;
     private static float fogStart, fogEnd, open;
 
@@ -138,14 +143,17 @@ public final class AnimeSky {
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sky"), DefaultVertexFormat.POSITION), s -> shader = s);
+        cloudAlpha = null;   // os resource packs podem ter mudado: le de novo
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sky_cloud"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> cloudShader = s);
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_water_sky"), DefaultVertexFormat.POSITION), s -> waterShader = s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sun_rays"), DefaultVertexFormat.POSITION), s -> rayShader = s);
     }
 
     private static boolean on(ClientLevel level) {
-        return shader != null && cloudShader != null && waterShader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
+        return shader != null && cloudShader != null && waterShader != null && rayShader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
                 && (NaturalConfig.skyWithShaders() || !OceanClient.irisShaders());
     }
 
@@ -182,15 +190,27 @@ public final class AnimeSky {
                 if (!pending && solidDepth != null) {
                     waterDepth = copyDepth(waterDepth);
                     drawWater(level, waterDepth.getDepthTextureId(), solidDepth.getDepthTextureId());
+                    rayDepth = waterDepth.getDepthTextureId();
                 }
             }
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_WEATHER && !pending) drawRays();
         }
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         pending = mirrored = false;
+        rayDepth = -1;
         boolean on = level != null && on(level), iris = OceanClient.irisShaders();
         hideClouds = on && !iris;
+        if (!on) cover = 0;
         if (!on || !clear(e.getCamera())) return;
         pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        // shortcut: vale a luz do ceu onde a camera esta (numa caverna, nada reflete); medir na propria agua se isso incomodar
+        float ticks = Minecraft.getInstance().getTimer().getRealtimeDeltaTicks();
+        float sky = Mth.clamp((level.getBrightness(LightLayer.SKY, BlockPos.containing(e.getCamera().getPosition())) - 1) / 5f, 0f, 1f);
+        open += (sky - open) * Math.min(1f, ticks * 0.08f);   // aos poucos: a luz muda de bloco em bloco
+        double now = (level.getGameTime() + (double) pt) / 20.0;
+        float sunA = level.getSunAngle(pt), dry = 1 - level.getRainLevel(pt), soon = Math.min(1f, ticks * 0.06f);
+        cover += (sunCovered(sunA, now, 0.03f) * dry - cover) * soon;
+        clouded += (sunCovered(sunA, now, 0.13f) * dry - clouded) * soon;
         invProj.set(e.getProjectionMatrix()).invert();
         invView.set(e.getModelViewMatrix()).invert();
         viewProj.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
@@ -213,18 +233,67 @@ public final class AnimeSky {
         drawMirror(mc.level);
         int solid = IrisDepth.noTranslucents();
         if (solid >= 0) drawWater(mc.level, depth, solid);
+        rayDepth = depth;
+    }
+
+    /** raios de sol por entre as nuvens do alto: depois de tudo, inclusive do mar */
+    public static void drawRays() {
+        ClientLevel level = Minecraft.getInstance().level;
+        int depth = rayDepth;
+        rayDepth = -1;
+        if (depth < 0 || level == null) return;
+        float sunA = level.getSunAngle(pt), sunX = -Mth.sin(sunA), sunY = Mth.cos(sunA);
+        Vector4f sun = viewProj.transform(new Vector4f(sunX * 100, sunY * 100, 0, 1));
+        // de costas para o sol nao ha raios; perto dos 90 graus eles somem aos poucos
+        float facing = -(invView.m20() * sunX + invView.m21() * sunY);
+        float strength = Math.max(cover, 0.8f * clouded) * Mth.clamp((facing - 0.15f) / 0.35f, 0f, 1f) * Mth.clamp(sunY / 0.1f, 0f, 1f) * (1 - level.getRainLevel(pt));
+        if (strength < 0.01f || sun.w <= 0) return;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        cloudMask = small(cloudMask, main.width / 4, main.height / 4);
+        cloudMask.bindWrite(true);
+        RenderSystem.enableBlend();
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        for (ShaderInstance s : new ShaderInstance[]{cloudShader, rayShader}) {
+            s.safeGetUniform("SunDir").set(sunX, sunY, 0f);
+            s.safeGetUniform("UseDepth").set(0f);
+        }
+        cloudShader.safeGetUniform("ViewProj").set(viewProj);
+        cloudShader.setSampler("CloudTex", mipmapped(CLOUDS));
+        cloudShader.setSampler("SceneDepth", depth);
+        drawPuffs((level.getGameTime() + (double) pt) / 20.0);
+        main.bindWrite(true);
+        rayShader.safeGetUniform("SunPos").set(sun.x / sun.w * 0.5f + 0.5f, sun.y / sun.w * 0.5f + 0.5f);
+        rayShader.safeGetUniform("Aspect").set((float) main.width / main.height);
+        rayShader.safeGetUniform("Strength").set(strength);
+        rayShader.setSampler("Clouds", cloudMask.getColorTextureId());
+        rayShader.setSampler("SceneDepth", depth);
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_COLOR);   // clareia sem estourar
+        fullScreen(rayShader);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
+    /** imagem auxiliar, limpa e transparente */
+    private static TextureTarget small(TextureTarget to, int w, int h) {
+        w = Math.max(1, w);
+        h = Math.max(1, h);
+        if (to == null) {
+            to = new TextureTarget(w, h, false, Minecraft.ON_OSX);
+            to.setClearColor(0, 0, 0, 0);
+        } else if (to.width != w || to.height != h) to.resize(w, h, Minecraft.ON_OSX);
+        to.setFilterMode(GL11.GL_LINEAR);
+        to.clear(Minecraft.ON_OSX);
+        return to;
     }
 
     private static void drawMirror(ClientLevel level) {
         if (level.getRainLevel(pt) > 0.996f) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
-        int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
-        if (mirror == null) {
-            mirror = new TextureTarget(w, h, false, Minecraft.ON_OSX);
-            mirror.setClearColor(0, 0, 0, 0);
-        } else if (mirror.width != w || mirror.height != h) mirror.resize(w, h, Minecraft.ON_OSX);
-        mirror.setFilterMode(GL11.GL_LINEAR);
-        mirror.clear(Minecraft.ON_OSX);
+        mirror = small(mirror, main.width / 2, main.height / 2);
         mirror.bindWrite(true);
         invView.scaleLocal(1, -1, 1);
         viewProj.scale(1, -1, 1);
@@ -255,9 +324,6 @@ public final class AnimeSky {
     /** rios, lagos e pocas (a agua do jogo ou do shaderpack): o ceu refletido entra por cima, so onde ha agua */
     private static void drawWater(ClientLevel level, int depth, int solid) {
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
-        // shortcut: vale a luz do ceu onde a camera esta (numa caverna, nada reflete); medir na propria agua se isso incomodar
-        float target = Mth.clamp((level.getBrightness(LightLayer.SKY, BlockPos.containing(cam)) - 1) / 5f, 0f, 1f);
-        open += (target - open) * Math.min(1f, Minecraft.getInstance().getTimer().getRealtimeDeltaTicks() * 0.08f);   // aos poucos: a luz muda de bloco em bloco
         if (!mirrored || open < 0.01f) return;
         waterShader.safeGetUniform("InvProj").set(invProj);
         waterShader.safeGetUniform("InvView").set(invView);
@@ -289,6 +355,53 @@ public final class AnimeSky {
         BufferUploader.drawWithShader(bb.buildOrThrow());
     }
 
+    // ---- sol tampado
+    private static final int FINE = 64;   // amostras por nuvem na largura (metade na altura)
+    private static byte[] cloudAlpha;     // sky_clouds.png reduzida, para saber o que esta na frente do sol
+    private static float cover, clouded;   // nuvem na frente do disco; nuvem na frente ou em volta (raios de sol)
+    private static int rayDepth = -1;      // profundidade do quadro para os raios; -1 = sem raios
+
+    private static float alphaAt(int cell, float a, float b) {
+        if (a < 0 || a >= 1 || b < 0 || b >= 1) return 0;
+        int x = (int) ((cell % 4 + a) * FINE), y = (int) ((cell / 4 + 1 - b) * FINE / 2);
+        return (cloudAlpha[Math.min(y, FINE * 2 - 1) * FINE * 4 + x] & 255) / 255f;
+    }
+
+    private static void loadAlpha() {
+        cloudAlpha = new byte[FINE * 4 * FINE * 2];
+        try (InputStream in = Minecraft.getInstance().getResourceManager().open(CLOUDS); NativeImage img = NativeImage.read(in)) {
+            for (int y = 0; y < FINE * 2; y++)
+                for (int x = 0; x < FINE * 4; x++)
+                    cloudAlpha[y * FINE * 4 + x] = (byte) (img.getPixelRGBA((2 * x + 1) * img.getWidth() / (FINE * 8), (2 * y + 1) * img.getHeight() / (FINE * 4)) >>> 24);
+        } catch (IOException ex) {
+            BinosNatural.LOGGER.warn("Natural+: nao consegui ler as nuvens; o sol nao escurece quando elas passam", ex);
+        }
+    }
+
+    /** quanto do sol esta atras das nuvens da frente: media de 9 pontos, espalhados por spread (radianos) */
+    private static float sunCovered(float sunA, double t, float spread) {
+        float height = (float) Math.asin(Mth.clamp(Mth.cos(sunA), -1f, 1f)), east = -Mth.sin(sunA) >= 0 ? 0 : Mth.PI;
+        if (height <= 0) return 0;
+        if (cloudAlpha == null) loadAlpha();
+        float sum = 0;
+        for (int i = 0; i < 9; i++) {
+            float up = Math.min(height + (i / 3 - 1) * spread, 1.55f), side = (i % 3 - 1) * spread / Mth.cos(up), open = 1;
+            for (Puff p : PUFFS) {
+                if (p.opacity < 0.4f) continue;
+                double away = wrap(east + side - (p.turn - t * p.speed) + Math.PI, Math.PI * 2) - Math.PI;   // o contrario de corner()
+                float a = (float) (away * 0.5 * (Mth.cos(p.up) + Mth.cos(up)) / p.half + 1) / 2, b = ((up - p.up) / (p.half * 0.5f) + 1) / 2;
+                open *= 1 - alphaAt(p.cell, a, b);
+            }
+            sum += 1 - open;
+        }
+        return sum / 9;
+    }
+
+    /** sem shaderpack: a luz do dia cai um pouco com o sol tampado (SkyColorMixin). Com shaderpack, o natural_sky escurece a imagem. */
+    public static float dimDay(ClientLevel level, float light) {
+        return cover > 0 && on(level) && !OceanClient.irisShaders() ? light * (1 - 0.22f * cover) : light;
+    }
+
     private static void draw(ClientLevel level, int depth) {
         float fade = 1 - level.getRainLevel(pt), sunA = level.getSunAngle(pt);
         if (fade <= 0.004f) return;
@@ -302,9 +415,12 @@ public final class AnimeSky {
             color(s, "CloudMid", look.cloudMid);
             color(s, "CloudLight", look.cloudLight);
             s.safeGetUniform("Fade").set(fade);
+            s.safeGetUniform("CloudTime").set((float) wrap(t, 72000));
+            s.safeGetUniform("SunCover").set(cover);
             s.safeGetUniform("UseDepth").set(depth >= 0 ? 1f : 0f);
             s.setSampler("SceneDepth", depth >= 0 ? depth : cloudsId);
         }
+        shader.safeGetUniform("Shade").set(depth >= 0 ? 0.16f * cover * open : 0f);   // open: nada de escurecer dentro de casa ou caverna
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);
         color(shader, "Zenith", look.zenith);
@@ -313,7 +429,7 @@ public final class AnimeSky {
         shader.safeGetUniform("Stars").set(look.stars);
         shader.safeGetUniform("MoonPhase").set(level.getMoonPhase() / 8f);
         shader.safeGetUniform("Time").set((float) wrap(t, 200 * Math.PI));
-        shader.safeGetUniform("Turn").set((float) wrap(t * 0.00012, 1));
+        shader.safeGetUniform("Turn").set((float) wrap(t * 0.00020, 1));
         shader.setSampler("CumulusTex", id(CUMULUS));
         cloudShader.safeGetUniform("ViewProj").set(viewProj);
         var target = Minecraft.getInstance().getMainRenderTarget();
@@ -325,16 +441,20 @@ public final class AnimeSky {
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
         fullScreen(shader);
+        drawPuffs(t);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
+    private static void drawPuffs(double t) {
         RenderSystem.disableCull();
         RenderSystem.setShader(() -> cloudShader);
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (Puff p : PUFFS) puff(bb, p, t);
         BufferUploader.drawWithShader(bb.buildOrThrow());
         RenderSystem.enableCull();
-        RenderSystem.depthMask(true);
-        RenderSystem.enableDepthTest();
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.disableBlend();
     }
 
     private static final int ACROSS = 12, UPWARD = 4;   // pedacos de cada nuvem
@@ -357,7 +477,7 @@ public final class AnimeSky {
         // perto do alto o circulo encolhe: metade disso e' compensada, senao o topo da nuvem viraria uma ponta
         double way = turn + (a * 2 - 1) * p.half / (0.5f * (Mth.cos(p.up) + Mth.cos(up)));
         bb.addVertex((float) (Math.cos(way) * Mth.cos(up)), Mth.sin(up), (float) (Math.sin(way) * Mth.cos(up)))
-                .setUv((p.cell % 4 + a) / 4f, (p.cell / 4 + 1 - b) / 4f).setColor(1f, 1f, 1f, p.opacity);
+                .setUv((p.cell % 4 + a) / 4f, (p.cell / 4 + 1 - b) / 4f).setColor(p.seed, 1f, 1f, p.opacity);
     }
 
     private static void color(ShaderInstance shader, String name, Vec3 c) { shader.safeGetUniform(name).set((float) c.x, (float) c.y, (float) c.z); }

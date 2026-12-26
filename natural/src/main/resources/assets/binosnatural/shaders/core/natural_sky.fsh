@@ -8,30 +8,13 @@ uniform mat4 InvView;
 uniform vec3 Zenith;      // degrade: alto, meio, baixo
 uniform vec3 Middle;
 uniform vec3 Low;
+uniform float Shade;      // com shaderpack: quanto o mundo escurece com o sol tampado
 uniform float Turn;       // quanto as nuvens do horizonte ja andaram
 uniform float Stars;
 uniform float MoonPhase;  // 0 = cheia, 0.5 = nova
 uniform float Time;       // repete a cada 200 pi
 in vec2 uv;
 out vec4 fragColor;
-
-float hash(ivec2 c, int salt) {
-    uint n = uint(c.x) * 374761393u + uint(c.y) * 668265263u + uint(salt) * 2246822519u;
-    n = (n ^ (n >> 13u)) * 1274126177u;
-    n = (n ^ (n >> 16u)) * 2654435769u;
-    return float(n >> 16u) / 65535.0;
-}
-
-float puffNoise(vec3 p) {
-    vec3 i = floor(p), f = fract(p);
-    f = f * f * (3.0 - 2.0 * f);
-    ivec2 c = ivec2(i.xy);
-    int z = int(i.z);
-    vec4 near = vec4(hash(c, z), hash(c + ivec2(1, 0), z), hash(c + ivec2(0, 1), z), hash(c + 1, z));
-    vec4 far = vec4(hash(c, z + 1), hash(c + ivec2(1, 0), z + 1), hash(c + ivec2(0, 1), z + 1), hash(c + 1, z + 1));
-    vec4 m = mix(near, far, f.z);
-    return mix(mix(m.x, m.y, f.x), mix(m.z, m.w, f.x), f.y);
-}
 
 float cloudy3(vec3 p) { return puffNoise(p) * 0.5 + puffNoise(p * 2.1 + 7.0) * 0.27 + puffNoise(p * 4.3 + 19.0) * 0.15 + puffNoise(p * 8.9 + 41.0) * 0.08; }
 
@@ -101,9 +84,10 @@ vec3 veils(vec3 c, vec3 dir) {
     float light = smoothstep(0.40, 0.74, cloudy3(p * 2.2 + 20.0)) * (0.65 + 0.7 * (cloudy3(p * 6.5 + 40.0) - 0.25));
     float deep = smoothstep(0.46, 0.74, cloudy3(p * 1.6 + 110.0));
     float tint = smoothstep(0.44, 0.72, cloudy3(p * 1.9 + 140.0));
-    c = mix(c, Zenith * 0.86, deep * 0.40);
-    c = mix(c, Middle + vec3(0.16, -0.02, 0.08), tint * band * 0.45);
-    return mix(c, mix(Low, Haze, 0.45), light * band * 0.50);
+    // bem leve: quase nao se percebe (pedido do Bino)
+    c = mix(c, Zenith * 0.86, deep * 0.10);
+    c = mix(c, Middle + vec3(0.16, -0.02, 0.08), tint * band * 0.11);
+    return mix(c, mix(Low, Haze, 0.45), light * band * 0.12);
 }
 
 // sol e lua redondos em qualquer canto da tela (a perspectiva estica o que esta longe do meio). center = 1 sol, -1 lua
@@ -118,7 +102,11 @@ void main() {
     vec4 v = InvProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 dir = normalize((InvView * vec4(v.xyz / v.w, 0.0)).xyz);
     float mask = skyMask(uv, dir);
-    if (mask <= 0.0) discard;
+    if (mask <= 0.0) {
+        if (Shade <= 0.0) discard;
+        fragColor = vec4(0.0, 0.0, 0.0, Shade);
+        return;
+    }
     float up = max(dir.y, 0.0);
     float mu = max(dot(dir, SunDir), 0.0);
     float sunUp = smoothstep(-0.12, 0.0, SunDir.y);
@@ -145,7 +133,7 @@ void main() {
 
     // sol redondo com brilho em volta
     vec3 sunColor = mix(vec3(1.0, 0.99, 0.92), vec3(1.0, 0.88, 0.56), low);
-    c += sunHalo() * (pow(mu, 350.0) * 0.45 + pow(mu, 28.0) * 0.18);
+    c += sunHalo() * (pow(mu, 350.0) * 0.45 + pow(mu, 28.0) * 0.18) * (1.0 - 0.6 * SunCover);
     if (turn.x > 0.0) c = mix(c, sunColor, (1.0 - smoothstep(0.0455, 0.0480, length(disc(turn, 1.0)))) * sunUp);
     // lua com as fases do jogo
     if (moonUp > 0.0) {
@@ -158,9 +146,18 @@ void main() {
     // nuvens grandes do horizonte
     float e = asin(clamp(dir.y, -1.0, 1.0)) / radians(33.75);
     if (e > 0.0 && e < 1.0) {
-        vec4 k = textureLod(CumulusTex, vec2(atan(dir.z, dir.x) / 6.2831853 + Turn, 1.0 - e), 0.0);
+        vec2 at = vec2(atan(dir.z, dir.x) / 6.2831853 + Turn, 1.0 - e);
+        // os tufos incham e rolam devagar; a luz se mexe um pouco diferente do contorno, e isso da volume
+        vec3 q = vec3(cos(at.x * 6.2831853), e * 0.6, sin(at.x * 6.2831853)) * 13.0 + 100.0;
+        vec2 push = vec2(puffNoise(q - vec3(0.0, CloudTime * 0.07, 0.0)), puffNoise(q + vec3(50.0, CloudTime * 0.06, 0.0))) - 0.5;
+        vec2 roll = vec2(puffNoise(q * 1.9 + vec3(0.0, CloudTime * 0.10, 0.0)), puffNoise(q * 1.9 - vec3(70.0, CloudTime * 0.09, 0.0))) - 0.5;
+        const vec2 SIZE = vec2(1.0 / 6.2831853, 1.0 / 0.589);   // radianos -> textura
+        vec2 edge = at + push * 0.014 * SIZE;
+        edge.y = clamp(edge.y, 0.001, 0.999);
+        vec4 k = textureLod(CumulusTex, edge, 0.0);
+        k.r = textureLod(CumulusTex, vec2(edge.x, min(edge.y, 0.995)) + roll * 0.007 * SIZE, 0.0).r;
         c = mix(c, mix(cloudColor(k.r, dir), Haze, 0.70 * exp(-e * 9.0)), k.a);
     }
     c += (hash(ivec2(gl_FragCoord.xy), 3) - 0.5) / 255.0;   // tira as faixas do degrade
-    fragColor = vec4(c * mask, mask);
+    fragColor = vec4(c * mask, mask + (1.0 - mask) * Shade);
 }

@@ -15,4 +15,10 @@ public abstract class SkyColorMixin {
     private void binosnatural$skyColor(Vec3 pos, float pt, CallbackInfoReturnable<Vec3> cir) {
         cir.setReturnValue(AnimeSky.skyColor((ClientLevel) (Object) this, pt, cir.getReturnValue()));
     }
+
+    // sol atras de uma nuvem: a luz do dia cai um pouco
+    @Inject(method = "getSkyDarken", at = @At("RETURN"), cancellable = true)
+    private void binosnatural$dimDay(float pt, CallbackInfoReturnable<Float> cir) {
+        cir.setReturnValue(AnimeSky.dimDay((ClientLevel) (Object) this, cir.getReturnValue()));
+    }
 }
