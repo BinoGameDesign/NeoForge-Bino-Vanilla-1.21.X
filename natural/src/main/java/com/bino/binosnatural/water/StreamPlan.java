@@ -84,6 +84,8 @@ final class StreamPlan {
                 double f = t * 4 - q;
                 // queda alta: cachoeira num lugar so. Baixa: degraus
                 int level = drop >= 5 ? f < 0.5 ? w[q] : w[q + 1] : (int) Math.round(w[q] - drop * f);
+                // ladeira: a agua desce colada no chao, sem ficar pendurada nem pedir parede
+                if (over < 4 && level > w[4]) level = Math.max(w[4], Math.min(level, Mth.floor(h.ground(bxw, bzw)) + (over > 0 ? 0 : 1)));
                 if (over > 0) {
                     ceiling[i] = Math.min(ceiling[i], level + 1 + (int) (over * 0.45 + over * over * 0.03));
                     if (over < 4) floor[i] = Math.max(floor[i], level + 1 - (int) over);

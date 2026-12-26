@@ -260,8 +260,11 @@ public final class Hydrology {
             if (done && !reached && hold == NO_LAKE) return Stream.NONE;   // nao ha onde a agua parar
             if (done) break;
             if (exit == null) { cell = next; continue; }
-            for (int i = 0; i < exit.path.length - 1; i++)
-                if (!add(cells, held, seen, exit.path[i], i < exit.pass ? hold : NO_LAKE, cx, cz)) return Stream.NONE;
+            for (int i = 0; i < exit.path.length - 1; i++) {
+                Node n = node(exit.path[i]);   // passou da beirada do lago: dali em diante a agua ja desce
+                if (i >= exit.pass || hold != NO_LAKE && n.block() < hold && !lake(cell).covers(n.x, n.z)) hold = NO_LAKE;
+                if (!add(cells, held, seen, exit.path[i], hold, cx, cz)) return Stream.NONE;
+            }
             cell = exit.path[exit.path.length - 1];
         }
         int n = cells.size();
@@ -314,11 +317,12 @@ public final class Hydrology {
         todo.add(new Step(ChunkPos.asLong(px, pz), bottom, 0));
         seen.add(ChunkPos.asLong(px, pz));
         double top = bottom;
+        int closed = 0;   // os pontos ate aqui estao cercados por chao da altura de top; os seguintes ja desceram pela passagem
         while (true) {
             Step s = todo.poll();   // aqui top = altura do ponto
             int x = ChunkPos.getX(s.at), z = ChunkPos.getZ(s.at);
             if (s.top < bottom) break;   // transbordou
-            top = Math.max(top, s.top);
+            if (s.top > top) { top = s.top; closed = in.size(); }
             if (top >= bottom + DEEP || Math.max(Math.abs(x - px), Math.abs(z - pz)) >= far) break;
             in.add(s);
             for (int dx = -1; dx <= 1; dx++)
@@ -329,7 +333,7 @@ public final class Hydrology {
         }
         int level = Mth.floor(Math.min(top, bottom + DEEP));
         Set<Long> wet = new HashSet<>();
-        for (Step s : in) if (Mth.floor(s.top) < level) wet.add(s.at);
+        for (Step s : in.subList(0, closed)) if (Mth.floor(s.top) < level) wet.add(s.at);
         return level <= sea || level < c.block() || wet.size() < 6 ? Lake.NONE : new Lake(level, wet);
     }
 
@@ -343,15 +347,17 @@ public final class Hydrology {
         final Map<Long, Integer> downs = new HashMap<>();
         final List<Cell> ups = new ArrayList<>();
 
+        double steep;   // blocos que desce por bloco andado: na ladeira a agua corre mais estreita
+
         Cell(Node node) { this.node = node; }
 
-        double half() { return Mth.clamp((0.5 + 0.45 * Math.sqrt(springs)) * NaturalConfig.streamWidth(), 0.9, 7); }
+        double half() { return Mth.clamp((0.5 + 0.45 * Math.sqrt(springs)) * NaturalConfig.streamWidth() / (1 + 1.5 * steep), 0.9, 7); }
     }
 
     /** a rede de agua em volta de um chunk */
     Map<Long, Cell> network(ChunkPos chunk, Set<Lake> pools) {
         Map<Long, Cell> cells = new HashMap<>();
-        int far = NEAR + 1, r = REACH + far;
+        int far = NEAR + 2, r = REACH + far;
         for (int sx = chunk.x * 2 - r; sx <= chunk.x * 2 + 1 + r; sx++)
             for (int sz = chunk.z * 2 - r; sz <= chunk.z * 2 + 1 + r; sz++) {
                 Stream s = stream(sx, sz);
@@ -369,7 +375,7 @@ public final class Hydrology {
             for (var e : c.downs.entrySet())
                 if (e.getValue() > most || e.getValue() == most && e.getKey() < c.down) { most = e.getValue(); c.down = e.getKey(); }
             Cell down = c.down == null ? null : cells.get(c.down);
-            if (down != null) down.ups.add(c);
+            if (down != null) { down.ups.add(c); c.steep = Math.max(0, c.water - down.water) / 8.0; }
         }
         return cells;
     }
@@ -397,9 +403,12 @@ public final class Hydrology {
     int[] between(Cell a, Cell b) {
         int[] out = new int[3];
         int last = a.water;
+        double dx = b.node.x - a.node.x, dz = b.node.z - a.node.z, side = (Math.min(4, a.half()) + 1.5) / Math.max(1, Math.sqrt(dx * dx + dz * dz));
         for (int i = 0; i < 3; i++) {
             double t = (i + 1) / 4.0;
-            int g = Mth.floor(ground(Mth.lerp(t, a.node.x, b.node.x), Mth.lerp(t, a.node.z, b.node.z)));
+            double x = Mth.lerp(t, a.node.x, b.node.x), z = Mth.lerp(t, a.node.z, b.node.z);
+            // na encosta vale o lado mais baixo do leito: a agua entra no morro em vez de ficar pendurada nele
+            int g = Mth.floor(Math.min(ground(x, z), Math.min(ground(x - dz * side, z + dx * side), ground(x + dz * side, z - dx * side))));
             out[i] = last = Math.min(last, Math.max(g - 1, b.water));
         }
         return out;

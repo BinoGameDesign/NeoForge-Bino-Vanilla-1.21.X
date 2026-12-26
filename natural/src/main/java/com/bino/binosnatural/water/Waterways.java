@@ -42,7 +42,7 @@ public final class Waterways extends Feature<NoneFeatureConfiguration> {
 
     private static final BlockState WATER = Blocks.WATER.defaultBlockState(), FALLING = WATER.setValue(LiquidBlock.LEVEL, 8), AIR = Blocks.AIR.defaultBlockState();
     private static final int GAP = 8;   // buraco mais fundo que isto embaixo do riacho (caverna, ravina): a agua cai nele
-    private static final int TUNNEL = 14;   // morro mais alto que isto em cima do riacho fica de pe
+    private static final int TUNNEL = 24;   // morro mais alto que isto em cima do riacho fica de pe
     private static volatile boolean broken;
 
     private Waterways(Codec<NoneFeatureConfiguration> codec) { super(codec); }
@@ -152,6 +152,7 @@ public final class Waterways extends Feature<NoneFeatureConfiguration> {
             boolean steep = (plan.flow[i] & 192) == 192;   // forca 3
             BankStyle style = style(x, w, z);
             BlockState under = get(x, g, z);
+            if (g >= w) bare(x, g + 1, z);
             int bed = w - plan.depth[i];
             // morro alto demais em cima: tunel, sem abrir o morro inteiro
             for (int y = g - w > TUNNEL ? w + 4 : g; y > w; y--) set(x, y, z, AIR);
@@ -175,8 +176,19 @@ public final class Waterways extends Feature<NoneFeatureConfiguration> {
             if (edge) level.scheduleTick(new BlockPos(x0 + x, w, z0 + z), Fluids.WATER, 5);
         }
 
+        /** tira as plantas que um chunk vizinho ja pos aqui: sem isto a grama fica no ar */
+        private void bare(int x, int y, int z) {
+            for (; y < level.getMaxBuildHeight(); y++) {
+                BlockState s = get(x, y, z);
+                if (s.isAir() || !s.getFluidState().isEmpty() || s.blocksMotion()) return;
+                set(x, y, z, AIR);
+            }
+        }
+
         private void bank(StreamPlan plan, int x, int z, int i) {
-            int g = ground[i], want = Math.min(g, plan.ceiling[i]);
+            int g = ground[i], want = g;
+            // o corte diminui ate zero na ponta da margem: nem paredao no fim, nem coluna solta no meio
+            if (plan.ceiling[i] < g) want = Math.max(plan.ceiling[i], g - (int) (TUNNEL * Math.max(0, 1 - plan.shore[i] / StreamPlan.BANK)));
             if (plan.floor[i] != StreamPlan.NONE && plan.floor[i] <= plan.ceiling[i] && plan.floor[i] - want <= GAP) want = Math.max(want, plan.floor[i]);
             boolean wet = false;
             for (Direction d : Direction.Plane.HORIZONTAL) {   // nenhuma agua fica sem parede do lado
@@ -187,9 +199,10 @@ public final class Waterways extends Feature<NoneFeatureConfiguration> {
                 if (need - want <= GAP) want = Math.max(want, need);
             }
             if (g < h.sea && want <= h.sea + 1) return;   // fundo do mar ou de um rio: a propria agua segura
-            if (want == g && !wet || g - want > TUNNEL) return;
+            if (want == g && !wet) return;
             BlockState skin = get(x, g, z), under = get(x, g - 1, z);
             if (!skin.isSolid()) return;
+            if (want < g) bare(x, g + 1, z);
             for (int y = g; y > want; y--) set(x, y, z, AIR);
             for (int y = g; y < want; y++) set(x, y, z, under.isSolid() ? under : skin);
             BankStyle style = style(x, want, z);

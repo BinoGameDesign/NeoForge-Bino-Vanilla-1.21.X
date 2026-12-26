@@ -56,7 +56,7 @@ public final class SelfCheck {
 
         // a coluna da beirada tem que ser igual vista dos dois chunks
         int seam = 0, bad = 0, wet = 0, pool = 0;
-        int[] cut = new int[40], deep = new int[8];
+        int[] cut = new int[40], deep = new int[8], wall = new int[12], dam = new int[12];
         for (int i = 0; i < plans.length; i++) {
             StreamPlan p = plans[i];
             if (p == null) continue;
@@ -77,7 +77,19 @@ public final class SelfCheck {
                     if (p.water[StreamPlan.at(16, z)] != plans[i + 1].water[StreamPlan.at(0, z)]) bad++;
                 }
             p.fillLakes(ground);
-            for (int k = 0; k < 256; k++) if (p.still[StreamPlan.at(k & 15, k >> 4)]) pool++;
+            for (int k = 0; k < 256; k++) {
+                int c = StreamPlan.at(k & 15, k >> 4);
+                if (p.still[c]) pool++;
+                if (p.water[c] != StreamPlan.NONE) continue;
+                int raise = 0, held = 0;   // quanto a margem teria que subir para segurar a agua do lado
+                for (int d : new int[]{1, -1, StreamPlan.SIDE, -StreamPlan.SIDE}) {
+                    int w = p.water[c + d];
+                    if (w == StreamPlan.NONE || ground[c] < h.sea) continue;
+                    if (p.still[c + d]) held = Math.max(held, w - ground[c]); else raise = Math.max(raise, w + 1 - ground[c]);
+                }
+                wall[Math.min(11, raise)]++;
+                dam[Math.min(11, held)]++;
+            }
         }
 
         var done = new HashSet<Hydrology.Stream>();
@@ -104,6 +116,8 @@ public final class SelfCheck {
         System.out.printf(seed + "  nascentes %d (%d no mar ou rio, %d celulas sem), maior caminho %d celulas, mais nascentes juntas no meio %d%n", done.size(), sea, none, longest, most);
         System.out.printf(seed + "  agua em %.1f%% do chao, lago %.1f%%; corte do terreno ate a agua %s; fundo %s%n",
                 100.0 * wet / (plans.length * 256), 100.0 * pool / (plans.length * 256), Arrays.toString(Arrays.copyOf(cut, 24)), Arrays.toString(deep));
+        wall[0] = dam[0] = 0;
+        System.out.printf(seed + "  margem erguida no riacho %s, no lago %s%n", Arrays.toString(wall), Arrays.toString(dam));
         System.out.printf(seed + "  beiradas diferentes: %d de %d%n", bad, seam);
         if (bad > 0) throw new AssertionError("a agua nao encaixa entre chunks");
     }
