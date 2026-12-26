@@ -135,6 +135,7 @@ public final class Haze {
         ClientLevel level = mc.level;
         Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
         float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
+        RenderTarget main = mc.getMainRenderTarget();
         float range = DistantConfig.blocks(), day = level.getSunAngle(pt);
         Vec3 air = level.effects().skyType() == net.minecraft.client.renderer.DimensionSpecialEffects.SkyType.NORMAL
                 ? level.getSkyColor(cam, pt) : new Vec3(red, green, blue);
@@ -150,9 +151,19 @@ public final class Haze {
         shader.safeGetUniform("Horizon").set(red, green, blue);
         shader.safeGetUniform("Air").set((float) air.x, (float) air.y, (float) air.z);
         shader.safeGetUniform("SunDir").set(-Mth.sin(day), Mth.cos(day), 0f);
+        // sol de dia, lua de noite; no nascer e no por do sol a sombra some antes de trocar de lado
+        int heights = LodRenderer.heights();
+        float sunY = Mth.cos(day), side = sunY >= 0 ? 1 : -1;
+        float power = heights < 0 || !level.dimensionType().hasSkyLight() || level.effects().skyType() != net.minecraft.client.renderer.DimensionSpecialEffects.SkyType.NORMAL ? 0
+                : Mth.clamp((Math.abs(sunY) - 0.04f) / 0.12f, 0, 1) * (side > 0 ? 0.55f : 0.3f) * (1 - level.getRainLevel(pt));
+        shader.safeGetUniform("Shadow").set(power);
+        shader.safeGetUniform("LightDir").set(side * -Mth.sin(day), Math.abs(sunY), 0f);
+        // a textura da a volta a cada 16384 blocos: guardar so o resto mantem a precisao longe da origem
+        shader.safeGetUniform("Cam").set((float) Mth.positiveModulo(cam.x, 16384), (float) cam.y, (float) Mth.positiveModulo(cam.z, 16384));
+        shader.safeGetUniform("ShadowStart").set(Link.pack() ? 150f : 40f);   // mais perto, a sombra e' a do shaderpack
+        shader.setSampler("Heights", heights < 0 ? main.getDepthTextureId() : heights);
         shader.safeGetUniform("Glow").set(dusk == null ? 0 : dusk[0], dusk == null ? 0 : dusk[1], dusk == null ? 0 : dusk[2], glow);
 
-        RenderTarget main = mc.getMainRenderTarget();
         shader.setSampler("SceneDepth", main.getDepthTextureId());
         // alvo so com a cor: ler a profundidade do mesmo alvo em que se desenha nao e' permitido
         if (fbo < 0) fbo = GlStateManager.glGenFramebuffers();
@@ -160,7 +171,7 @@ public final class Haze {
         GlStateManager._glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, main.getColorTextureId(), 0);
         GlStateManager._viewport(0, 0, main.width, main.height);
         RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
+        RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
         RenderSystem.disableDepthTest();
         // o Iris termina com a escrita da profundidade desligada, e so por isso o jogo, ao limpar a profundidade para

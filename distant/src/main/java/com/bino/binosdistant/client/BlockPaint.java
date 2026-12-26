@@ -25,7 +25,7 @@ import net.minecraft.world.level.material.Fluids;
 
 import java.util.List;
 
-// Cor media da face de cima de um bloco (da textura em uso) vezes o tom do bioma. Usado em segundo plano.
+// Cor media da face de cima de um bloco (da textura em uso) vezes o tom do bioma, e as texturas dele. Usado em segundo plano.
 final class BlockPaint implements Paint {
     private static final int UNTINTED = -1;
     private final long[] cache = new long[Materials.MAX];   // 1 << 40 | tint << 24 (8 bits) | rgb; 0 = ainda nao calculado
@@ -39,8 +39,7 @@ final class BlockPaint implements Paint {
         int tint;
         try {
             BlockState s = Materials.state(material);
-            tint = s.is(Blocks.WATER) ? biome.getWaterColor()
-                    : Minecraft.getInstance().getBlockColors().getColor(s, new Tint(biome, s), new BlockPos(x, y, z), tintIndex);
+            tint = Minecraft.getInstance().getBlockColors().getColor(s, new Tint(biome, s), new BlockPos(x, y, z), tintIndex);
         } catch (RuntimeException e) {   // bloco de mod que so aceita o mundo de verdade
             tint = -1;
         }
@@ -48,24 +47,49 @@ final class BlockPaint implements Paint {
         return (rgb >> 16) * (tint >> 16 & 255) / 255 << 16 | (rgb >> 8 & 255) * (tint >> 8 & 255) / 255 << 8 | (rgb & 255) * (tint & 255) / 255;
     }
 
-    private static long average(BlockState s) {
-        TextureAtlasSprite sprite;
-        int tint = UNTINTED;
-        Minecraft mc = Minecraft.getInstance();
-        if (s.is(Blocks.WATER) || s.is(Blocks.LAVA)) {
-            sprite = mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace(s.is(Blocks.WATER) ? "block/water_still" : "block/lava_still"));
-            if (s.is(Blocks.WATER)) tint = 0;
-        } else {
-            BakedModel model = mc.getBlockRenderer().getBlockModel(s);
-            sprite = model.getParticleIcon();
-            for (Direction side : new Direction[]{Direction.UP, null}) {
-                List<BakedQuad> quads = model.getQuads(s, side, RandomSource.create(42));
-                if (quads.isEmpty()) continue;
-                sprite = quads.getFirst().getSprite();
-                tint = quads.getFirst().getTintIndex();
-                break;
-            }
+    /** textura de um lado do bloco: onde esta no atlas e a cor media. own = usa a cor da coluna (a mesma textura do topo, ou com tom de bioma) */
+    record Look(float u0, float u1, float v0, float v1, int r, int g, int b, boolean own) {
+        int rgb() { return r << 16 | g << 8 | b; }
+    }
+
+    private final Look[] tops = new Look[Materials.MAX], sides = new Look[Materials.MAX];
+
+    Look look(int material, boolean top) {
+        Look[] in = top ? tops : sides;
+        Look l = in[material];
+        if (l != null) return l;
+        BlockState s = Materials.state(material);
+        BakedQuad q = top || s.is(Blocks.WATER) || s.is(Blocks.LAVA) ? null : quad(s, Direction.NORTH);
+        TextureAtlasSprite up = sprite(s), sprite = q == null ? up : q.getSprite();
+        int c = (int) average(s, sprite, 0) & 0xFFFFFF;
+        return in[material] = new Look(sprite.getU(0.01f), sprite.getU(0.99f), sprite.getV(0.01f), sprite.getV(0.99f),
+                Math.max(1, c >> 16), Math.max(1, c >> 8 & 255), Math.max(1, c & 255), sprite == up || q.isTinted());
+    }
+
+    private static BakedQuad quad(BlockState s, Direction side) {
+        BakedModel model = Minecraft.getInstance().getBlockRenderer().getBlockModel(s);
+        for (Direction d : new Direction[]{side, null}) {
+            List<BakedQuad> quads = model.getQuads(s, d, RandomSource.create(42));
+            if (!quads.isEmpty()) return quads.getFirst();
         }
+        return null;
+    }
+
+    /** a textura de cima */
+    private static TextureAtlasSprite sprite(BlockState s) {
+        Minecraft mc = Minecraft.getInstance();
+        if (s.is(Blocks.WATER) || s.is(Blocks.LAVA))
+            return mc.getTextureAtlas(InventoryMenu.BLOCK_ATLAS).apply(ResourceLocation.withDefaultNamespace(s.is(Blocks.WATER) ? "block/water_still" : "block/lava_still"));
+        BakedQuad q = quad(s, Direction.UP);
+        return q == null ? mc.getBlockRenderer().getBlockModel(s).getParticleIcon() : q.getSprite();
+    }
+
+    private static long average(BlockState s) {
+        BakedQuad q = s.is(Blocks.WATER) || s.is(Blocks.LAVA) ? null : quad(s, Direction.UP);
+        return average(s, sprite(s), s.is(Blocks.WATER) ? 0 : q == null ? UNTINTED : q.getTintIndex());
+    }
+
+    private static long average(BlockState s, TextureAtlasSprite sprite, int tint) {
         SpriteContents c = sprite.contents();
         NativeImage img = c.getOriginalImage();
         long r = 0, g = 0, b = 0, n = 0;

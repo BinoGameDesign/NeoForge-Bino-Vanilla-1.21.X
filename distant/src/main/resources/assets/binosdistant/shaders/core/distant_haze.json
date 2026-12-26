@@ -7,6 +7,9 @@
   "samplers": [
     {
       "name": "SceneDepth"
+    },
+    {
+      "name": "Heights"
     }
   ],
   "uniforms": [
@@ -127,6 +130,42 @@
         0.0,
         0.0,
         0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Shadow",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "LightDir",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Cam",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "ShadowStart",
+      "type": "float",
+      "count": 1,
+      "values": [
         0.0
       ]
     }

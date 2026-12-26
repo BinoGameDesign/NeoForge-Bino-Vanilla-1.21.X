@@ -17,7 +17,7 @@ import java.util.Map;
 public final class Section {
     public static final int SIZE = 64, MAX_LEVEL = 6;
     static final byte UNKNOWN = 0, GUESS = 1, REAL = 2;   // REAL = blocos de verdade; GUESS = estimado pela semente do mundo
-    private static final int FORMAT = 2;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
+    private static final int FORMAT = 3;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
 
     public final int level, x, z;
     final long[][] cols = new long[SIZE * SIZE][];
@@ -38,6 +38,15 @@ public final class Section {
         cols[i] = col;
         kind[i] = k;
         return dirty = true;
+    }
+
+    public static final float NO_HEIGHT = -9999;
+
+    /** altura de cada coluna, para as sombras. Agua e vazio nao fazem sombra */
+    public float[] heights() {
+        float[] h = new float[cols.length];
+        for (int i = 0; i < h.length; i++) h[i] = cols[i] == null || cols[i].length == 0 ? NO_HEIGHT : Span.top(cols[i][0]);
+        return h;
     }
 
     boolean hasUnknown() {

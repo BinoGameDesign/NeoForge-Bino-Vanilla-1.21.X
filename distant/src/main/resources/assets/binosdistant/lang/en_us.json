@@ -9,7 +9,7 @@
   "binosdistant.config.quality": "Distant terrain detail",
   "binosdistant.config.quality.tooltip": "Higher keeps terrain detailed farther away. ABSURDA (absurd) needs a strong graphics card.",
   "binosdistant.config.auto": "Automatic quality",
-  "binosdistant.config.auto.tooltip": "When FPS drops, distant terrain gets simpler on its own.",
+  "binosdistant.config.auto.tooltip": "When FPS is low, distant terrain gets simpler on its own. When there is FPS to spare, it gets more detailed.",
   "binosdistant.config.generate": "Unvisited terrain",
   "binosdistant.config.generate.tooltip": "In singleplayer, shows terrain nobody has visited, based on the seed. Does not create chunks. Structures such as villages only show up after a visit.",
   "binosdistant.config.threads": "Processor cores",

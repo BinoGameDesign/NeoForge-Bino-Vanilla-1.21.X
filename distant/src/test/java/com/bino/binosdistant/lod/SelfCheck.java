@@ -55,13 +55,17 @@ public final class SelfCheck {
         store.putChunk(-1, -5, chunk);   // igual: nao pode avisar nada
         store.close();
 
-        // faces: planicie lisa vira uma face por quadro; um degrau ganha uma parede para cada lado que cai
+        // faces: planicie lisa vira 16 faces por quadro (com textura, uma face junta ate 4 blocos); um degrau ganha uma parede para cada lado que cai
         Section flat = new Section(0, 0, 0);
         for (int i = 0; i < 4096; i++) flat.set(i, chunk[0], Section.REAL);
-        check(faces(flat, 1, 1, Mesher.UP) == 1 && walls(flat, 1, 1) == 0, "plano: " + faces(flat, 1, 1, Mesher.UP) + " " + walls(flat, 1, 1));
+        check(faces(flat, 1, 1, Mesher.UP) == 16 && walls(flat, 1, 1) == 0, "plano: " + faces(flat, 1, 1, Mesher.UP) + " " + walls(flat, 1, 1));
         check(walls(flat, 0, 0) > 0, "saia na borda");
         flat.set(24 * 64 + 24, new long[]{Span.of(75, -64, 0x808080, Materials.STONE, 0)}, Section.REAL);
         check(walls(flat, 1, 1) == 4, "degrau: " + walls(flat, 1, 1));
+
+        // luz: longe do degrau nada muda, colado nele escurece
+        Section lit = Mesher.light(flat);
+        check(Span.rgb(lit.cols[2000][0]) == 0x55AA33 && Span.rgb(lit.cols[24 * 64 + 25][0]) < 0x55AA33, "luz");
 
         // estimativa: mundo normal, tempo por pedaco
         HolderLookup.Provider r = VanillaRegistries.createLookup();

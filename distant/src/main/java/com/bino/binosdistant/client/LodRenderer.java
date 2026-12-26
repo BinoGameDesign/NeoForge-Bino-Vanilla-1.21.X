@@ -87,6 +87,9 @@ public final class LodRenderer {
 
     // ------------------------------------------------------------------ desenho
 
+    /** mapa de alturas para as sombras distantes (Shadows), ou -1 */
+    static int heights() { return world == null ? -1 : world.shadows.texture(); }
+
     /** o terreno distante aparece neste quadro? (dentro da agua, da lava ou da neve fofa nao se ve longe) */
     public static boolean active() {
         return world != null && Minecraft.getInstance().gameRenderer.getMainCamera().getFluidInCamera() == FogType.NONE;

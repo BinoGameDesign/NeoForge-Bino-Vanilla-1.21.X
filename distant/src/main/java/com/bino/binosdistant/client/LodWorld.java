@@ -67,6 +67,7 @@ final class LodWorld implements AutoCloseable {
     private final Guess guess;
     private final WorldReader reader;
     private final ColumnScan scan;
+    private final BlockPaint paint;
     private final TextureAtlasSprite white;
     private final ThreadPoolExecutor pool;
     private final int threads;
@@ -74,6 +75,7 @@ final class LodWorld implements AutoCloseable {
     private final Map<Long, Node> nodes = new HashMap<>();
     private final Set<Long> stale = ConcurrentHashMap.newKeySet();
     private final ConcurrentLinkedQueue<Built> built = new ConcurrentLinkedQueue<>();
+    final Shadows shadows = new Shadows();
     final List<Node> visible = new ArrayList<>();
     private final List<Node> wanted = new ArrayList<>();
     private int inFlight, epoch;
@@ -83,7 +85,9 @@ final class LodWorld implements AutoCloseable {
     private Long2LongOpenHashMap covered = new Long2LongOpenHashMap();   // chunk que o jogo desenha -> desde que tick
     private int coveredVersion, coverX, coverZ, coverR;
     private long tick;
-    private float relief = 1;          // qualidade automatica: 1 = a escolhida, menos = mais simples
+    private static final long MEMORY = 1L << 30;   // memoria de video: acima disto o detalhe nao sobe, desce
+    private static final float BEST = 1.7f;
+    private float relief = 1, roof = BEST;   // qualidade automatica: 1 = a escolhida, menos = mais simples, mais = sobrou FPS
     private volatile boolean tired;    // FPS baixo: as threads de fundo descansam
 
     LodWorld(Minecraft mc, ClientLevel level) {
@@ -100,9 +104,12 @@ final class LodWorld implements AutoCloseable {
             dir = mc.gameDirectory.toPath().resolve(BinosDistant.MOD_ID).resolve((data == null ? "servidor" : data.ip).replaceAll("[^A-Za-z0-9._-]", "_"));
         }
         dir = dir.resolve(dim.getNamespace() + "_" + dim.getPath().replace('/', '_')).normalize();
-        store = new LodStore(dir, level.dimension(), stale::add);
+        store = new LodStore(dir, level.dimension(), k -> {
+            stale.add(k);
+            shadows.changed(k);
+        });
         // shortcut: as cores ja gravadas nao mudam com outro resource pack; so quando o chunk for visto de novo
-        BlockPaint paint = new BlockPaint();
+        paint = new BlockPaint();
         var gen = server == null ? null : server.getChunkSource().getGenerator();
         guess = server == null || !DistantConfig.generate() ? null : new Guess(gen, server.getChunkSource().randomState(), server, paint);
         reader = server == null ? null : new WorldReader(server);
@@ -186,10 +193,16 @@ final class LodWorld implements AutoCloseable {
             int limit = mc.options.framerateLimit().get(), fps = mc.getFps();
             float goal = Math.min(50, limit * 0.8f);
             tired = fps < goal * 0.7f;
+            long memory = 0;
+            for (Node n : nodes.values()) if (n.mesh != null) memory += n.mesh.bytes() * (pack ? 7L : 4) / 4;   // o Iris guarda mais dados por vertice
             if (!DistantConfig.auto()) relief = 1;
-            else if (fps < goal) relief = Math.max(0.65f, relief * 0.88f);
-            else if (fps > goal * 1.2f) relief = Math.min(1, relief * 1.06f);
+            else if (fps < goal || memory > MEMORY) {
+                if (relief > 1) roof = Math.max(1, relief * 0.9f);   // subiu demais: nao tentar de novo tao cedo
+                relief = Math.max(0.65f, relief * 0.88f);
+            } else if (fps > Math.min(100, limit * 0.93f) && inFlight == 0 && relief < roof) relief = Math.min(roof, relief * 1.06f);
+            if (tick % 6000 == 0) roof = BEST;
         }
+        shadows.request(eye, DistantConfig.blocks(), (x, z) -> submit(5000, () -> shadows.read(store.complete(Shadows.LEVEL, x, z, guess))));
         if (tick % 1200 == 0) submit(SAVE, store::save);
         if (tick % 20 == 0) nodes.values().removeIf(n -> {
             if (n.building || tick - n.used < 200) return false;
@@ -334,7 +347,7 @@ final class LodWorld implements AutoCloseable {
         submit(urgency(n), () -> {
             Mesh m = null;
             try {
-                m = Mesh.build(store.complete(n.level, n.x, n.z, guess), level.getMinBuildHeight(), p, i, white);
+                m = Mesh.build(store.complete(n.level, n.x, n.z, guess), level.getMinBuildHeight(), p, i, white, paint);
             } finally {
                 built.add(new Built(n, m, e));
                 if (pool.isShutdown()) discard();
@@ -434,6 +447,7 @@ final class LodWorld implements AutoCloseable {
         discard();
         dropMeshes();
         nodes.clear();
+        shadows.close();
         store.close();
     }
 }

@@ -25,7 +25,7 @@ public final class DistantConfig {
         b.push("terreno");
         DISTANCE = b.comment("Ate onde enxergar, em chunks (256 = 4 km, 512 = 8 km)").translation("binosdistant.config.distance").defineInRange("distancia", 256, 32, 512);
         QUALITY = b.comment("Detalhe do terreno distante").translation("binosdistant.config.quality").defineEnum("qualidade", Quality.ALTA);
-        AUTO = b.comment("Quando o FPS cai, o terreno distante fica mais simples sozinho").translation("binosdistant.config.auto").define("qualidadeAutomatica", true);
+        AUTO = b.comment("FPS baixo: o terreno distante fica mais simples sozinho. FPS sobrando: fica mais detalhado").translation("binosdistant.config.auto").define("qualidadeAutomatica", true);
         GENERATE = b.comment("Um jogador: estima pela semente o terreno que ninguem visitou (nao cria chunks)").translation("binosdistant.config.generate").define("terrenoNaoVisitado", true);
         THREADS = b.comment("Quantos nucleos do processador usar em segundo plano (0 = automatico)").translation("binosdistant.config.threads").defineInRange("nucleos", 0, 0, 12);
         b.pop();

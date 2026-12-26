@@ -12,6 +12,40 @@ public final class Mesher {
 
     private Mesher() {}
 
+    /** ate aqui as faces levam a textura do bloco; dai em diante so a cor (ela nao apareceria) */
+    public static final int TEXTURED = 3;
+
+    /** quantas colunas uma face pode juntar: com textura, ate 4 blocos, senao ela estica */
+    private static int join(int level) { return level > TEXTURED ? Section.SIZE : Math.max(1, 4 >> level); }
+
+    /** copia do pedaco com luz: o que tem vizinho mais alto em volta escurece (vaos entre copas, vales, pe de barranco) */
+    public static Section light(Section s) {
+        Section out = new Section(s.level, s.x, s.z);
+        int cell = 1 << s.level, n = Section.SIZE;
+        for (int i = 0; i < s.cols.length; i++) {
+            long[] c = s.cols[i];
+            if (c == null || c.length == 0 || Span.water(c[0])) {
+                out.cols[i] = c;
+                continue;
+            }
+            int x = i % n, z = i / n, top = Span.top(c[0]);
+            float shut = 0;
+            for (int k = 0; k < 16; k++) {   // 8 vizinhos colados e 8 a tres colunas
+                int d = k < 8 ? 1 : 3, q = k & 7, dx = q < 3 ? -1 : q < 5 ? 0 : 1, dz = q < 3 ? q - 1 : q < 5 ? q * 2 - 7 : q - 6;
+                int nx = Math.clamp(x + dx * d, 0, n - 1), nz = Math.clamp(z + dz * d, 0, n - 1);
+                long[] o = s.cols[nz * n + nx];
+                if (o != null && o.length > 0) shut += Math.clamp((Span.top(o[0]) - top) / (float) (2 * d * cell + 2), 0f, 1f);
+            }
+            float light = 1 - 0.45f * Math.round(shut) / 16f;
+            long[] lit = c.clone();
+            for (int k = 0; k < c.length; k++) lit[k] = Span.withRgb(c[k], dim(Span.rgb(c[k]), k == 0 ? light : light * 0.7f));   // debaixo de uma copa e' sombra
+            out.cols[i] = lit;
+        }
+        return out;
+    }
+
+    private static int dim(int rgb, float k) { return (int) ((rgb >> 16) * k) << 16 | (int) ((rgb >> 8 & 255) * k) << 8 | (int) ((rgb & 255) * k); }
+
     /** colunas por lado de um quadro */
     public static int tileCells(int level) { return level < 2 ? 16 >> level : 4; }
 
@@ -36,7 +70,7 @@ public final class Mesher {
                         found = true;
                     }
                 }
-                if (found) flat(keys, tc, x0, z0, cell, face == 0 ? UP : DOWN, solid, water);
+                if (found) flat(keys, tc, join(s.level), x0, z0, cell, face == 0 ? UP : DOWN, solid, water);
             }
             if (!any) break;
         }
@@ -60,15 +94,15 @@ public final class Mesher {
         return face == 0 ? k | 1L << 40 : (k & ~(0xFFFL << 52)) | (s >>> 40 & 0xFFF) << 52 | 1L << 40;
     }
 
-    private static void flat(long[] keys, int tc, int x0, int z0, int cell, int side, Out solid, Out water) {
+    private static void flat(long[] keys, int tc, int join, int x0, int z0, int cell, int side, Out solid, Out water) {
         for (int z = 0; z < tc; z++)
             for (int x = 0; x < tc; x++) {
                 long k = keys[z * tc + x];
                 if (k == 0) continue;
-                int w = 1, h = 1;
-                while (x + w < tc && keys[z * tc + x + w] == k) w++;
+                int w = 1, h = 1, max = Span.water(k) ? tc : join;
+                while (w < max && x + w < tc && keys[z * tc + x + w] == k) w++;
                 grow:
-                while (z + h < tc) {
+                while (h < max && z + h < tc) {
                     for (int i = 0; i < w; i++) if (keys[(z + h) * tc + x + i] != k) break grow;
                     h++;
                 }
@@ -114,7 +148,7 @@ public final class Mesher {
                 }
             }
             for (int i = 0; i < open; i++)   // as que nao continuaram nesta coluna estao prontas
-                if (end[i] <= a) {
+                if (end[i] <= a || end[i] - from[i] >= join(s.level)) {
                     emit(side, x0, z0, row, from[i], end[i], lo[i], hi[i], span[i], cell, out);
                     open--;
                     span[i] = span[open]; from[i] = from[open]; end[i] = end[open]; lo[i] = lo[open]; hi[i] = hi[open];

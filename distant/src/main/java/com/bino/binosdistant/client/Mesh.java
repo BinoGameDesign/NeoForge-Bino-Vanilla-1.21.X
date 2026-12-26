@@ -31,14 +31,16 @@ final class Mesh implements AutoCloseable {
         private final boolean pack;
         private final Object2IntMap<?> ids;
         private final float u0, u1, v0, v1;
-        private final int alpha;
+        private final BlockPaint paint;
+        private final boolean textured;
         private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
-        Part(int tiles, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, int alpha) {
+        Part(int tiles, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, boolean textured) {
             start = new int[tiles + 1];
             this.pack = pack;
             this.ids = ids;
-            this.alpha = alpha << 24;
+            this.paint = paint;
+            this.textured = textured;
             u0 = white.getU(0.25f); u1 = white.getU(0.75f); v0 = white.getV(0.25f); v1 = white.getV(0.75f);
         }
 
@@ -47,28 +49,45 @@ final class Mesh implements AutoCloseable {
             if (bb == null) bb = new BufferBuilder(bytes = new ByteBufferBuilder(1 << 16), VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
             int mat = Span.material(s);
             if (pack && mat != last) Link.block(bb, Materials.state(last = mat), ids);
+            boolean flat = side == Mesher.UP || side == Mesher.DOWN;
+            BlockPaint.Look look = paint.look(mat, flat);
+            int rgb = Span.rgb(s), r = rgb >> 16, g = rgb >> 8 & 255, b = rgb & 255;
+            if (textured) {   // a textura ja traz a cor dela: o vertice leva so o tom que falta
+                r = look.own() ? Math.min(255, r * 255 / look.r()) : 235;
+                g = look.own() ? Math.min(255, g * 255 / look.g()) : 235;
+                b = look.own() ? Math.min(255, b * 255 / look.b()) : 235;
+            } else if (!look.own()) { r = look.r() * 235 / 255; g = look.g() * 235 / 255; b = look.b() * 235 / 255; }   // lado da grama: terra
             float k = pack ? 1 : SHADE[side];   // com shaderpack, quem sombreia e' ele
-            int rgb = Span.rgb(s), c = alpha | (int) ((rgb >> 16) * k) << 16 | (int) ((rgb >> 8 & 255) * k) << 8 | (int) ((rgb & 255) * k);
-            int light = LightTexture.pack(Span.light(s), 15);
-            switch (side) {   // sempre no sentido contrario ao relogio, visto de fora
-                case Mesher.UP -> quad(c, light, side, x0, y0, z0, x0, y0, z1, x1, y0, z1, x1, y0, z0);
-                case Mesher.DOWN -> quad(c, light, side, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1);
-                case Mesher.NORTH -> quad(c, light, side, x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0);
-                case Mesher.SOUTH -> quad(c, light, side, x0, y1, z0, x0, y0, z0, x1, y0, z0, x1, y1, z0);
-                case Mesher.WEST -> quad(c, light, side, x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1);
-                default -> quad(c, light, side, x0, y1, z1, x0, y0, z1, x0, y0, z0, x0, y1, z0);
-            }
+            int c = 255 << 24 | (int) (r * k) << 16 | (int) (g * k) << 8 | (int) (b * k), light = LightTexture.pack(Span.light(s), 15);
             low = Math.min(low, y0);
             high = Math.max(high, y1);
-            quads++;
+            if (!textured && !Span.water(s)) {
+                face(side, x0, y0, z0, x1, y1, z1, c, light, u0, u1, v0, v1);
+                return;
+            }
+            float v = look.v1();
+            if (flat) face(side, x0, y0, z0, x1, y1, z1, c, light, look.u0(), look.u1(), look.v0(), v);
+            else {   // parede alta: repete a textura ate 4 vezes, para nao esticar
+                float tall = y1 - y0, wide = Math.max(x1 - x0, z1 - z0), rows = Math.clamp(tall / wide, 1f, 4f);
+                int n = (int) rows;
+                if (tall < wide) v = look.v0() + (v - look.v0()) * tall / wide;
+                for (int i = 0; i < n; i++) face(side, x0, y1 - tall * (i + 1) / n, z0, x1, y1 - tall * i / n, z1, c, light, look.u0(), look.u1(), look.v0(), v);
+            }
         }
 
-        private void quad(int c, int light, int side, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz) {
+        private void face(int side, float x0, float y0, float z0, float x1, float y1, float z1, int c, int light, float ua, float ub, float va, float vb) {
+            float[] p = switch (side) {   // sempre no sentido contrario ao relogio, visto de fora, comecando em cima a esquerda
+                case Mesher.UP -> new float[]{x0, y0, z0, x0, y0, z1, x1, y0, z1, x1, y0, z0};
+                case Mesher.DOWN -> new float[]{x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1};
+                case Mesher.NORTH -> new float[]{x1, y1, z0, x1, y0, z0, x0, y0, z0, x0, y1, z0};
+                case Mesher.SOUTH -> new float[]{x0, y1, z0, x0, y0, z0, x1, y0, z0, x1, y1, z0};
+                case Mesher.WEST -> new float[]{x0, y1, z0, x0, y0, z0, x0, y0, z1, x0, y1, z1};
+                default -> new float[]{x0, y1, z1, x0, y0, z1, x0, y0, z0, x0, y1, z0};
+            };
             int[] n = NORMAL[side];
-            bb.addVertex(ax, ay, az, c, u0, v0, OverlayTexture.NO_OVERLAY, light, n[0], n[1], n[2]);
-            bb.addVertex(bx, by, bz, c, u0, v1, OverlayTexture.NO_OVERLAY, light, n[0], n[1], n[2]);
-            bb.addVertex(cx, cy, cz, c, u1, v1, OverlayTexture.NO_OVERLAY, light, n[0], n[1], n[2]);
-            bb.addVertex(dx, dy, dz, c, u1, v0, OverlayTexture.NO_OVERLAY, light, n[0], n[1], n[2]);
+            for (int i = 0; i < 4; i++)
+                bb.addVertex(p[i * 3], p[i * 3 + 1], p[i * 3 + 2], c, i < 2 ? ua : ub, i == 0 || i == 3 ? va : vb, OverlayTexture.NO_OVERLAY, light, n[0], n[1], n[2]);
+            quads++;
         }
 
         private void upload() {
@@ -100,15 +119,16 @@ final class Mesh implements AutoCloseable {
     final int side;   // quadros por lado
     float low, high;
 
-    private Mesh(int side, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white) {
+    private Mesh(int side, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, boolean textured) {
         this.side = side;
-        solid = new Part(side * side, pack, ids, white, 255);
-        water = new Part(side * side, pack, ids, white, 180);   // a transparencia da agua do jogo
+        solid = new Part(side * side, pack, ids, white, paint, textured);
+        water = new Part(side * side, pack, ids, white, paint, true);   // a transparencia da agua vem da textura
     }
 
-    static Mesh build(Section s, int minY, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white) {
+    static Mesh build(Section s, int minY, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint) {
         int side = Section.SIZE / Mesher.tileCells(s.level);
-        Mesh m = new Mesh(side, pack, ids, white);
+        Mesh m = new Mesh(side, pack, ids, white, paint, s.level <= Mesher.TEXTURED);
+        s = Mesher.light(s);
         try {
             for (int t = 0; t < side * side; t++) {
                 Mesher.tile(s, t % side, t / side, minY, m.solid, m.water);

@@ -9,7 +9,7 @@
   "binosdistant.config.quality": "Detalhe do terreno distante",
   "binosdistant.config.quality.tooltip": "Quanto maior, mais longe o terreno continua detalhado. ABSURDA pede uma placa de vídeo forte.",
   "binosdistant.config.auto": "Qualidade automática",
-  "binosdistant.config.auto.tooltip": "Quando o FPS cai, o terreno distante fica mais simples sozinho.",
+  "binosdistant.config.auto.tooltip": "Com FPS baixo, o terreno distante fica mais simples sozinho. Com FPS sobrando, fica mais detalhado.",
   "binosdistant.config.generate": "Terreno não visitado",
   "binosdistant.config.generate.tooltip": "Em um jogador, mostra pela semente o terreno que ninguém visitou. Não cria chunks. Construções geradas, como vilas, só aparecem depois de visitadas.",
   "binosdistant.config.threads": "Núcleos do processador",
