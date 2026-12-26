@@ -25,7 +25,7 @@ final class Flock {
     Vec3 goal;
     /** rumo do bando, suave: a formacao em V se apoia nele */
     Vec3 heading;
-    private int timer, song, life;
+    private int timer, song, bout = 1, life;
     private double turn;   // SOAR: angulo no circulo
 
     Flock(ClientLevel level, Species kind, Vec3 from, Vec3 player, float amount, boolean sky) {
@@ -33,7 +33,7 @@ final class Flock {
         this.level = level;
         this.kind = kind;
         r = level.random;
-        song = r.nextInt(kind.songGap * 3 + 1);
+        song = r.nextInt(kind.songGap * 8 + 1);
         life = 2400 + r.nextInt(3600);
         turn = r.nextDouble() * 6.28;
         int n = kind.flock(r, amount);
@@ -126,7 +126,7 @@ final class Flock {
         mode = Mode.CRUISE;
         timer = 160;
         if (threat == null) return;
-        Soundscape.play(level, SoundEvents.PARROT_FLY, from.x, from.y, from.z, 0.35f + 0.05f * birds.size(), 0.9f + kind.beat * 0.2f);
+        Soundscape.play(level, SoundEvents.PARROT_FLY, from.x, from.y, from.z, 0.35f + 0.05f * birds.size(), (0.9f + kind.beat * 0.2f) * (0.85f + r.nextFloat() * 0.3f));
         if (kind.callsInFlight) song = 4;   // avisa os outros
     }
 
@@ -141,10 +141,15 @@ final class Flock {
     private void sing(long time) {
         if (kind.song == null || --song > 0) return;
         boolean dawn = time > 22800 || time < 1600;
-        song = (int) (kind.songGap * 3 * (0.5 + r.nextDouble()) * (dawn ? 0.4 : 1));
+        // canta algumas vezes seguidas, em intervalos tortos, e depois se cala por um bom tempo
+        if (--bout > 0) song = (int) (kind.songGap * (0.4 + r.nextDouble()));
+        else {
+            bout = 1 + r.nextInt(4);
+            song = (int) (kind.songGap * (5 + r.nextDouble() * 9) * (dawn ? 0.5 : 1));
+        }
         Bird b = birds.get(r.nextInt(birds.size()));
         if (!b.resting() && !kind.callsInFlight) return;
-        Soundscape.play(level, kind.song, b.x, b.y, b.z, 1, kind.songPitch * (0.95f + r.nextFloat() * 0.1f));
+        Soundscape.play(level, kind.song, b.x, b.y, b.z, 1, kind.songPitch * (0.88f + r.nextFloat() * 0.24f));
         b.sing();
     }
 

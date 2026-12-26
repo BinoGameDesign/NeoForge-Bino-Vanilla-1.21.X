@@ -25,6 +25,62 @@
       {
         "name": "binosambient:sparrow6",
         "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow7",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow8",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow9",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow10",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow11",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow12",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow13",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow14",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow15",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow16",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow17",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow18",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow19",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow20",
+        "attenuation_distance": 30
       }
     ]
   },
@@ -67,6 +123,30 @@
       {
         "name": "binosambient:chickadee4",
         "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee5",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee6",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee7",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee8",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee9",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee10",
+        "attenuation_distance": 30
       }
     ]
   },
@@ -87,6 +167,10 @@
       },
       {
         "name": "binosambient:jay4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:jay5",
         "attenuation_distance": 30
       }
     ]
@@ -117,6 +201,22 @@
       {
         "name": "binosambient:crow6",
         "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow7",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow8",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow9",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow10",
+        "attenuation_distance": 52
       }
     ]
   },
@@ -145,6 +245,26 @@
       },
       {
         "name": "binosambient:gull6",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull7",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull8",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull9",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull10",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull11",
         "attenuation_distance": 52
       }
     ]
@@ -192,6 +312,34 @@
       {
         "name": "binosambient:crane6",
         "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane7",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane8",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane9",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane10",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane11",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane12",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane13",
+        "attenuation_distance": 110
       }
     ]
   },
@@ -212,6 +360,10 @@
       },
       {
         "name": "binosambient:thrush4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:thrush5",
         "attenuation_distance": 30
       }
     ]
@@ -247,6 +399,26 @@
       {
         "name": "binosambient:woodpecker3",
         "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker5",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker6",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker7",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker8",
+        "attenuation_distance": 30
       }
     ]
   },
@@ -267,6 +439,70 @@
       },
       {
         "name": "binosambient:loon4",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon5",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon6",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon7",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon8",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon9",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon10",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon11",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon12",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon13",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon14",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon15",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon16",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon17",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon18",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon19",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon20",
         "attenuation_distance": 52
       }
     ]

@@ -31,7 +31,7 @@ final class Soundscape {
     static SoundEvent sound(String name) { return SoundEvent.createVariableRangeEvent(Models.id(name)); }
 
     static void play(ClientLevel level, SoundEvent e, double x, double y, double z, float volume, float pitch) {
-        float k = volume * AmbientConfig.volume();
+        float k = volume * AmbientConfig.volume() * (0.55f + level.random.nextFloat() * 0.45f);   // um mais perto, outro mais longe
         if (k > 0.01f) level.playLocalSound(x, y, z, e, SOURCE, k, pitch, true);
     }
 
@@ -61,6 +61,7 @@ final class Soundscape {
     /** laco que acompanha o jogador e entra e sai devagar */
     private static final class Crickets extends AbstractTickableSoundInstance {
         static float want;
+        private int age;
 
         Crickets() {
             super(CRICKETS, SOURCE, SoundInstance.createUnseededRandom());
@@ -73,7 +74,7 @@ final class Soundscape {
 
         @Override
         public void tick() {
-            float to = Minecraft.getInstance().level == null ? 0 : want * AmbientConfig.volume();
+            float to = Minecraft.getInstance().level == null ? 0 : want * AmbientConfig.volume() * (0.55f + 0.45f * Mth.sin(++age * 0.007f) * Mth.sin(age * 0.0023f + 1));   // o coro cresce e quase se cala
             volume = Math.max(0.001f, Mth.lerp(0.015f, volume, to));
             if (to == 0 && volume < 0.004f) stop();
         }

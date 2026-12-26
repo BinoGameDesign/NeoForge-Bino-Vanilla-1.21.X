@@ -14,7 +14,7 @@ RES = os.path.join(HERE, "../../ambient/src/main/resources")
 OUT = os.path.join(RES, "assets/binosambient/sounds")
 SR = 44100
 
-# evento: [(id no NPGallery, especie)], banda em Hz, duracao minima e maxima de um canto, silencio que separa cantos, quantos guardar
+# evento: [(id no NPGallery, especie)], banda em Hz, duracao minima e maxima de um canto, silencio que separa cantos, quantos guardar no minimo
 SOURCES = {
     "sparrow":  ([("68dc433c-85a8-42ff-bd6d-2fb7ad9d184f", "Fox Sparrow"), ("00c20a92-7274-40df-8590-9bcd1acd302f", "White-crowned Sparrow")], 1800, 10000, 0.8, 3.5, 0.45, 3),
     "robin":    ([("06ccdbd2-f12d-4a8b-b15c-f5b40e988f4a", "American Robin")], 1500, 8000, 0.8, 4.0, 0.7, 4),
@@ -99,7 +99,7 @@ def main(folder):
         for asset, species in sources:
             x = clean(load(folder, asset), lo, hi)
             found = calls(x, low, high, gap)
-            for score, a, b in found[:keep]:
+            for score, a, b in [c for i, c in enumerate(found[:10]) if i < keep or c[0] >= 10]:   # quanto mais cantos limpos, menos repete
                 pad = int(0.05 * SR)
                 files.append(f"{name}{len(files) + 1}")
                 save(files[-1], fade(x[max(0, a - pad):b + pad * 3]), QUIET.get(name, 0.8))
@@ -110,7 +110,7 @@ def main(folder):
         sounds[name] = {"subtitle": f"subtitles.binosambient.{name}", "sounds": [{"name": f"binosambient:{f}", "attenuation_distance": far} for f in files]}
     name, asset, species, lo, hi = LOOP   # laco: o fim se mistura com o comeco
     x = sosfiltfilt(butter(4, [lo, hi], "bandpass", fs=SR, output="sos"), load(folder, asset))
-    n, m = 12 * SR, 2 * SR
+    n, m = 28 * SR, 2 * SR
     start = min(range(SR, len(x) - n - m, SR), key=lambda s: np.max(np.abs(x[s:s + n + m])))   # o trecho sem batidas
     x = x[start:start + n + m]
     k = np.sqrt(np.linspace(0, 1, m))
