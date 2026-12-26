@@ -14,7 +14,7 @@ import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 
 // Skins da bengala doce forjada (16/12): a forja e a do Bino's Mining (pedras de forja na bigorna, +10% por nivel);
 // o Christmas+ so le o nivel gravado no item (componente binosmining:forge_level), sem depender do Mining.
-// +4 gelo, +7 ouro com laco de azevinho, +10 esmeralda e ouro com estrela. Icone: predicado binoschristmas:forge
+// Skins do Bino (21/12): +4 azevinho, +7 azevinho e sino, +10 azevinho, sinos e pisca-pisca. Icone: predicado binoschristmas:forge
 // (nivel/10) nos overrides de models/item/candy_cane.json. Mao: bbmodel/candy_cane_3d_f{4,7,10}.
 @EventBusSubscriber(modid = BinosChristmas.MOD_ID, value = Dist.CLIENT)
 public final class CaneSkins {

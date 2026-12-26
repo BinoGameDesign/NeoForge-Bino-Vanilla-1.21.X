@@ -1,3 +1,4 @@
+# ATENCAO (21/12): as skins agora sao as do Bino (azevinho, sino, pisca-pisca). NAO rodar: apagaria o trabalho dele.
 # Skins da bengala doce forjada (16/12): +4 gelo, +7 ouro com laco de azevinho, +10 estrela (verde-esmeralda e ouro).
 # Recolore a textura (icone 2D e a do bbmodel 3D) pela cor de cada pixel: listra vermelha -> cor da listra,
 # creme -> cor clara, contorno escuro -> escuro da skin. +7 ganha um laco; +10 ganha uma estrela na curva.
