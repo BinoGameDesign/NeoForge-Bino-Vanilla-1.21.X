@@ -27,7 +27,10 @@ void main() {
     vec3 face = cross(dFdx(rel), dFdy(rel));   // antes de qualquer discard
     if (z >= 0.9999999 || rel.y >= 0.0 || texture(SolidDepth, uv).r <= z) discard;
     float dist = length(rel);
-    float water = 1.0 - smoothstep(0.05, 0.09, abs(fract(Cam.y + rel.y) - 8.0 / 9.0));
+    // para baixo cabe a onda do shaderpack (o Complementary desce a agua ate 0,075: a folga curta fazia listas escuras);
+    // para cima nao: vidro e gelo ficam em 1,0
+    float off = fract(Cam.y + rel.y) - 8.0 / 9.0;
+    float water = 1.0 - (off < 0.0 ? smoothstep(0.12, 0.18, -off) : smoothstep(0.05, 0.09, off));
     water *= mix(smoothstep(0.80, 0.95, abs(face.y) / max(length(face), 1e-9)), 1.0, smoothstep(40.0, 80.0, dist));   // longe a conta da face treme
     water *= 1.0 - smoothstep(FogRange.x, FogRange.y, dist);
     if (water <= 0.0) discard;

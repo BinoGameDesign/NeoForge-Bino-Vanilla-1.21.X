@@ -11,7 +11,7 @@ public final class NaturalConfig {
     private static final ModConfigSpec.DoubleValue STREAM_DENSITY, STREAM_WIDTH, BANK_PLANTS;
     private static final ModConfigSpec.IntValue SPRAY_RANGE;
     private static final ModConfigSpec.BooleanValue FOLIAGE, PLANTS, TRAIL, LIFE, EXTRAS, SHADOWS, AUTO;
-    private static final ModConfigSpec.BooleanValue SKY, SKY_SHADERS;
+    private static final ModConfigSpec.BooleanValue SKY, SKY_SHADERS, WATER_COLORS;
     private static final ModConfigSpec.DoubleValue DENSITY, HEIGHT, WIND;
     private static final ModConfigSpec.IntValue DISTANCE, RECOVER;
 
@@ -54,6 +54,7 @@ public final class NaturalConfig {
         SKY = c.comment("Ceu de anime: azul forte e nuvens pintadas (some na chuva)").translation("binosnatural.config.sky").define("ceuDeAnime", true);
         SKY_SHADERS = c.comment("Ceu de anime tambem com shaderpack (Iris). Desligue para ver o ceu do shaderpack.")
                 .translation("binosnatural.config.sky_shaders").define("ceuComShader", true);
+        WATER_COLORS = c.comment("A cor da agua muda conforme o bioma").translation("binosnatural.config.water_colors").define("aguaPorBioma", true);
         c.pop();
         CLIENT_SPEC = c.build();
     }
@@ -79,6 +80,7 @@ public final class NaturalConfig {
     public static boolean vanillaSpray() { return get(CLIENT_SPEC, VANILLA_SPRAY, false); }
     public static int sprayRange() { return SPRAY_RANGE.get(); }
     public static boolean sky() { return get(CLIENT_SPEC, SKY, false); }
+    public static boolean waterColors() { return get(CLIENT_SPEC, WATER_COLORS, true); }
     public static boolean skyWithShaders() { return get(CLIENT_SPEC, SKY_SHADERS, true); }
 
     /** opcoes da folhagem, todas juntas (desligada antes de o arquivo de opcoes carregar) */

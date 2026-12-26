@@ -17,6 +17,7 @@
   "binosnatural.config.foliage_auto": "Automatic quality (low FPS)",
   "binosnatural.configuration.ceu": "Sky",
   "binosnatural.config.sky": "Anime sky",
+  "binosnatural.config.water_colors": "Water color by biome",
   "binosnatural.config.sky_shaders": "Anime sky with shader packs (Iris)",
   "binosnatural.configuration.agua": "Water",
   "binosnatural.config.streams": "Streams (new worlds)",

@@ -95,11 +95,13 @@ record BiomeMood(Vec3 haze, Vec3 sky, Vec3 cloud, Vec3 dusk, Vec3 dawn, Vec3 nig
 
     private BiomeMood plain() { return new BiomeMood(haze, sky, cloud, dusk, dawn, night, 0, start, end, rise); }
 
-    /** o bioma pelo nome; de outro mod, o do jogo mais parecido pelas tags (o mais especifico primeiro) */
-    private static BiomeMood of(Holder<Biome> b) {
-        BiomeMood own = b.unwrapKey().map(MOODS::get).orElse(null);
-        if (own != null) return own;
-        return MOODS.get(b.is(Tags.Biomes.IS_MUSHROOM) ? Biomes.MUSHROOM_FIELDS
+    private static BiomeMood of(Holder<Biome> b) { return MOODS.get(like(b)); }
+
+    /** o proprio bioma; se for de outro mod, o do jogo mais parecido pelas tags (o mais especifico primeiro) */
+    static ResourceKey<Biome> like(Holder<Biome> b) {
+        ResourceKey<Biome> own = b.unwrapKey().orElse(null);
+        if (MOODS.containsKey(own)) return own;
+        return b.is(Tags.Biomes.IS_MUSHROOM) ? Biomes.MUSHROOM_FIELDS
                 : b.is(Tags.Biomes.IS_SWAMP) ? Biomes.SWAMP
                 : b.is(BiomeTags.IS_BEACH) ? b.is(Tags.Biomes.IS_SNOWY) ? Biomes.SNOWY_BEACH : Biomes.BEACH
                 : b.is(BiomeTags.IS_OCEAN) ? b.is(Tags.Biomes.IS_ICY) ? Biomes.FROZEN_OCEAN : Biomes.OCEAN
@@ -110,7 +112,7 @@ record BiomeMood(Vec3 haze, Vec3 sky, Vec3 cloud, Vec3 dusk, Vec3 dawn, Vec3 nig
                 : b.is(BiomeTags.IS_SAVANNA) ? Biomes.SAVANNA
                 : b.is(BiomeTags.IS_JUNGLE) ? Biomes.JUNGLE
                 : b.is(BiomeTags.IS_TAIGA) ? Biomes.TAIGA
-                : b.is(BiomeTags.IS_FOREST) ? Biomes.FOREST : Biomes.PLAINS);
+                : b.is(BiomeTags.IS_FOREST) ? Biomes.FOREST : Biomes.PLAINS;
     }
 
     BiomeMood mix(BiomeMood o, float k) {
