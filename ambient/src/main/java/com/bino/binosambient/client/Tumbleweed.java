@@ -28,6 +28,7 @@ final class Tumbleweed extends Critter {
         double next = Ground.top(level, x + Math.signum(v.x) * radius + v.x, z + Math.signum(v.z) * radius + v.z) + radius;
         if (next - y > 1.1) v = new Vec3(-v.x * 0.4, Math.max(v.y, 0.12), -v.z * 0.4);   // parede
         else if (next - y > 0.05) v = new Vec3(v.x * 0.9, Math.max(v.y, 0.16 + (next - y) * 0.22), v.z * 0.9);   // degrau: sobe aos pulos
+        if (v.y < -0.9) v = new Vec3(v.x, -0.9, v.z);   // mais rapido que isso atravessaria o chao
         move();
         if (y < floor && floor - y < 1.2) {
             y = floor;

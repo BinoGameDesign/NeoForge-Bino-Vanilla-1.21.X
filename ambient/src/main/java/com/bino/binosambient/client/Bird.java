@@ -114,6 +114,7 @@ final class Bird extends Critter {
     }
 
     private void hop() {
+        if (!perch.good(level)) return;   // o galho pode ter sumido agora mesmo
         double a = r.nextDouble() * 6.28, d = 0.25 + r.nextDouble() * 0.3;
         Vec3 to = new Vec3(x + Math.cos(a) * d, y, z + Math.sin(a) * d);
         // so dentro do mesmo bloco: nao cai do galho nem entra na parede

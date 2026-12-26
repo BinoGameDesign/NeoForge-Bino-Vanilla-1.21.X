@@ -26,7 +26,8 @@ final class Ground {
         }
     }
 
-    static boolean loaded(Level level, double x, double z) { return level.hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4); }
+    /** level.hasChunk responde sempre sim no cliente; quem sabe e' a lista de chunks */
+    static boolean loaded(Level level, double x, double z) { return level.getChunkSource().hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4); }
 
     /** primeiro bloco livre em cima de tudo, inclusive agua e copas */
     static int top(Level level, double x, double z) { return level.getHeight(Heightmap.Types.MOTION_BLOCKING, Mth.floor(x), Mth.floor(z)); }

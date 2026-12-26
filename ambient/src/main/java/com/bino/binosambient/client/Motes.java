@@ -1,5 +1,6 @@
 package com.bino.binosambient.client;
 
+import com.bino.binosambient.AmbientConfig;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -31,7 +32,7 @@ final class Motes {
 
     /** folhas que se soltam quando um passaro pousa ou sai do galho */
     static void shake(ClientLevel level, BlockPos p, float amount) {
-        for (int i = 0; i < 1 + amount * 4; i++) leaf(level, p, level.random.nextGaussian() * 0.05, level.random.nextGaussian() * 0.05, amount > 0.4f);
+        if (AmbientConfig.leaves()) for (int i = 0; i < 1 + amount * 4; i++) leaf(level, p, level.random.nextGaussian() * 0.05, level.random.nextGaussian() * 0.05, amount > 0.4f);
     }
 
     /** uma folha deste bloco, com a cor dele; top = solta por cima. Nada acontece se nao for folha que cai */

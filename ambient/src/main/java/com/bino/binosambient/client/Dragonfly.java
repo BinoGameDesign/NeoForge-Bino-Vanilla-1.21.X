@@ -35,7 +35,7 @@ final class Dragonfly extends Critter {
             dip = false;
             Motes.ring(level, x, surface, z, 0.25f);
             goal = at().add(0, 0.6, 0);
-        } else if (left < 0.25 && --hover < 0 || level.getNearestPlayer(x, y, z, 2.5, false) != null && hover > 0) next();
+        } else if (left < 0.25 && (--hover < 0 || level.getNearestPlayer(x, y, z, 2.5, false) != null)) next();
         steer(goal, Math.min(0.42, left * 0.25), 0.22);
         v = v.add(0, Mth.sin(age * 0.3f + seed) * 0.002, 0);
         move();

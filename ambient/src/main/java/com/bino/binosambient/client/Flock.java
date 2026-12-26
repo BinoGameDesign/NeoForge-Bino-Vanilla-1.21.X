@@ -79,7 +79,7 @@ final class Flock {
                     b.watch(p.getEyePosition());   // ja percebeu, mas ainda fica
                 }
             }
-            case LEAVE -> {}
+            case LEAVE -> { if (lead.at().subtract(goal).horizontalDistanceSqr() < 40 * 40) goal = goal.add(heading.scale(200)); }   // o jogador veio junto: segue em frente
         }
         Vec3 ahead = lead.v.multiply(1, 0, 1);
         if (ahead.lengthSqr() > 1e-4) heading = heading.lerp(ahead.normalize(), 0.04).normalize();
