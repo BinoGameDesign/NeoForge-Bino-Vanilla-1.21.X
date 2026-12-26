@@ -31,7 +31,6 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
@@ -102,11 +101,16 @@ public final class AnimeSky {
     private record Puff(int cell, float turn, float up, float half, float opacity, float speed) {}
 
     private static final List<Puff> PUFFS = new ArrayList<>();
-    static {   // da mais longe (baixa, pequena, apagada, lenta) para a mais perto; as 16 nuvens da textura: 0-5 grandes, 6-10 medias, 11-15 grupos de pequenas
+    static {   // da mais longe (apagada, lenta) para a mais perto; as 16 nuvens da textura: 0-5 grandes, 6-10 medias, 11-15 grupos de pequenas
         Random r = new Random(26);
-        ring(r, 12, 25, 34, 20, 31, 0.45f, 0.65f, 0.0009f, 6, 15);
-        ring(r, 7, 40, 50, 35, 49, 0.72f, 0.90f, 0.0012f, 0, 10);
-        ring(r, 4, 59, 68, 38, 52, 0.88f, 1.00f, 0.0016f, 0, 15);
+        // camadas do fundo: muitas e bem transparentes
+        ring(r, 16, 30, 44, 24, 38, 0.16f, 0.30f, 0.0005f, 0, 15);
+        ring(r, 11, 49, 62, 28, 44, 0.14f, 0.26f, 0.0007f, 0, 15);
+        ring(r, 5, 68, 75, 22, 32, 0.12f, 0.22f, 0.0008f, 6, 15);
+        // camadas da frente
+        ring(r, 13, 24, 34, 20, 31, 0.45f, 0.65f, 0.0009f, 6, 15);
+        ring(r, 8, 39, 51, 32, 46, 0.72f, 0.90f, 0.0012f, 0, 10);
+        ring(r, 6, 57, 68, 26, 40, 0.86f, 1.00f, 0.0016f, 0, 15);
     }
 
     /** uma roda de nuvens em volta do ceu: altura e largura em graus */
@@ -116,7 +120,7 @@ public final class AnimeSky {
         Collections.shuffle(cells, r);
         for (int i = 0; i < count; i++)
             PUFFS.add(new Puff(cells.get(i % cells.size()), (i + 0.6f * (r.nextFloat() - 0.5f)) / count * Mth.TWO_PI,
-                    Mth.lerp(r.nextFloat(), low, high) * Mth.DEG_TO_RAD, (float) Math.tan(Mth.lerp(r.nextFloat(), narrow, wide) / 2 * Mth.DEG_TO_RAD),
+                    Mth.lerp(r.nextFloat(), low, high) * Mth.DEG_TO_RAD, Mth.lerp(r.nextFloat(), narrow, wide) / 2 * Mth.DEG_TO_RAD,
                     Mth.lerp(r.nextFloat(), faint, solid), speed));
     }
 
@@ -333,21 +337,27 @@ public final class AnimeSky {
         RenderSystem.disableBlend();
     }
 
+    private static final int ACROSS = 12, UPWARD = 4;   // pedacos de cada nuvem
+
+    /** a nuvem acompanha a curva do ceu: olhando para cima, as bases formam circulos (num retangulo, formavam um quadrado) */
     private static void puff(BufferBuilder bb, Puff p, double t) {
         double turn = p.turn - t * p.speed;   // mesmo sentido das nuvens do horizonte
-        Vector3f dir = new Vector3f((float) (Math.cos(turn) * Math.cos(p.up)), (float) Math.sin(p.up), (float) (Math.sin(turn) * Math.cos(p.up)));
-        Vector3f right = new Vector3f(dir).cross(0, 1, 0).normalize();
-        Vector3f up = new Vector3f(right).cross(dir).mul(p.half * 0.5f);
-        right.mul(p.half);
-        float u = (p.cell % 4) / 4f, v = (p.cell / 4) / 4f;
-        corner(bb, dir, right, up, -1, -1, u, v + 0.25f, p.opacity);
-        corner(bb, dir, right, up, 1, -1, u + 0.25f, v + 0.25f, p.opacity);
-        corner(bb, dir, right, up, 1, 1, u + 0.25f, v, p.opacity);
-        corner(bb, dir, right, up, -1, 1, u, v, p.opacity);
+        for (int i = 0; i < ACROSS; i++)
+            for (int j = 0; j < UPWARD; j++) {
+                corner(bb, p, turn, i, j);
+                corner(bb, p, turn, i + 1, j);
+                corner(bb, p, turn, i + 1, j + 1);
+                corner(bb, p, turn, i, j + 1);
+            }
     }
 
-    private static void corner(BufferBuilder bb, Vector3f dir, Vector3f right, Vector3f up, int a, int b, float u, float v, float alpha) {
-        bb.addVertex(dir.x + right.x * a + up.x * b, dir.y + right.y * a + up.y * b, dir.z + right.z * a + up.z * b).setUv(u, v).setColor(1f, 1f, 1f, alpha);
+    private static void corner(BufferBuilder bb, Puff p, double turn, int i, int j) {
+        float a = (float) i / ACROSS, b = (float) j / UPWARD;
+        float up = Math.min(p.up + (b * 2 - 1) * p.half * 0.5f, 1.55f);
+        // perto do alto o circulo encolhe: metade disso e' compensada, senao o topo da nuvem viraria uma ponta
+        double way = turn + (a * 2 - 1) * p.half / (0.5f * (Mth.cos(p.up) + Mth.cos(up)));
+        bb.addVertex((float) (Math.cos(way) * Mth.cos(up)), Mth.sin(up), (float) (Math.sin(way) * Mth.cos(up)))
+                .setUv((p.cell % 4 + a) / 4f, (p.cell / 4 + 1 - b) / 4f).setColor(1f, 1f, 1f, p.opacity);
     }
 
     private static void color(ShaderInstance shader, String name, Vec3 c) { shader.safeGetUniform(name).set((float) c.x, (float) c.y, (float) c.z); }

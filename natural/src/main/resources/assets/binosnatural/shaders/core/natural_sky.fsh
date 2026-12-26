@@ -90,6 +90,22 @@ vec3 stars(vec3 d) {
     return c;
 }
 
+// de dia, o papel da nebulosa da noite: veus claros, manchas mais fundas e um tom vizinho, com as cores do horario
+vec3 veils(vec3 c, vec3 dir) {
+    float a = Turn * 6.2831853;   // anda junto com as nuvens do horizonte
+    vec3 d = vec3(dir.x * cos(a) - dir.z * sin(a), dir.y * 1.4, dir.x * sin(a) + dir.z * cos(a));
+    vec3 bend = vec3(puffNoise(d * 1.7 + 50.0), puffNoise(d * 1.7 + 70.0), puffNoise(d * 1.7 + 90.0)) - 0.5;
+    vec3 p = d + bend * 0.7;
+    float band = dot(dir, normalize(vec3(0.55, 0.30, -0.78))) + bend.x * 0.5;
+    band = 0.45 + 0.55 * exp(-band * band * 6.0);   // uma faixa mais forte atravessa o ceu
+    float light = smoothstep(0.40, 0.74, cloudy3(p * 2.2 + 20.0)) * (0.65 + 0.7 * (cloudy3(p * 6.5 + 40.0) - 0.25));
+    float deep = smoothstep(0.46, 0.74, cloudy3(p * 1.6 + 110.0));
+    float tint = smoothstep(0.44, 0.72, cloudy3(p * 1.9 + 140.0));
+    c = mix(c, Zenith * 0.86, deep * 0.40);
+    c = mix(c, Middle + vec3(0.16, -0.02, 0.08), tint * band * 0.45);
+    return mix(c, mix(Low, Haze, 0.45), light * band * 0.50);
+}
+
 // sol e lua redondos em qualquer canto da tela (a perspectiva estica o que esta longe do meio). center = 1 sol, -1 lua
 vec2 disc(vec3 turn, float center) {
     vec3 look = -InvView[2].xyz;
@@ -113,6 +129,8 @@ void main() {
     vec3 c = mix(Haze, mix(Low, Middle, away * 0.6), smoothstep(0.0, 0.14, up));
     c = mix(c, Middle, smoothstep(0.08, 0.48, up));
     c = mix(c, Zenith, smoothstep(0.35, 0.95, up));
+
+    if (Stars < 1.0) c = mix(c, veils(c, dir), (1.0 - Stars) * smoothstep(0.02, 0.25, up));
 
     // o ceu gira com o sol: x = direcao do sol, y = para onde ele anda, z = eixo
     vec3 turn = vec3(dot(dir, SunDir), dot(dir, vec3(-SunDir.y, SunDir.x, 0.0)), dir.z);
@@ -143,5 +161,6 @@ void main() {
         vec4 k = textureLod(CumulusTex, vec2(atan(dir.z, dir.x) / 6.2831853 + Turn, 1.0 - e), 0.0);
         c = mix(c, mix(cloudColor(k.r, dir), Haze, 0.70 * exp(-e * 9.0)), k.a);
     }
+    c += (hash(ivec2(gl_FragCoord.xy), 3) - 0.5) / 255.0;   // tira as faixas do degrade
     fragColor = vec4(c * mask, mask);
 }
