@@ -1,4 +1,7 @@
 {
+  "item.binosnatural.transition_brush": "Transition Brush",
+  "item.binosnatural.transition_brush.use": "Use on a natural block: blends it with its neighbors",
+  "item.binosnatural.transition_brush.sneak": "Sneaking: removes the blend",
   "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
   "binosnatural.relief": "Natural+ terrain",
   "binosnatural.relief.description": "Ranges, hills, dunes, canyons and deeper oceans. New worlds only",

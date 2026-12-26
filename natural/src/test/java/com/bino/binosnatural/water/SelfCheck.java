@@ -23,6 +23,7 @@ public final class SelfCheck {
     private static final int SIDE = 64;   // chunks
 
     public static void main(String[] args) throws Exception {
+        com.bino.binosnatural.client.blend.BlendCheck.run();
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());   // sem mods
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();

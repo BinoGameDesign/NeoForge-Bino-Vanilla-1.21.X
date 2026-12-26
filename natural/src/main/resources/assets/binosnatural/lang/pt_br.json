@@ -1,4 +1,7 @@
 {
+  "item.binosnatural.transition_brush": "Pincel de Transição",
+  "item.binosnatural.transition_brush.use": "Usar num bloco natural: mistura com os vizinhos",
+  "item.binosnatural.transition_brush.sneak": "Agachado: desfaz a mistura",
   "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
   "binosnatural.relief": "Relevo do Natural+",
   "binosnatural.relief.description": "Serras, colinas, dunas, cânions e mar mais fundo. Só em mundo novo",
