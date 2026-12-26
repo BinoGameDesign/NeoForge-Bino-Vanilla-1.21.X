@@ -4,7 +4,16 @@ import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.RegistryLayer;
+import net.minecraft.server.packs.PackLocationInfo;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.PathPackResources;
+import net.minecraft.server.packs.repository.PackSource;
+import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
@@ -18,6 +27,7 @@ import net.minecraft.world.level.levelgen.RandomState;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.HashSet;
+import java.util.Optional;
 import java.util.Set;
 
 // Confere as contas sem abrir o jogo: gradlew :distant:selfCheck
@@ -39,14 +49,14 @@ public final class SelfCheck {
         // um chunk em coordenada negativa: guarda, reduz ate o nivel 6, grava e le de volta
         Path dir = Files.createTempDirectory("distant");
         Set<Long> changed = new HashSet<>();
-        LodStore store = new LodStore(dir, Level.OVERWORLD, changed::add);
+        LodStore store = new LodStore(dir, Level.OVERWORLD, 7, changed::add);
         long[][] chunk = new long[256][];
         for (int i = 0; i < 256; i++) chunk[i] = new long[]{Span.of(70, 68, 0x55AA33, grass, 0), Span.of(68, -64, 0x808080, Materials.STONE, 0)};
         store.putChunk(-1, -5, chunk);
         check(changed.size() == 7, "niveis avisados: " + changed.size());
         check(store.hasChunk(-1, -5) && !store.hasChunk(0, -5), "hasChunk");
         store.close();
-        store = new LodStore(dir, Level.OVERWORLD, k -> { throw new AssertionError("mudou sem mudar"); });
+        store = new LodStore(dir, Level.OVERWORLD, 7, k -> { throw new AssertionError("mudou sem mudar"); });
         for (int l = 0; l <= 6; l++) {
             Section s = store.get(l, -16 >> 6 + l, -80 >> 6 + l);
             int i = (-80 >> l & 63) * 64 + (-16 >> l & 63);
@@ -54,6 +64,20 @@ public final class SelfCheck {
         }
         store.putChunk(-1, -5, chunk);   // igual: nao pode avisar nada
         store.close();
+        store = new LodStore(dir, Level.OVERWORLD, 8, k -> {});
+        check(!store.hasChunk(-1, -5), "outro gerador: o terreno gravado tinha que ser refeito");
+        store.close();
+
+        // tronco: separado do chao, e de longe some dentro da copa
+        var tags = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);   // sem mundo aberto nao ha tags
+        tags.setAccessible(true);
+        tags.invoke(Blocks.BIRCH_LOG.builtInRegistryHolder(), java.util.List.of(net.minecraft.tags.BlockTags.LOGS));
+        long[] tree = new ColumnScan((m, b, x, y, z) -> m, -64, false).column(y -> (y >= 76 ? Blocks.BIRCH_LEAVES : y >= 70 ? Blocks.BIRCH_LOG : Blocks.DIRT).defaultBlockState(), y -> null, 80, 0, 0);
+        int log = Materials.id(Blocks.BIRCH_LOG.defaultBlockState());
+        check(tree.length > 2 && Span.material(tree[1]) == log && Span.bottom(tree[1]) == 70, "tronco separado do chao");
+        long[] far = Section.fit(tree.clone(), 4);
+        check(Span.bottom(far[0]) == Span.top(far[1]) && Span.top(far[1]) <= 70, "copa ate o chao");
+        for (long s : far) check(Span.material(s) != log, "tronco distante");
 
         // faces: planicie lisa vira 16 faces por quadro (com textura, uma face junta ate 4 blocos); um degrau ganha uma parede para cada lado que cai
         Section flat = new Section(0, 0, 0);
@@ -74,17 +98,18 @@ public final class SelfCheck {
                 r.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
         RandomState random = RandomState.create(r.asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, 26);
         Guess guess = new Guess(gen, random, LevelHeightAccessor.create(-64, 384), (m, b, x, y, z) -> m * 7919 & 0xFFFFFF);
-        // a altura rapida tem que bater com a do jogo
-        Heights fast = new Heights(random, ((NoiseBasedChunkGenerator) gen).generatorSettings().value().noiseSettings());
-        int same = 0, near = 0;
-        for (int i = 0; i < 400; i++) {
-            int x = (i % 20 - 10) * 292, z = (i / 20 - 10) * 292;
-            int d = Math.abs(fast.applyAsInt(x, z) - gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, LevelHeightAccessor.create(-64, 384), random));
-            if (d == 0) same++;
-            if (d <= 2) near++;
+        heights(gen, random, "do jogo");
+        // e com o relevo do Natural+
+        var pack = new PathPackResources(new PackLocationInfo("relevo", Component.empty(), PackSource.BUILT_IN, Optional.empty()), Path.of(System.getProperty("relevo")));
+        try (var manager = new MultiPackResourceManager(PackType.SERVER_DATA, java.util.List.of(ServerPacksSource.createVanillaPackSource(), pack))) {
+            var n = RegistryDataLoader.load(manager, RegistryLayer.createRegistryAccess().getAccessForLoading(RegistryLayer.WORLDGEN), RegistryDataLoader.WORLDGEN_REGISTRIES);
+            ChunkGenerator other = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
+                    n.registryOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getHolderOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)),
+                    n.registryOrThrow(Registries.NOISE_SETTINGS).getHolderOrThrow(NoiseGeneratorSettings.OVERWORLD));
+            RandomState dice = RandomState.create(n.asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, 26);
+            heights(other, dice, "do Natural+");
+            check(guess.stamp() != new Guess(other, dice, LevelHeightAccessor.create(-64, 384), (m, b, x, y, z) -> 0).stamp(), "relevo novo com o mesmo carimbo");
         }
-        System.out.printf("altura rapida: %d%% igual, %d%% ate 2 blocos%n", same / 4, near / 4);
-        check(near >= 380, "a altura rapida nao bate com a do jogo");
         guess.columns(4, 9, 9, new byte[4096]);   // aquece
         for (int l = 0; l <= 6; l++) {
             long t = System.nanoTime();
@@ -107,6 +132,19 @@ public final class SelfCheck {
             System.out.printf("nivel %d: estimativa %d ms, faces %d em %d ms, alturas %d a %d%n", l, ms, n[0], (System.nanoTime() - t2) / 1_000_000, low, high);
         }
         System.out.println("SelfCheck OK");
+    }
+
+    private static void heights(ChunkGenerator gen, RandomState random, String which) {
+        Heights fast = new Heights(random, ((NoiseBasedChunkGenerator) gen).generatorSettings().value().noiseSettings());
+        int same = 0, near = 0;
+        for (int i = 0; i < 400; i++) {
+            int x = (i % 20 - 10) * 292, z = (i / 20 - 10) * 292;
+            int d = Math.abs(fast.applyAsInt(x, z) - gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, LevelHeightAccessor.create(-64, 384), random));
+            if (d == 0) same++;
+            if (d <= 2) near++;
+        }
+        System.out.printf("altura rapida, relevo %s: %d%% igual, %d%% ate 2 blocos%n", which, same / 4, near / 4);
+        check(near >= 380, "a altura rapida nao bate com a do relevo " + which);
     }
 
     private static int faces(Section s, int tx, int tz, int side) {

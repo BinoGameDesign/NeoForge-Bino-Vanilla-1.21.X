@@ -87,5 +87,7 @@ record Ground(int top, int under, int leaf, float trees, int height, float radiu
     private static void put(Ground g, ResourceKey<Biome>... biomes) { for (ResourceKey<Biome> b : biomes) TABLE.put(b, g); }
 
     static boolean leaves(BlockState s) { return s.getBlock() instanceof LeavesBlock || s.is(BlockTags.LEAVES); }
+    static boolean trunk(BlockState s) { return s.is(BlockTags.LOGS); }
+    static boolean trunk(int material) { return trunk(Materials.state(material)); }
     static boolean leaves(int material) { return leaves(Materials.state(material)); }
 }

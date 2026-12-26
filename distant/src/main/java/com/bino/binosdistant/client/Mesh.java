@@ -33,9 +33,11 @@ final class Mesh implements AutoCloseable {
         private final float u0, u1, v0, v1;
         private final BlockPaint paint;
         private final boolean textured;
+        private final float over;
         private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
-        Part(int tiles, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, boolean textured) {
+        Part(int tiles, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, boolean textured, int level) {
+            over = 0.005f * (1 << level);
             start = new int[tiles + 1];
             this.pack = pack;
             this.ids = ids;
@@ -52,7 +54,8 @@ final class Mesh implements AutoCloseable {
             boolean flat = side == Mesher.UP || side == Mesher.DOWN;
             BlockPaint.Look look = paint.look(mat, flat);
             int rgb = Span.rgb(s), r = rgb >> 16, g = rgb >> 8 & 255, b = rgb & 255;
-            if (textured) {   // a textura ja traz a cor dela: o vertice leva so o tom que falta
+            boolean image = textured && look.full() || Span.water(s);
+            if (image) {   // a textura ja traz a cor dela: o vertice leva so o tom que falta
                 r = look.own() ? Math.min(255, r * 255 / look.r()) : 235;
                 g = look.own() ? Math.min(255, g * 255 / look.g()) : 235;
                 b = look.own() ? Math.min(255, b * 255 / look.b()) : 235;
@@ -61,7 +64,7 @@ final class Mesh implements AutoCloseable {
             int c = 255 << 24 | (int) (r * k) << 16 | (int) (g * k) << 8 | (int) (b * k), light = LightTexture.pack(Span.light(s), 15);
             low = Math.min(low, y0);
             high = Math.max(high, y1);
-            if (!textured && !Span.water(s)) {
+            if (!image) {
                 face(side, x0, y0, z0, x1, y1, z1, c, light, u0, u1, v0, v1);
                 return;
             }
@@ -76,6 +79,10 @@ final class Mesh implements AutoCloseable {
         }
 
         private void face(int side, float x0, float y0, float z0, float x1, float y1, float z1, int c, int light, float ua, float ub, float va, float vb) {
+            // cada face passa um fio da vizinha: faces de tamanhos diferentes lado a lado deixavam pontinhos abertos entre elas
+            if (x0 != x1) { x0 -= over; x1 += over; }
+            if (y0 != y1) { y0 -= over; y1 += over; }
+            if (z0 != z1) { z0 -= over; z1 += over; }
             float[] p = switch (side) {   // sempre no sentido contrario ao relogio, visto de fora, comecando em cima a esquerda
                 case Mesher.UP -> new float[]{x0, y0, z0, x0, y0, z1, x1, y0, z1, x1, y0, z0};
                 case Mesher.DOWN -> new float[]{x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1};
@@ -119,15 +126,15 @@ final class Mesh implements AutoCloseable {
     final int side;   // quadros por lado
     float low, high;
 
-    private Mesh(int side, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, boolean textured) {
+    private Mesh(int side, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, int level) {
         this.side = side;
-        solid = new Part(side * side, pack, ids, white, paint, textured);
-        water = new Part(side * side, pack, ids, white, paint, true);   // a transparencia da agua vem da textura
+        solid = new Part(side * side, pack, ids, white, paint, level <= Mesher.TEXTURED, level);
+        water = new Part(side * side, pack, ids, white, paint, true, level);   // a transparencia da agua vem da textura
     }
 
     static Mesh build(Section s, int minY, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint) {
         int side = Section.SIZE / Mesher.tileCells(s.level);
-        Mesh m = new Mesh(side, pack, ids, white, paint, s.level <= Mesher.TEXTURED);
+        Mesh m = new Mesh(side, pack, ids, white, paint, s.level);
         s = Mesher.light(s);
         try {
             for (int t = 0; t < side * side; t++) {

@@ -17,7 +17,7 @@ import java.util.Map;
 public final class Section {
     public static final int SIZE = 64, MAX_LEVEL = 6;
     static final byte UNKNOWN = 0, GUESS = 1, REAL = 2;   // REAL = blocos de verdade; GUESS = estimado pela semente do mundo
-    private static final int FORMAT = 3;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
+    private static final int FORMAT = 4;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
 
     public final int level, x, z;
     final long[][] cols = new long[SIZE * SIZE][];
@@ -91,10 +91,11 @@ public final class Section {
             col[i] = Span.withBottom(a, cut);
             col[i + 1] = Span.withTop(b, cut);
         }
-        // de longe a copa encosta no chao: senao a floresta vira uma placa no ar
+        // de longe a copa encosta no chao: senao a floresta vira uma placa no ar. O tronco some: teria a largura da celula
         if (cell >= 4 && col.length > 1 && Ground.leaves(Span.material(col[0]))) {
             int floor = col.length - 1;
             while (floor > 1 && Span.top(col[floor]) == Span.bottom(col[floor - 1])) floor--;
+            while (floor < col.length - 1 && Ground.trunk(Span.material(col[floor]))) floor++;
             if (Span.top(col[floor]) <= Span.bottom(col[0]) && !Span.water(col[floor])) {
                 long[] out = new long[col.length - floor + 1];
                 out[0] = Span.withBottom(col[0], Span.top(col[floor]));

@@ -23,8 +23,11 @@ final class Store {
     private final RegionStorageInfo info;
     private final LinkedHashMap<Long, RegionFile> files = new LinkedHashMap<>(16, 0.75f, true);
 
-    Store(Path dir, ResourceKey<Level> dimension) {
+    private final int stamp;   // de que gerador veio a estimativa: se ele mudar, o pedaco gravado e' ignorado e refeito
+
+    Store(Path dir, ResourceKey<Level> dimension, int stamp) {
         this.dir = dir;
+        this.stamp = stamp;
         this.info = new RegionStorageInfo("distant", dimension, "distant");
     }
 
@@ -49,7 +52,7 @@ final class Store {
         try {
             RegionFile f = file(level, pos, false);
             if (f != null) try (DataInputStream in = f.getChunkDataInputStream(pos)) {
-                if (in != null) return Section.read(level, x, z, in);
+                if (in != null && in.readInt() == stamp) return Section.read(level, x, z, in);
             }
         } catch (Exception e) {
             BinosDistant.LOGGER.warn("Distant+: pedaco {} {} {} ilegivel, vai ser refeito", level, x, z, e);
@@ -60,6 +63,7 @@ final class Store {
     void write(Section s) {
         ChunkPos pos = new ChunkPos(s.x, s.z);
         try (DataOutputStream out = file(s.level, pos, true).getChunkDataOutputStream(pos)) {
+            out.writeInt(stamp);
             s.write(out);
             s.dirty = false;
         } catch (IOException e) {

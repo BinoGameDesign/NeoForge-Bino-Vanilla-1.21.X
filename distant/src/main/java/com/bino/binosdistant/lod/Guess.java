@@ -39,6 +39,13 @@ public final class Guess {
                 : (x, z) -> generator.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, random));   // superplano, gerador de mod
     }
 
+    /** muda quando o gerador muda (outra versao do relevo, outro datapack) */
+    public int stamp() {
+        int s = 1;
+        for (int i = 0; i < 24; i++) s = s * 31 + (floating ? 0 : heights.get().applyAsInt((i % 6 - 3) * 1732, (i / 6 - 2) * 1732));
+        return s;
+    }
+
     /** as 4096 colunas de um pedaco; so preenche onde want[i] == UNKNOWN */
     long[][] columns(int lod, int sx, int sz, byte[] want) {
         int cell = 1 << lod, x0 = sx * Section.SIZE * cell, z0 = sz * Section.SIZE * cell;

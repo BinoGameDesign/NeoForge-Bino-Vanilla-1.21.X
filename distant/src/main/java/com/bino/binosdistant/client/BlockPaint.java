@@ -47,8 +47,9 @@ final class BlockPaint implements Paint {
         return (rgb >> 16) * (tint >> 16 & 255) / 255 << 16 | (rgb >> 8 & 255) * (tint >> 8 & 255) / 255 << 8 | (rgb & 255) * (tint & 255) / 255;
     }
 
-    /** textura de um lado do bloco: onde esta no atlas e a cor media. own = usa a cor da coluna (a mesma textura do topo, ou com tom de bioma) */
-    record Look(float u0, float u1, float v0, float v1, int r, int g, int b, boolean own) {
+    /** textura de um lado do bloco: onde esta no atlas e a cor media. own = usa a cor da coluna (a mesma textura do topo, ou com tom de bioma).
+     *  full = sem furos: textura furada (folhas) deixaria ver o ceu atraves da copa, que por dentro e' oca */
+    record Look(float u0, float u1, float v0, float v1, int r, int g, int b, boolean own, boolean full) {
         int rgb() { return r << 16 | g << 8 | b; }
     }
 
@@ -63,7 +64,13 @@ final class BlockPaint implements Paint {
         TextureAtlasSprite up = sprite(s), sprite = q == null ? up : q.getSprite();
         int c = (int) average(s, sprite, 0) & 0xFFFFFF;
         return in[material] = new Look(sprite.getU(0.01f), sprite.getU(0.99f), sprite.getV(0.01f), sprite.getV(0.99f),
-                Math.max(1, c >> 16), Math.max(1, c >> 8 & 255), Math.max(1, c & 255), sprite == up || q.isTinted());
+                Math.max(1, c >> 16), Math.max(1, c >> 8 & 255), Math.max(1, c & 255), sprite == up || q.isTinted(), full(sprite));
+    }
+
+    private static boolean full(TextureAtlasSprite sprite) {
+        SpriteContents c = sprite.contents();
+        for (int y = 0; y < c.height(); y++) for (int x = 0; x < c.width(); x++) if (c.getOriginalImage().getPixelRGBA(x, y) >>> 24 < 26) return false;
+        return true;
     }
 
     private static BakedQuad quad(BlockState s, Direction side) {

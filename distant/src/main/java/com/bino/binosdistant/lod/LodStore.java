@@ -19,8 +19,8 @@ public final class LodStore {
     private final LinkedHashMap<Long, Section> memory = new LinkedHashMap<>(64, 0.75f, true);
     private boolean closed;
 
-    public LodStore(Path dir, ResourceKey<Level> dimension, LongConsumer changed) {
-        this.disk = new Store(dir, dimension);
+    public LodStore(Path dir, ResourceKey<Level> dimension, int stamp, LongConsumer changed) {
+        this.disk = new Store(dir, dimension, stamp);
         this.changed = changed;
     }
 

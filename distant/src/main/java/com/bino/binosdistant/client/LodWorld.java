@@ -104,14 +104,14 @@ final class LodWorld implements AutoCloseable {
             dir = mc.gameDirectory.toPath().resolve(BinosDistant.MOD_ID).resolve((data == null ? "servidor" : data.ip).replaceAll("[^A-Za-z0-9._-]", "_"));
         }
         dir = dir.resolve(dim.getNamespace() + "_" + dim.getPath().replace('/', '_')).normalize();
-        store = new LodStore(dir, level.dimension(), k -> {
-            stale.add(k);
-            shadows.changed(k);
-        });
         // shortcut: as cores ja gravadas nao mudam com outro resource pack; so quando o chunk for visto de novo
         paint = new BlockPaint();
         var gen = server == null ? null : server.getChunkSource().getGenerator();
         guess = server == null || !DistantConfig.generate() ? null : new Guess(gen, server.getChunkSource().randomState(), server, paint);
+        store = new LodStore(dir, level.dimension(), guess == null ? 0 : guess.stamp(), k -> {
+            stale.add(k);
+            shadows.changed(k);
+        });
         reader = server == null ? null : new WorldReader(server);
         scan = new ColumnScan(paint, level.getMinBuildHeight(), server != null ? gen.getSeaLevel() <= level.getMinBuildHeight()
                 : level.dimension() == net.minecraft.world.level.Level.END);

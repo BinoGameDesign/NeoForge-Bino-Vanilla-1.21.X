@@ -52,7 +52,7 @@ public final class ColumnScan {
     long[] column(Blocks blocks, java.util.function.IntFunction<Biome> biome, int top, int x, int z) {
         LongArrayList out = new LongArrayList(4);
         BlockState cover = null;       // neve fina ou tapete em cima do proximo bloco solido
-        int glow = 0, run = 0;         // run: 0 ar, 1 agua, 2 folhas, 3 solido
+        int glow = 0, run = 0;         // run: 0 ar, 1 agua, 2 folhas, 3 solido, 4 tronco (separado do chao: senao a coluna inteira vira madeira)
         int start = 0, first = Integer.MIN_VALUE, surface = 0, below = 0;
         for (int y = top - 1; y >= minY; y--) {
             BlockState s = blocks.at(y);
@@ -91,7 +91,7 @@ public final class ColumnScan {
         if (f.is(FluidTags.WATER)) return 1;
         if (!f.isEmpty()) return 3;   // lava
         if (Ground.leaves(s)) return 2;
-        return s.blocksMotion() ? 3 : 0;
+        return Ground.trunk(s) ? 4 : s.blocksMotion() ? 3 : 0;
     }
 
     private void close(LongArrayList out, int run, int top, int bottom, int surface, int below, int glow, int x, int z, java.util.function.IntFunction<Biome> biome) {

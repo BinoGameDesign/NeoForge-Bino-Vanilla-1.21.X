@@ -112,6 +112,7 @@ tasks.register('selfCheck', JavaExec) {
             fileTree('build/moddev/artifacts') { include '*client-extra*.jar' }   // os textos do jogo
     mainClass = 'com.bino.binosdistant.lod.SelfCheck'
     jvmArgs '-ea'
+    systemProperty 'relevo', rootProject.file('natural/src/main/resources/relevo').absolutePath
     workingDir = temporaryDir   // o jogo cria uma pasta logs
 }
 
