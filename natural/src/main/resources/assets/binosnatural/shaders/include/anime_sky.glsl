@@ -8,7 +8,8 @@ uniform vec3 CloudDark;   // sombra, corpo e borda iluminada das nuvens
 uniform vec3 CloudMid;
 uniform vec3 CloudLight;
 uniform float CloudTime;  // segundos: nuvens mudando de forma
-uniform float SunCover;   // 1 = sol atras de uma nuvem da frente
+uniform float SunCover;   // 1 = sol (de noite, a lua) atras de uma nuvem da frente
+uniform float MoonFull;   // 1 = lua cheia, 0 = nova
 
 float hash(ivec2 c, int salt) {
     uint n = uint(c.x) * 374761393u + uint(c.y) * 668265263u + uint(salt) * 2246822519u;
@@ -31,6 +32,8 @@ float puffNoise(vec3 p) {
 float sunLow() { return exp(-SunDir.y * SunDir.y * 14.0); }
 
 vec3 sunHalo() { return mix(vec3(0.75, 0.85, 0.90), vec3(1.0, 0.56, 0.26), sunLow()) * smoothstep(-0.12, 0.0, SunDir.y); }
+
+vec3 moonHalo() { return vec3(0.34, 0.54, 0.86) * MoonFull * smoothstep(0.02, 0.14, -SunDir.y); }
 
 // g = cinza da textura
 vec3 cloudColor(float g, vec3 dir) {

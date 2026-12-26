@@ -43,12 +43,12 @@ void main() {
     vec2 slope = vec2(body(edge + vec2(0.02, 0.0)) - body(edge - vec2(0.02, 0.0)), body(edge - vec2(0.0, 0.04)) - body(edge + vec2(0.0, 0.04)));
     g = clamp(g - 0.20 * dot(slope, toLight), 0.0, 1.0);
 
-    // na frente do sol: o meio escurece, a beirada fina acende e o disco nao atravessa
-    float mu = max(dot(dir, SunDir), 0.0);
+    // na frente do sol ou da lua: o meio escurece, a beirada fina acende e o disco nao atravessa
+    float mu = max(dot(dir, light), 0.0);
     float front = step(0.4, amount);
     g *= 1.0 - 0.30 * pow(mu, 60.0) * deep * front;
     vec3 c = mix(cloudColor(g, dir), Haze, 0.35 * smoothstep(0.55, 0.20, dir.y));
-    c += sunHalo() * pow(mu, 45.0) * (1.0 - smoothstep(0.35, 0.95, deep)) * 0.55;
+    c += (sunHalo() + moonHalo()) * pow(mu, 45.0) * (1.0 - smoothstep(0.35, 0.95, deep)) * 0.55;
     a *= mix(amount, 1.0, front * pow(mu, 250.0));
     a *= skyMask(gl_FragCoord.xy / ScreenSize, dir);
     fragColor = vec4(c * a, a);

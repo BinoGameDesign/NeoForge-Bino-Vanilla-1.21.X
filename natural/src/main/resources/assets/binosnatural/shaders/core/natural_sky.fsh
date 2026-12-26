@@ -137,7 +137,7 @@ void main() {
     if (turn.x > 0.0) c = mix(c, sunColor, (1.0 - smoothstep(0.0455, 0.0480, length(disc(turn, 1.0)))) * sunUp);
     // lua com as fases do jogo
     if (moonUp > 0.0) {
-        c += vec3(0.30, 0.50, 0.80) * pow(max(-turn.x, 0.0), 120.0) * (0.10 + 0.40 * full) * moonUp;
+        c += vec3(0.30, 0.50, 0.80) * pow(max(-turn.x, 0.0), 120.0) * (0.10 + 0.40 * full) * moonUp * (1.0 - 0.6 * SunCover);
         float bulge = sqrt(max(1.0 - dot(q, q), 0.0));
         float lit = smoothstep(-0.04, 0.10, q.x * sin(MoonPhase * 6.2831853) + bulge * cos(MoonPhase * 6.2831853));
         c = mix(c, mix(c * 0.85, vec3(1.0, 0.98, 0.88), lit), moon * moonUp);

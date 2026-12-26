@@ -236,17 +236,19 @@ public final class AnimeSky {
         rayDepth = depth;
     }
 
-    /** raios de sol por entre as nuvens do alto: depois de tudo, inclusive do mar */
+    /** raios de sol ou de luar por entre as nuvens do alto: depois de tudo, inclusive do mar */
     public static void drawRays() {
         ClientLevel level = Minecraft.getInstance().level;
         int depth = rayDepth;
         rayDepth = -1;
         if (depth < 0 || level == null) return;
         float sunA = level.getSunAngle(pt), sunX = -Mth.sin(sunA), sunY = Mth.cos(sunA);
-        Vector4f sun = viewProj.transform(new Vector4f(sunX * 100, sunY * 100, 0, 1));
-        // de costas para o sol nao ha raios; perto dos 90 graus eles somem aos poucos
-        float facing = -(invView.m20() * sunX + invView.m21() * sunY);
-        float strength = Math.max(cover, 0.8f * clouded) * Mth.clamp((facing - 0.15f) / 0.35f, 0f, 1f) * Mth.clamp(sunY / 0.1f, 0f, 1f) * (1 - level.getRainLevel(pt));
+        float side = sunY >= 0 ? 1 : -1;   // de noite, a lua: o lado oposto
+        Vector4f sun = viewProj.transform(new Vector4f(side * sunX * 100, side * sunY * 100, 0, 1));
+        // de costas para a luz nao ha raios; perto dos 90 graus eles somem aos poucos
+        float facing = -side * (invView.m20() * sunX + invView.m21() * sunY);
+        float strength = Math.max(cover, 0.8f * clouded) * Mth.clamp((facing - 0.15f) / 0.35f, 0f, 1f) * Mth.clamp(side * sunY / 0.1f, 0f, 1f) * (1 - level.getRainLevel(pt))
+                * (side > 0 ? 1 : 0.55f * power(level));
         if (strength < 0.01f || sun.w <= 0) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
         cloudMask = small(cloudMask, main.width / 4, main.height / 4);
@@ -355,7 +357,7 @@ public final class AnimeSky {
         BufferUploader.drawWithShader(bb.buildOrThrow());
     }
 
-    // ---- sol tampado
+    // ---- sol ou lua tampados: vale o que estiver acima do horizonte
     private static final int FINE = 64;   // amostras por nuvem na largura (metade na altura)
     private static byte[] cloudAlpha;     // sky_clouds.png reduzida, para saber o que esta na frente do sol
     private static float cover, clouded;   // nuvem na frente do disco; nuvem na frente ou em volta (raios de sol)
@@ -378,10 +380,14 @@ public final class AnimeSky {
         }
     }
 
-    /** quanto do sol esta atras das nuvens da frente: media de 9 pontos, espalhados por spread (radianos) */
+    /** forca da luz: o sol vale 1; a lua, conforme a fase (nova = 0) */
+    private static float power(ClientLevel level) {
+        return Mth.cos(level.getSunAngle(pt)) >= 0 ? 1 : 0.5f + 0.5f * Mth.cos(level.getMoonPhase() / 8f * Mth.TWO_PI);
+    }
+
+    /** quanto do sol (ou da lua, no lado oposto) esta atras das nuvens da frente: media de 9 pontos, espalhados por spread (radianos) */
     private static float sunCovered(float sunA, double t, float spread) {
-        float height = (float) Math.asin(Mth.clamp(Mth.cos(sunA), -1f, 1f)), east = -Mth.sin(sunA) >= 0 ? 0 : Mth.PI;
-        if (height <= 0) return 0;
+        float height = (float) Math.asin(Mth.clamp(Math.abs(Mth.cos(sunA)), 0f, 1f)), east = -Mth.sin(sunA) * Mth.cos(sunA) >= 0 ? 0 : Mth.PI;
         if (cloudAlpha == null) loadAlpha();
         float sum = 0;
         for (int i = 0; i < 9; i++) {
@@ -399,7 +405,7 @@ public final class AnimeSky {
 
     /** sem shaderpack: a luz do dia cai um pouco com o sol tampado (SkyColorMixin). Com shaderpack, o natural_sky escurece a imagem. */
     public static float dimDay(ClientLevel level, float light) {
-        return cover > 0 && on(level) && !OceanClient.irisShaders() ? light * (1 - 0.22f * cover) : light;
+        return cover > 0 && on(level) && !OceanClient.irisShaders() ? light * (1 - 0.22f * cover * power(level)) : light;
     }
 
     private static void draw(ClientLevel level, int depth) {
@@ -417,10 +423,11 @@ public final class AnimeSky {
             s.safeGetUniform("Fade").set(fade);
             s.safeGetUniform("CloudTime").set((float) wrap(t, 72000));
             s.safeGetUniform("SunCover").set(cover);
+            s.safeGetUniform("MoonFull").set(0.5f + 0.5f * Mth.cos(level.getMoonPhase() / 8f * Mth.TWO_PI));
             s.safeGetUniform("UseDepth").set(depth >= 0 ? 1f : 0f);
             s.setSampler("SceneDepth", depth >= 0 ? depth : cloudsId);
         }
-        shader.safeGetUniform("Shade").set(depth >= 0 ? 0.16f * cover * open : 0f);   // open: nada de escurecer dentro de casa ou caverna
+        shader.safeGetUniform("Shade").set(depth >= 0 ? 0.16f * cover * open * power(level) : 0f);   // open: nada de escurecer dentro de casa ou caverna
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);
         color(shader, "Zenith", look.zenith);
