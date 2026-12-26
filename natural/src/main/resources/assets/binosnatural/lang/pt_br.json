@@ -24,6 +24,5 @@
   "binosnatural.config.foliage_auto": "Qualidade automática (FPS baixo)",
   "binosnatural.configuration.ceu": "Céu",
   "binosnatural.config.sky": "Céu de anime",
-  "binosnatural.config.sky_shaders": "Céu de anime com shaderpack (Iris)",
-  "binosnatural.config.sky_horizon": "Mar e campos pintados no horizonte"
+  "binosnatural.config.sky_shaders": "Céu de anime com shaderpack (Iris)"
 }

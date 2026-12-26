@@ -12,7 +12,6 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
@@ -35,7 +34,7 @@ import org.lwjgl.opengl.GL30;
 
 import java.io.IOException;
 
-// Ceu de anime do mundo normal (26/12): azul forte, nuvens pintadas que andam, sol redondo e, no horizonte, mar e campos.
+// Ceu de anime do mundo normal (26/12): azul forte, nuvens pintadas que andam, sol redondo.
 //  - Sem shaderpack: desenha logo depois do ceu do jogo, antes do terreno (e do terreno distante do Vanilla+).
 //  - Com shaderpack: desenha no fim do quadro, so onde a profundidade do Iris diz que nao ha nada (como o mar), de dia.
 //    A noite fica com o ceu do shaderpack.
@@ -54,7 +53,7 @@ public final class AnimeSky {
 
     private static ShaderInstance shader;
     private static final Matrix4f invProj = new Matrix4f(), invView = new Matrix4f();
-    private static float pt, seam = 192;
+    private static float pt;
     private static boolean pending;   // com shaderpack: desenhar no fim do quadro
 
     @SubscribeEvent
@@ -103,12 +102,6 @@ public final class AnimeSky {
         e.setBlue((float) c.z);
     }
 
-    // onde o terreno some (o terreno distante do Vanilla+ leva a neblina mais longe)
-    @SubscribeEvent(priority = EventPriority.LOWEST, receiveCanceled = true)
-    public static void onFog(ViewportEvent.RenderFog e) {
-        if (e.getMode() == FogRenderer.FogMode.FOG_TERRAIN) seam = Math.max(32f, e.getFarPlaneDistance());
-    }
-
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onStage(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
@@ -121,7 +114,7 @@ public final class AnimeSky {
         invProj.set(e.getProjectionMatrix()).invert();
         invView.set(e.getModelViewMatrix()).invert();
         if (iris) pending = true;
-        else draw(level, e.getCamera().getPosition(), -1);
+        else draw(level, -1);
     }
 
     /** fim do desenho do mundo (GameRendererOceanMixin): com shaderpack, o ceu entra por cima da imagem pronta */
@@ -132,19 +125,16 @@ public final class AnimeSky {
         int depth = IrisDepth.main();
         if (depth < 0) return;
         mc.getMainRenderTarget().bindWrite(true);
-        draw(mc.level, mc.gameRenderer.getMainCamera().getPosition(), depth);
+        draw(mc.level, depth);
     }
 
-    private static void draw(ClientLevel level, Vec3 cam, int depth) {
+    private static void draw(ClientLevel level, int depth) {
         float fade = 1 - level.getRainLevel(pt), sunY = sunY(level, pt), sunA = level.getSunAngle(pt);
         if (fade <= 0.004f) return;
         double t = (level.getGameTime() + (double) pt) / 20.0;
         Vec3 haze = haze(sunY);
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);
-        shader.safeGetUniform("CamMod").set((float) wrap(cam.x, 65536), (float) wrap(cam.z, 65536));
-        shader.safeGetUniform("Height").set((float) Math.max(8, cam.y - level.getSeaLevel()));
-        shader.safeGetUniform("SeamDist").set(seam);
         shader.safeGetUniform("SunDir").set(-Mth.sin(sunA), sunY, 0f);
         shader.safeGetUniform("Haze").set((float) haze.x, (float) haze.y, (float) haze.z);
         // repete a cada 2: os riscos usam metade do deslocamento e tambem precisam fechar a volta
@@ -152,7 +142,6 @@ public final class AnimeSky {
         shader.safeGetUniform("Day").set(day(sunY));
         shader.safeGetUniform("Dusk").set(dusk(sunY));
         shader.safeGetUniform("Fade").set(fade);
-        shader.safeGetUniform("Land").set(NaturalConfig.skyHorizon() ? 1f : 0f);
         shader.safeGetUniform("UseDepth").set(depth >= 0 ? 1f : 0f);
         int cloudsId = mipmapped(CLOUDS);
         shader.setSampler("CumulusTex", id(CUMULUS));

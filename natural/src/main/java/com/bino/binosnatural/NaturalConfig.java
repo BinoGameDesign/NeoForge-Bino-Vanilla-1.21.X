@@ -11,7 +11,7 @@ public final class NaturalConfig {
     private static final ModConfigSpec.BooleanValue OCEAN_RENDER, OCEAN_SHADERS;
     private static final ModConfigSpec.DoubleValue WAVE_SCALE;
     private static final ModConfigSpec.BooleanValue FOLIAGE, PLANTS, TRAIL, LIFE, EXTRAS, SHADOWS, AUTO;
-    private static final ModConfigSpec.BooleanValue SKY, SKY_SHADERS, SKY_HORIZON;
+    private static final ModConfigSpec.BooleanValue SKY, SKY_SHADERS;
     private static final ModConfigSpec.DoubleValue DENSITY, HEIGHT, WIND;
     private static final ModConfigSpec.IntValue DISTANCE, RECOVER;
 
@@ -50,7 +50,6 @@ public final class NaturalConfig {
         SKY = c.comment("Ceu de anime: azul forte e nuvens pintadas (some na chuva)").translation("binosnatural.config.sky").define("ceuDeAnime", true);
         SKY_SHADERS = c.comment("Ceu de anime tambem com shaderpack (Iris), so de dia. Desligue para ver o ceu do shaderpack.")
                 .translation("binosnatural.config.sky_shaders").define("ceuComShader", true);
-        SKY_HORIZON = c.comment("Mar e campos pintados depois do fim do terreno").translation("binosnatural.config.sky_horizon").define("horizontePintado", true);
         c.pop();
         CLIENT_SPEC = c.build();
     }
@@ -66,7 +65,6 @@ public final class NaturalConfig {
     public static boolean oceanWithShaders() { return get(CLIENT_SPEC, OCEAN_SHADERS, true); }
     public static boolean sky() { return get(CLIENT_SPEC, SKY, false); }
     public static boolean skyWithShaders() { return get(CLIENT_SPEC, SKY_SHADERS, true); }
-    public static boolean skyHorizon() { return get(CLIENT_SPEC, SKY_HORIZON, true); }
     public static double waveScale() {
         try { return COMMON_SPEC.isLoaded() ? WAVE_SCALE.get() : 1.0; } catch (Throwable t) { return 1.0; }
     }

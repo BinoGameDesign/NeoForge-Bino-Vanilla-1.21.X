@@ -63,31 +63,6 @@
       ]
     },
     {
-      "name": "CamMod",
-      "type": "float",
-      "count": 2,
-      "values": [
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "Height",
-      "type": "float",
-      "count": 1,
-      "values": [
-        0.0
-      ]
-    },
-    {
-      "name": "SeamDist",
-      "type": "float",
-      "count": 1,
-      "values": [
-        0.0
-      ]
-    },
-    {
       "name": "SunDir",
       "type": "float",
       "count": 3,
@@ -135,14 +110,6 @@
     },
     {
       "name": "Fade",
-      "type": "float",
-      "count": 1,
-      "values": [
-        0.0
-      ]
-    },
-    {
-      "name": "Land",
       "type": "float",
       "count": 1,
       "values": [
