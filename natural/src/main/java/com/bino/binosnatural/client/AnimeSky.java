@@ -7,6 +7,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
@@ -28,11 +29,17 @@ import net.neoforged.neoforge.client.event.RegisterShadersEvent;
 import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
 import net.neoforged.neoforge.client.event.ViewportEvent;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
 import org.lwjgl.opengl.GL30;
 
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Random;
 
 // Ceu de anime do mundo normal (26/12): nuvens pintadas que andam, sol e lua redondos, estrelas, e cores que mudam aos
 // poucos o dia inteiro (tabela LOOKS, tirada das referencias do Bino).
@@ -88,8 +95,34 @@ public final class AnimeSky {
         return a.mix(b, Mth.clamp((t - a.time) / (b.time - a.time), 0f, 1f));
     }
 
-    private static ShaderInstance shader;
-    private static final Matrix4f invProj = new Matrix4f(), invView = new Matrix4f();
+    // nuvens soltas do alto: espalhadas num teto a altura 1 que da a volta a cada AREA, andando com o vento
+    private static final float AREA = 8.4f, REACH = AREA / 2;
+    private static final int GRID = 9;
+
+    /** cell = qual das 16 nuvens da textura; size = largura no teto; tilt = inclinacao; squash = altura */
+    private record Puff(int cell, float x, float z, float size, float tilt, float squash) {
+        boolean wispy() { return cell == 3 || cell == 9 || cell == 14; }
+    }
+
+    private static final List<Puff> PUFFS = new ArrayList<>();
+    static {
+        Random r = new Random(26);
+        List<Integer> bag = new ArrayList<>();
+        for (int i = 0; i < GRID * GRID; i++) {
+            if (r.nextFloat() > 0.78f) continue;
+            if (bag.isEmpty()) {   // so repete um formato depois de usar todos
+                for (int c = 0; c < 16; c++) bag.add(c);
+                Collections.shuffle(bag, r);
+            }
+            float cell = AREA / GRID;
+            PUFFS.add(new Puff(bag.removeLast(), (i % GRID + 0.15f + 0.7f * r.nextFloat()) * cell, (i / GRID + 0.15f + 0.7f * r.nextFloat()) * cell,
+                    Mth.lerp(r.nextFloat() * r.nextFloat(), 0.75f, 2.1f), (r.nextFloat() - 0.5f) * 0.7f, 0.8f + 0.4f * r.nextFloat()));
+        }
+        PUFFS.sort(Comparator.comparing(p -> !p.wispy()));   // fiapos atras
+    }
+
+    private static ShaderInstance shader, cloudShader;
+    private static final Matrix4f invProj = new Matrix4f(), invView = new Matrix4f(), viewProj = new Matrix4f();
     private static float pt;
     private static boolean pending;   // com shaderpack: desenhar no fim do quadro
 
@@ -97,10 +130,12 @@ public final class AnimeSky {
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sky"), DefaultVertexFormat.POSITION), s -> shader = s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sky_cloud"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> cloudShader = s);
     }
 
     private static boolean on(ClientLevel level) {
-        return shader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
+        return shader != null && cloudShader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
                 && (NaturalConfig.skyWithShaders() || !OceanClient.irisShaders());
     }
 
@@ -137,6 +172,7 @@ public final class AnimeSky {
         pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
         invProj.set(e.getProjectionMatrix()).invert();
         invView.set(e.getModelViewMatrix()).invert();
+        viewProj.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
         if (iris) pending = true;
         else draw(level, -1);
     }
@@ -157,26 +193,31 @@ public final class AnimeSky {
         if (fade <= 0.004f) return;
         double t = (level.getGameTime() + (double) pt) / 20.0;
         Look look = look(level, pt);
+        int cloudsId = mipmapped(CLOUDS);
+        for (ShaderInstance s : new ShaderInstance[]{shader, cloudShader}) {
+            s.safeGetUniform("SunDir").set(-Mth.sin(sunA), Mth.cos(sunA), 0f);
+            color(s, "Haze", look.haze);
+            color(s, "CloudDark", look.cloudDark);
+            color(s, "CloudMid", look.cloudMid);
+            color(s, "CloudLight", look.cloudLight);
+            s.safeGetUniform("Fade").set(fade);
+            s.safeGetUniform("UseDepth").set(depth >= 0 ? 1f : 0f);
+            s.setSampler("SceneDepth", depth >= 0 ? depth : cloudsId);
+        }
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);
-        shader.safeGetUniform("SunDir").set(-Mth.sin(sunA), Mth.cos(sunA), 0f);
-        color("Zenith", look.zenith);
-        color("Middle", look.middle);
-        color("Low", look.low);
-        color("Haze", look.haze);
-        color("CloudDark", look.cloudDark);
-        color("CloudMid", look.cloudMid);
-        color("CloudLight", look.cloudLight);
+        color(shader, "Zenith", look.zenith);
+        color(shader, "Middle", look.middle);
+        color(shader, "Low", look.low);
         shader.safeGetUniform("Stars").set(look.stars);
         shader.safeGetUniform("MoonPhase").set(level.getMoonPhase() / 8f);
         shader.safeGetUniform("Time").set((float) wrap(t, 200 * Math.PI));
-        shader.safeGetUniform("Shift").set((float) wrap(t * 0.0011, 1), (float) wrap(t * 0.0006, 1), (float) wrap(t * 0.00012, 1));
-        shader.safeGetUniform("Fade").set(fade);
-        shader.safeGetUniform("UseDepth").set(depth >= 0 ? 1f : 0f);
-        int cloudsId = mipmapped(CLOUDS);
+        shader.safeGetUniform("Turn").set((float) wrap(t * 0.00012, 1));
         shader.setSampler("CumulusTex", id(CUMULUS));
-        shader.setSampler("CloudTex", cloudsId);
-        shader.setSampler("SceneDepth", depth >= 0 ? depth : cloudsId);
+        cloudShader.safeGetUniform("ViewProj").set(viewProj);
+        var target = Minecraft.getInstance().getMainRenderTarget();
+        cloudShader.safeGetUniform("ScreenSize").set((float) target.width, (float) target.height);
+        cloudShader.setSampler("CloudTex", cloudsId);
 
         RenderSystem.enableBlend();
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
@@ -189,25 +230,57 @@ public final class AnimeSky {
         bb.addVertex(1f, 1f, 0f);
         bb.addVertex(-1f, 1f, 0f);
         BufferUploader.drawWithShader(bb.buildOrThrow());
+        RenderSystem.disableCull();
+        RenderSystem.setShader(() -> cloudShader);
+        bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        for (Puff p : PUFFS) puff(bb, p, t);
+        MeshData puffs = bb.build();
+        if (puffs != null) BufferUploader.drawWithShader(puffs);
+        RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
     }
 
-    private static void color(String name, Vec3 c) { shader.safeGetUniform(name).set((float) c.x, (float) c.y, (float) c.z); }
+    /** uma nuvem do alto: de pe e virada para a camera (deitada no teto, ela ficaria achatada e esticada) */
+    private static void puff(BufferBuilder bb, Puff p, double t) {
+        float x = (float) wrap(p.x + t * 0.0028, AREA) - REACH, z = (float) wrap(p.z + t * 0.0015, AREA) - REACH;
+        float dist = Mth.sqrt(x * x + z * z);
+        float alpha = Mth.clamp((REACH - dist) / (REACH * 0.28f), 0f, 1f);
+        if (alpha <= 0) return;
+        Vector3f dir = new Vector3f(x, 1, z).normalize();
+        // "para cima" quase o zenite: exatamente nele, a nuvem giraria ao passar por cima da cabeca
+        Vector3f up = new Vector3f(0.30f, 1, 0.15f);
+        up.sub(new Vector3f(dir).mul(up.dot(dir))).normalize().rotateAxis(p.tilt, dir.x, dir.y, dir.z);
+        Vector3f right = new Vector3f(dir).cross(up);
+        float half = p.size / 2 / (0.8f + 0.6f * Mth.sqrt(1 + dist * dist));
+        right.mul(half);
+        up.mul(half * 0.5f * p.squash * (0.6f + 0.4f * dir.y));
+        float u = (p.cell % 4) / 4f, v = (p.cell / 4) / 4f;
+        corner(bb, dir, right, up, -1, -1, u, v + 0.25f, alpha);
+        corner(bb, dir, right, up, 1, -1, u + 0.25f, v + 0.25f, alpha);
+        corner(bb, dir, right, up, 1, 1, u + 0.25f, v, alpha);
+        corner(bb, dir, right, up, -1, 1, u, v, alpha);
+    }
+
+    private static void corner(BufferBuilder bb, Vector3f dir, Vector3f right, Vector3f up, int a, int b, float u, float v, float alpha) {
+        bb.addVertex(dir.x + right.x * a + up.x * b, dir.y + right.y * a + up.y * b, dir.z + right.z * a + up.z * b).setUv(u, v).setColor(1f, 1f, 1f, alpha);
+    }
+
+    private static void color(ShaderInstance shader, String name, Vec3 c) { shader.safeGetUniform(name).set((float) c.x, (float) c.y, (float) c.z); }
 
     private static double wrap(double v, double period) { return v - Math.floor(v / period) * period; }
 
     private static int id(ResourceLocation loc) { return Minecraft.getInstance().getTextureManager().getTexture(loc).getId(); }
 
-    /** nuvens de cima com mipmaps, senao cintilam perto do horizonte. O jogo desfaz isso quando recarrega os resource packs. */
+    /** nuvens de cima com mipmaps, senao cintilam quando pequenas. O jogo desfaz isso quando recarrega os resource packs. */
     private static int mipmapped(ResourceLocation loc) {
         int id = id(loc);
         RenderSystem.bindTexture(id);
-        if (GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) != 8) {
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 8);
-            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 8);
+        if (GL11.glGetTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL) != 4) {
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LEVEL, 4);
+            GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL12.GL_TEXTURE_MAX_LOD, 4);
             GL30.glGenerateMipmap(GL11.GL_TEXTURE_2D);
             GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MIN_FILTER, GL11.GL_LINEAR_MIPMAP_LINEAR);
         }

@@ -9,9 +9,6 @@
       "name": "CumulusTex"
     },
     {
-      "name": "CloudTex"
-    },
-    {
       "name": "SceneDepth"
     }
   ],
@@ -73,36 +70,6 @@
       ]
     },
     {
-      "name": "Zenith",
-      "type": "float",
-      "count": 3,
-      "values": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "Middle",
-      "type": "float",
-      "count": 3,
-      "values": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
-      "name": "Low",
-      "type": "float",
-      "count": 3,
-      "values": [
-        0.0,
-        0.0,
-        0.0
-      ]
-    },
-    {
       "name": "Haze",
       "type": "float",
       "count": 3,
@@ -143,12 +110,56 @@
       ]
     },
     {
-      "name": "Shift",
+      "name": "Fade",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "UseDepth",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "Zenith",
       "type": "float",
       "count": 3,
       "values": [
         0.0,
         0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Middle",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Low",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Turn",
+      "type": "float",
+      "count": 1,
+      "values": [
         0.0
       ]
     },
@@ -170,22 +181,6 @@
     },
     {
       "name": "Time",
-      "type": "float",
-      "count": 1,
-      "values": [
-        0.0
-      ]
-    },
-    {
-      "name": "Fade",
-      "type": "float",
-      "count": 1,
-      "values": [
-        0.0
-      ]
-    },
-    {
-      "name": "UseDepth",
       "type": "float",
       "count": 1,
       "values": [

@@ -1,15 +1,15 @@
 # Natural+ (26/12): nuvens pintadas do ceu de anime. Gera 2 texturas em tons de cinza com transparencia:
-#   sky_cumulus.png (4096x384)  nuvens altas em volta do horizonte (360 graus, 0 a 33,75 graus de altura)
-#   sky_clouds.png  (2048x2048) nuvens por cima da cabeca (repete nas 4 bordas)
-# Cinza = luz (branco = lado do sol, escuro = sombra azulada); a cor de cada hora do dia vem do shader natural_sky.
-# (26/12, referencias do Bino) Cada nuvem e' uma pilha de recortes: borda nitida e branca so do lado da luz, corpo em
-# sombra grande e macia, e a parte de baixo se desfazendo no ceu. As de tras sao mais apagadas.
+#   sky_cumulus.png (8192x768)   nuvens grandes em volta do horizonte (360 graus, 0 a 33,75 graus de altura)
+#   sky_clouds.png  (4096x2048)  16 nuvens soltas para o alto, em 4 colunas x 4 linhas de 1024x512 (AnimeSky espalha pelo ceu)
+# Cinza = luz (branco = lado do sol, escuro = sombra azulada); a cor de cada hora do dia vem dos shaders.
+# Cada nuvem e' uma pilha de recortes feitos de bolas dentro de bolas: a massa da a sombra grande, as bolas dao o relevo.
 # Nao apaga texturas ja pintadas: para gerar de novo, use --force.
 import os, sys
 import numpy as np
 from PIL import Image
 
 OUT = os.path.join(os.path.dirname(__file__), '../../natural/src/main/resources/assets/binosnatural/textures/environment')
+LIGHT = np.array([-0.46, 0.74, 0.49])   # de cima e da esquerda (y cresce para cima)
 rng = np.random.default_rng(26)
 
 def ss(a, b, x):
@@ -32,141 +32,199 @@ def perlin(w, h, fx, fy):
     bot = corner(0, 1) * (1 - u) + corner(1, 1) * u
     return top * (1 - v) + bot * v
 
+def fbm(w, h, fx, fy, octaves):
+    return sum(0.55 ** i * perlin(w, h, fx * 2 ** i, fy * 2 ** i) for i in range(octaves))
+
 def blur(m, r):
     """desfoque gaussiano que da a volta nas bordas"""
     fy, fx = np.fft.fftfreq(m.shape[0])[:, None], np.fft.rfftfreq(m.shape[1])[None, :]
     k = np.exp(-2 * (np.pi * r) ** 2 * (fx * fx + fy * fy))
     return np.fft.irfft2(np.fft.rfft2(m) * k, m.shape).astype(np.float32)
 
-def paint(m, size, noise):
-    """recorte (0 ou 1) -> luz e alfa. size = tamanho da nuvem em pixels; a luz vem de cima e da esquerda (y cresce para cima)"""
+def warp(arrays, dx, dy):
+    """contorno irregular, de pincel (da a volta no x)"""
+    h, w = dx.shape
+    yy, xx = np.mgrid[0:h, 0:w]
+    sy, sx = np.clip(yy + dy, 0, h - 1).astype(int), (xx + dx).astype(int) % w
+    return [a[sy, sx] for a in arrays]
+
+class Sheet:
+    """um recorte: bolas dentro de bolas, guardando a luz de cada uma"""
+    def __init__(self, w, h):
+        self.z, self.t = np.full((h, w), -1e9, np.float32), np.zeros((h, w), np.float32)
+
+    def ball(self, x, y, zc, r, parent=None, depth=0):
+        h, w = self.z.shape
+        x0, x1, y0, y1 = max(0, int(x - r)), min(w, int(x + r) + 2), max(0, int(y - r)), min(h, int(y + r) + 2)
+        if x1 <= x0 or y1 <= y0: return
+        nx, ny = (np.arange(x0, x1) - x)[None, :] / r, (np.arange(y0, y1) - y)[:, None] / r
+        d2 = nx * nx + ny * ny
+        nz = np.sqrt(np.clip(1 - d2, 0, 1))
+        z = zc + nz * r
+        lit = nx * LIGHT[0] + ny * LIGHT[1] + nz * LIGHT[2]
+        if parent is not None: lit = 0.62 * lit + 0.38 * (parent @ LIGHT)
+        old = self.z[y0:y1, x0:x1]
+        hit = (d2 < 1) & (z > old)
+        old[hit] = z[hit]
+        self.t[y0:y1, x0:x1][hit] = lit[hit] * 0.5 + 0.5
+        if depth == 0 or r < 5: return
+        for a in np.linspace(-0.3, np.pi + 0.3, 8) + rng.uniform(-0.25, 0.25, 8):
+            tilt = rng.uniform(0.0, 0.95)
+            n = np.array([np.cos(a) * np.cos(tilt), np.sin(a) * np.cos(tilt), np.sin(tilt)])
+            self.ball(x + n[0] * r * 0.88, y + n[1] * r * 0.88, zc + n[2] * r * 0.88, r * rng.uniform(0.24, 0.50), n, depth - 1)
+
+    def pile(self, cx, base, width, height, peak, columns, depth=3):
+        """monte de bolas com base reta e um pico"""
+        for x in np.linspace(-0.92, 0.92, columns) + rng.uniform(-0.05, 0.05, columns):
+            top = height * max(0.14, 1 - abs((x - peak) / (1 + abs(peak))) ** 1.2) * rng.uniform(0.65, 1.0)
+            r = min(height * rng.uniform(0.15, 0.27), width * 0.2)
+            y = 0.0
+            while y < top:
+                self.ball(cx + x * width / 2 + rng.uniform(-0.35, 0.35) * r, base + y, rng.uniform(-0.3, 0.3) * r, r * (1 - 0.3 * y / height), None, depth)
+                y += r * 0.9
+
+def paint(m, t, size, noise):
+    """recorte (0 ou 1) + relevo (0 a 1) -> luz e alfa"""
     def toward_light(r):   # 1 = logo ali na direcao da luz ja e' ceu
         d = r * 1.1
         return 1 - np.roll(blur(m, r), (-int(d * 0.80), int(d * 0.60)), (0, 1))
-    big, mid, small = toward_light(size * 0.30), toward_light(size * 0.12), toward_light(size * 0.035)
-    v = 0.30 * big + 0.42 * mid + 0.28 * small + noise
-    side = ss(0.18, 0.40, v)
-    light = 0.12 + 0.62 * ss(0.0, 0.75, 0.75 * big + 0.25 * v) + 0.10 * ss(0.40, 0.47, v) + 0.34 * ss(0.50, 0.57, v)
-    soft = m * ss(0.45, 0.95, blur(m, size * 0.035))   # do lado da sombra a borda e' macia
-    return light, m * side + soft * (1 - side)
+    mass = 0.55 * toward_light(size * 0.28) + 0.45 * toward_light(size * 0.11)
+    v = 0.55 * mass + 0.62 * t + noise
+    inside = v[m > 0.5]
+    if inside.size == 0: return m * 0, m
+    shade, mid, white = np.quantile(inside, (0.30, 0.60, 0.83))   # quanto da nuvem fica em cada tom
+    w = 0.012
+    light = 0.06 + 0.42 * ss(0.0, 0.85, mass) + 0.10 * ss(0.35, 0.80, t) + 0.09 * ss(shade - w, shade + w, v) + 0.14 * ss(mid - w, mid + w, v)
+    light += (1 - light) * ss(white - w, white + w, v) * 0.92
+    side = ss(0.15, 0.40, mass)
+    soft = m * ss(0.40, 0.95, blur(m, size * 0.022))   # do lado da sombra a borda e' macia
+    return np.clip(light, 0, 1), m * side + soft * (1 - side)
 
-def save(name, gray, alpha):
+def stack(w, h, cx, base, width, height, sheets, noise, fade=0.55):
+    """nuvem inteira: recortes de tras (o maior) para a frente (mais baixos e estreitos)"""
+    g, a = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
+    peak = rng.uniform(-0.35, 0.35)
+    yy = (np.arange(h)[:, None] - base) / height
+    for k in range(sheets):
+        q = k / sheets
+        tall, wide = height * (1 - 0.82 * q), width * (1 if k == 0 else rng.uniform(0.3, 0.62))
+        s = Sheet(w, h)
+        s.pile(cx + (0 if k == 0 else rng.uniform(-0.5, 0.5) * (width - wide)), base, wide, tall, peak if k == 0 else rng.uniform(-0.4, 0.4), max(4, int(wide / tall * 5)))
+        light, alpha = paint((s.z > -1e8).astype(np.float32), s.t, min(tall, wide), noise)
+        t = yy * height / tall
+        alpha = np.clip(alpha * (ss(-0.05, 0.25, t) if k == 0 else ss(0.0, fade, t + 1.2 * noise)), 0, 1)
+        light = light * (0.82 + 0.18 * ss(0.0, 0.6, yy)) + 0.04 * q
+        g, a = g * (1 - alpha) + light * alpha, a * (1 - alpha) + alpha
+    return g, a   # g ja multiplicado por a
+
+def save(name, g, a):
     path = os.path.join(OUT, name)
-    if os.path.exists(path) and '--force' not in sys.argv:
-        print(name, 'ja existe, nao mexi')
-        return
-    g = np.where(alpha > 0.002, np.clip(gray, 0, 1), 0.9)   # claro por baixo do transparente: sem borda escura
-    g8, a8 = (g * 255 + 0.5).astype(np.uint8), (np.clip(alpha, 0, 1) * 255 + 0.5).astype(np.uint8)
-    Image.fromarray(np.dstack([g8, g8, g8, a8])).save(path, optimize=True)
-    print(name, 'cobertura %.2f' % alpha.mean(), 'tons', np.percentile(g[alpha > 0.5], [5, 25, 50, 75, 95]).round(2))
+    g, a = blur(g, 0.6), np.clip(blur(a, 0.6), 0, 1)   # tira o serrilhado
+    gray = np.where(a > 0.004, np.clip(g / np.maximum(a, 1e-3), 0, 1), 0.5)
+    g8, a8 = (gray * 255 + 0.5).astype(np.uint8), (a * 255 + 0.5).astype(np.uint8)
+    Image.fromarray(np.dstack([g8, g8, g8, a8])[::-1]).save(path)
+    m = a > 0.6
+    print(name, 'cobertura %.2f' % a.mean(), 'tons', np.percentile(gray[m], [10, 30, 50, 70, 88]).round(2), 'branco %.2f' % (gray[m] > 0.9).mean())
 
 # ---- nuvens do horizonte
-S = 2   # desenha no dobro e reduz (borda lisa)
-W, H = 4096 * S, 384 * S
-
-def disc(m, x, y, r):
-    x0, x1, y0, y1 = max(0, int(x - r)), min(m.shape[1], int(x + r) + 2), max(0, int(y - r)), min(m.shape[0], int(y + r) + 2)
-    if x1 > x0 and y1 > y0:
-        m[y0:y1, x0:x1] |= (np.arange(x0, x1) - x)[None, :] ** 2 + (np.arange(y0, y1) - y)[:, None] ** 2 < r * r
-
-def lump(m, x, y, r, depth):
-    """bola com bolas menores na metade de cima do contorno"""
-    disc(m, x, y, r)
-    if depth == 0 or r < 4 * S: return
-    for a in np.linspace(-0.1, np.pi + 0.1, 6) + rng.uniform(-0.25, 0.25, 6):
-        q = r * rng.uniform(0.25, 0.52)
-        lump(m, x + np.cos(a) * r * 0.9, y + np.sin(a) * r * 0.9, q, depth - 1)
-
-def cumulus(canvas_g, canvas_a, cx, base, width, height, far):
-    pad = int(height * 0.4) + 8
-    w, h = int(width + 2 * pad), int(height * 1.4 + 2 * pad)
-    g, a = np.zeros((h, w), np.float32), np.zeros((h, w), np.float32)
-    yy = (np.arange(h)[:, None] - pad) / height
-    x0 = int(cx - w / 2)
-    ix = (x0 + np.arange(w)) % W
-    noise = NOISE[np.ix_(np.arange(h) % H, ix)]
-    sheets = 1 if height < 45 * S else 3 if height < 100 * S else 6
-    peak = rng.uniform(-0.3, 0.3)
-    for k in range(sheets):   # de tras (inteira) para a frente (mais baixas e mais estreitas)
-        q = k / sheets
-        tall, wide = height * (1 - 0.82 * q), width * (1 if k == 0 else rng.uniform(0.35, 0.65))
-        mid = pad + width / 2 + (0 if k == 0 else rng.uniform(-0.5, 0.5) * (width - wide))
-        m = np.zeros((h, w), bool)
-        n = max(4, int(wide / tall * 5))
-        for x in np.linspace(-0.92, 0.92, n) + rng.uniform(-0.05, 0.05, n):
-            top = tall * max(0.14, 1 - abs((x - peak) / (1 + abs(peak))) ** 1.2) * rng.uniform(0.7, 1.0)
-            r = min(tall * rng.uniform(0.15, 0.26), wide * 0.2)
-            y = 0.0
-            while y < top:
-                lump(m, mid + x * wide / 2 + rng.uniform(-0.35, 0.35) * r, pad + y, r * (1 - 0.3 * y / tall), 2)
-                y += r * 0.9
-        light, alpha = paint(m.astype(np.float32), min(tall, wide), noise)
-        # a de tras vai cheia ate a base; as da frente se desfazem embaixo e deixam ver a de tras
-        t = yy * height / tall
-        alpha = np.clip(alpha * (ss(-0.05, 0.25, t) if k == 0 else ss(0.0, 0.55, t + 0.6 * noise)), 0, 1)
-        light = light * (0.80 + 0.20 * ss(0.0, 0.6, yy)) + 0.05 * q
-        g, a = g * (1 - alpha) + light * alpha, a * (1 - alpha) + alpha
-    g = g / np.maximum(a, 1e-4)
-    g = g * (1 - far) + (0.18 + 0.42 * g) * far   # longe: menos contraste, mais azul
-    iy = int(base) - pad + np.arange(h)
-    ok = (iy >= 0) & (iy < H)
-    at = np.ix_(iy[ok], ix)
-    g, a = g[ok], a[ok]
-    canvas_g[at] = canvas_g[at] * (1 - a) + g * a
-    canvas_a[at] = canvas_a[at] * (1 - a) + a
-
 def horizon():
-    global NOISE
-    NOISE = 0.22 * perlin(W, H, 128, 12) + 0.16 * perlin(W, H, 320, 30) + 0.07 * perlin(W, H, 800, 75)
-    g, a = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
-    def row(count, base, width, height, far):
+    W, H = 8192, 768
+    noise_map = 0.07 * perlin(W, H, 160, 15) + 0.05 * perlin(W, H, 400, 38) + 0.035 * perlin(W, H, 1000, 94)
+    G, A = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
+    def row(count, base, width, height, sheets, far):
         for i in rng.permutation(count):
-            cumulus(g, a, (i + rng.uniform(-0.35, 0.35)) * W / count, rng.uniform(*base) * S, rng.uniform(*width) * S, rng.uniform(*height) * S, far)
-    row(26, (0, 6), (130, 300), (24, 56), 0.9)       # la no fundo, quase da cor do ceu
-    row(11, (2, 10), (220, 420), (70, 130), 0.6)
-    row(6, (4, 14), (280, 460), (130, 235), 0.0)     # as torres
-    row(13, (2, 10), (120, 300), (22, 52), 0.15)     # baixas, na frente
-    # contorno irregular, de pincel
-    dx = 22 * perlin(W, H, 256, 24) + 10 * perlin(W, H, 900, 84)
-    dy = 22 * perlin(W, H, 256, 24) + 10 * perlin(W, H, 900, 84)
-    yy, xx = np.mgrid[0:H, 0:W]
-    sy, sx = np.clip(yy + dy, 0, H - 1).astype(int), (xx + dx).astype(int) % W
-    g, a = g[sy, sx], a[sy, sx]
-    ga = (g * a).reshape(H // S, S, W // S, S).mean((1, 3))
-    a = a.reshape(H // S, S, W // S, S).mean((1, 3))
-    save('sky_cumulus.png', (ga / np.maximum(a, 1e-4))[::-1], a[::-1])
+            wd, ht, b = rng.uniform(*width), rng.uniform(*height), int(rng.uniform(*base))
+            pad = int(ht * 0.4) + 8
+            w, h = int(wd + 2 * pad), int(ht * 1.4 + 2 * pad)
+            ix = (int((i + rng.uniform(-0.35, 0.35)) * W / count - w / 2) + np.arange(w)) % W
+            g, a = stack(w, h, w / 2, pad, wd, ht, sheets, noise_map[np.ix_(np.arange(h) % H, ix)])
+            g = g * (1 - far) + (0.20 * a + 0.42 * g) * far   # longe: menos contraste, mais azul
+            iy = b - pad + np.arange(h)
+            ok = (iy >= 0) & (iy < H)
+            at = np.ix_(iy[ok], ix)
+            G[at] = G[at] * (1 - a[ok]) + g[ok]
+            A[at] = A[at] * (1 - a[ok]) + a[ok]
+    row(26, (0, 12), (260, 600), (48, 112), 1, 0.9)       # la no fundo, quase da cor do ceu
+    row(11, (4, 20), (440, 840), (140, 260), 3, 0.55)
+    row(6, (8, 28), (560, 920), (270, 470), 8, 0.0)       # as torres
+    row(13, (4, 20), (240, 600), (44, 104), 2, 0.12)      # baixas, na frente
+    dx = 14 * perlin(W, H, 300, 28) + 8 * perlin(W, H, 1000, 94) + 3 * perlin(W, H, 2600, 244)
+    dy = 14 * perlin(W, H, 300, 28) + 8 * perlin(W, H, 1000, 94) + 3 * perlin(W, H, 2600, 244)
+    save('sky_cumulus.png', *warp((G, A), dx, dy))
 
-# ---- nuvens por cima da cabeca: poucas, separadas, com muito ceu limpo entre elas
+# ---- nuvens soltas do alto: cada uma de um tipo
+CW, CH = 1024, 512
+
+def fluffy(width, height, sheets, crumbs):
+    """monte fofo, com pedacinhos soltos em volta"""
+    noise = 0.07 * perlin(CW, CH, 20, 10) + 0.05 * perlin(CW, CH, 50, 25) + 0.03 * perlin(CW, CH, 120, 60)
+    base = (CH - height) * 0.42
+    g, a = stack(CW, CH, CW / 2, base, width, height, sheets, noise, 0.7)
+    a2 = ss(0.0, 0.45, (np.arange(CH)[:, None] - base) / height + 2.0 * noise)   # a base se desfaz
+    g, a = g * a2, a * a2
+    s = Sheet(CW, CH)
+    for _ in range(crumbs):
+        ang, far = rng.uniform(0, 2 * np.pi), rng.uniform(1.0, 1.35)
+        x, y, r = CW / 2 + np.cos(ang) * width / 2 * far, base + height * 0.4 + np.sin(ang) * height * 0.62 * far, rng.uniform(4, 15)
+        for j in range(rng.integers(2, 6)):
+            s.ball(x + j * r * rng.uniform(0.7, 1.3), y + rng.uniform(-0.5, 0.8) * r, 0, r * rng.uniform(0.5, 1.1), None, 1)
+    light, alpha = paint((s.z > -1e8).astype(np.float32), s.t, 34, noise)
+    return g * (1 - alpha) + light * alpha, a * (1 - alpha) + alpha
+
+def torn(width, height, holes, pieces):
+    """farrapos: ruido em varias escalas, rasgado; relevo tirado da espessura"""
+    yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32)
+    yy, xx = yy + 60 * perlin(CW, CH, 4, 3), xx + 60 * perlin(CW, CH, 4, 3)
+    f = np.full((CH, CW), -9, np.float32)
+    for i in range(pieces):
+        k = (i + 0.5) / pieces - 0.5
+        x, y = CW / 2 + k * width * 0.8, CH / 2 + rng.uniform(-0.35, 0.35) * height
+        f = np.maximum(f, 1 - np.hypot((xx - x) / (width / pieces * rng.uniform(0.6, 1.1)), (yy - y) / (height * rng.uniform(0.3, 0.6))))
+    lumps = sum(0.62 ** i * (np.abs(perlin(CW, CH, 10 * 2 ** i, 7 * 2 ** i)) - 0.2) for i in range(5))
+    f = f - holes * lumps * 1.6 + 0.35 * fbm(CW, CH, 14, 5, 4) - 0.18
+    m = (f > 0).astype(np.float32)
+    gy, gx = np.gradient(blur(np.sqrt(np.clip(f, 0, 1.5)), 2.2))
+    k = height * 0.20
+    t = (-gx * k * LIGHT[0] - gy * k * LIGHT[1] + LIGHT[2]) / np.sqrt(1 + (gx * k) ** 2 + (gy * k) ** 2) * 0.5 + 0.5
+    noise = 0.04 * perlin(CW, CH, 40, 20) + 0.03 * perlin(CW, CH, 110, 55)
+    light, a = paint(m, t, height * 0.7, noise)
+    a = a * (0.35 + 0.65 * ss(0.0, 0.35, f + noise))   # partes finas deixam ver o ceu
+    return light * a, a
+
+def wisps(width, height, bend):
+    """fiapos altos: riscos finos e curvos, bem transparentes nas pontas"""
+    yy, xx = np.mgrid[0:CH, 0:CW].astype(np.float32)
+    u, v = (xx - CW / 2) / (width / 2), (yy - CH / 2) / (height / 2)
+    v = v - bend * u * u + 0.35 * perlin(CW, CH, 3, 2) + 0.10 * perlin(CW, CH, 12, 6)
+    env = np.clip(1 - u * u, 0, 1) * np.clip(1 - v * v, 0, 1)
+    # ruido muito esticado, lido nas coordenadas ja curvas
+    n = fbm(CW, CH, 3, 26, 3) + 0.5 * fbm(CW, CH, 8, 60, 2)
+    iy = np.clip((v * 0.5 + 0.5) * CH, 0, CH - 1).astype(int)
+    n = n[iy, np.arange(CW)[None, :]]
+    a = ss(0.10, 0.75, env * 0.75 + n * 0.95 - 0.12) * ss(0.0, 0.25, env)
+    light = np.clip(0.62 + 0.5 * n + 0.25 * a, 0, 1)
+    return light * a, a
+
 def overhead():
-    N = 2048
-    warp = 40 * perlin(N, N, 6, 6) + 18 * perlin(N, N, 24, 24), 40 * perlin(N, N, 6, 6) + 18 * perlin(N, N, 24, 24)
-    yy, xx = np.mgrid[0:N, 0:N].astype(np.float32)
-    # contorno: caroços arredondados e farrapos esticados na direcao do vento
-    rag = 0.55 * perlin(N, N, 9, 14) + 0.75 * (np.abs(perlin(N, N, 16, 26)) - 0.2) + 0.40 * perlin(N, N, 30, 70) + 0.25 * perlin(N, N, 70, 150)
-    noise = 0.20 * perlin(N, N, 12, 16) + 0.12 * perlin(N, N, 40, 50)
-    spots = []
-    def place(count, size, gap):
-        """posicoes sorteadas que nao encostam umas nas outras (contando a volta nas bordas)"""
-        out = []
-        for _ in range(4000):
-            if len(out) == count: break
-            r, x, y = rng.uniform(*size), rng.uniform(0, N), rng.uniform(0, N)
-            if all(np.hypot((x - u + N / 2) % N - N / 2, (y - v + N / 2) % N - N / 2) > gap * (r + q) for u, v, q in spots):
-                spots.append((x, y, r)); out.append((x, y, r))
-        return out
-    g, a = np.zeros((N, N), np.float32), np.zeros((N, N), np.float32)
-    for count, size, gap in ((5, (170, 260), 1.25), (12, (75, 130), 1.1), (30, (22, 50), 1.0)):
-        f = np.full((N, N), -9, np.float32)
-        for x, y, r in place(count, size, gap):
-            for j in range(4):   # cada nuvem: quatro manchas em fila torta
-                u, v, q = x + (j - 1.5) * r * 0.45, y + rng.uniform(-0.3, 0.3) * r, r * rng.uniform(0.45, 0.8)
-                dx, dy = (xx + warp[0] - u + N / 2) % N - N / 2, (yy + warp[1] - v + N / 2) % N - N / 2
-                f = np.maximum(f, 1 - np.hypot(dx, dy * 1.5) / q)
-        light, alpha = paint((f + rag > 0.12).astype(np.float32), sum(size) / 2 * 1.3, noise)
-        g, a = g * (1 - alpha) + light * alpha, a * (1 - alpha) + alpha
-    a = np.clip(a, 0, 1)
-    save('sky_clouds.png', blur(g, 0.7) / np.maximum(blur(a, 0.7), 1e-3), blur(a, 0.7))
+    kinds = [
+        lambda: fluffy(720, 300, 6, 16), lambda: torn(820, 260, 1.0, 5), lambda: fluffy(420, 220, 4, 12), lambda: wisps(940, 240, 0.35),
+        lambda: fluffy(300, 260, 4, 9), lambda: torn(620, 330, 1.35, 4), lambda: fluffy(800, 190, 5, 18), lambda: torn(880, 200, 1.7, 9),
+        lambda: fluffy(560, 330, 7, 10), lambda: wisps(860, 330, -0.5), lambda: torn(420, 220, 1.1, 3), lambda: fluffy(240, 130, 2, 14),
+        lambda: torn(700, 170, 1.4, 6), lambda: fluffy(640, 240, 5, 22), lambda: wisps(900, 170, 0.15), lambda: torn(500, 300, 1.9, 7),
+    ]
+    G, A = np.zeros((CH * 4, CW * 4), np.float32), np.zeros((CH * 4, CW * 4), np.float32)
+    edge = np.minimum(ss(6, 50, np.minimum(np.arange(CW), CW - 1 - np.arange(CW)))[None, :], ss(6, 40, np.minimum(np.arange(CH), CH - 1 - np.arange(CH)))[:, None])
+    for i, make in enumerate(kinds):
+        g, a = make()
+        d = [11 * perlin(CW, CH, 36, 18) + 6 * perlin(CW, CH, 120, 60) + 3 * perlin(CW, CH, 320, 160) for _ in range(2)]
+        g, a = warp((g, a), *d)
+        r, c = 3 - i // 4, i % 4   # linha 0 = em cima na imagem pronta
+        G[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW], A[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW] = g * edge, a * edge
+        on = a * edge > 0.5
+        print('  nuvem %2d: cobertura %.2f, cortada na borda %.3f' % (i, on.mean(), (a * (1 - edge)).mean()))
+    save('sky_clouds.png', G, A)
 
 if __name__ == '__main__':
-    horizon()
-    overhead()
+    for name, make in (('sky_cumulus.png', horizon), ('sky_clouds.png', overhead)):
+        if os.path.exists(os.path.join(OUT, name)) and '--force' not in sys.argv: print(name, 'ja existe, nao mexi')
+        else: make()
