@@ -81,11 +81,21 @@ vec3 stars(vec3 d) {
     vec3 c = milk * mix(vec3(0.10, 0.22, 0.46), vec3(0.34, 0.28, 0.52), smoothstep(0.42, 0.66, puffNoise(d * 3.1 + 33.0)) * core);
     // grupos e vazios
     float crowd = smoothstep(0.38, 0.72, puffNoise(d * 3.4 + 11.0) * 0.6 + puffNoise(d * 8.0 + 3.0) * 0.4);
-    c += starLayer(d, f, side, 95.0, 0.02 + 0.10 * crowd + 0.45 * milk, 0.0010, 0.10, 0.0, right) * 0.8;
-    c += starLayer(d, f, side, 37.0, 0.03 + 0.16 * crowd, 0.0013, 0.22, 0.0, right);
-    c += starLayer(d, f, side, 9.0, 0.05 + 0.10 * crowd, 0.0019, 0.45, 0.0035, right);
-    c += starLayer(d, f, side, 3.0, 0.10, 0.0026, 0.65, 0.011, right);
+    // tamanhos perto de 1 pixel: menores que isso, a maioria sumia entre um pixel e outro
+    c += starLayer(d, f, side, 95.0, 0.12 + 0.34 * crowd + 0.50 * milk, 0.0013, 0.22, 0.0, right) * 0.8;
+    c += starLayer(d, f, side, 61.0, 0.10 + 0.32 * crowd, 0.0014, 0.30, 0.0, right);
+    c += starLayer(d, f, side, 37.0, 0.12 + 0.36 * crowd, 0.0016, 0.38, 0.0, right);
+    c += starLayer(d, f, side, 9.0, 0.14 + 0.30 * crowd, 0.0021, 0.50, 0.0038, right);
+    c += starLayer(d, f, side, 3.0, 0.24, 0.0028, 0.65, 0.011, right);
     return c;
+}
+
+// sol e lua redondos em qualquer canto da tela (a perspectiva estica o que esta longe do meio). center = 1 sol, -1 lua
+vec2 disc(vec3 turn, float center) {
+    vec3 look = -InvView[2].xyz;
+    vec3 f = vec3(dot(look, SunDir), dot(look, vec3(-SunDir.y, SunDir.x, 0.0)), look.z);
+    vec2 toMiddle = f.yz / max(length(f.yz), 1e-4);
+    return turn.yz + toMiddle * dot(turn.yz, toMiddle) * (1.0 / clamp(f.x * center, 0.35, 1.0) - 1.0);
 }
 
 void main() {
@@ -107,18 +117,18 @@ void main() {
     // o ceu gira com o sol: x = direcao do sol, y = para onde ele anda, z = eixo
     vec3 turn = vec3(dot(dir, SunDir), dot(dir, vec3(-SunDir.y, SunDir.x, 0.0)), dir.z);
     float moonUp = smoothstep(-0.12, 0.02, -SunDir.y);
-    vec2 q = turn.yz / 0.045;
+    vec2 q = disc(turn, -1.0) / 0.045;
     float moon = turn.x < 0.0 ? 1.0 - smoothstep(0.95, 1.0, length(q)) : 0.0;
     float full = 0.5 + 0.5 * cos(MoonPhase * 6.2831853);
     if (Stars > 0.0) {   // perto do horizonte e em volta da lua cheia, menos estrelas
-        float wash = 0.85 * full * moonUp * exp((-turn.x - 1.0) * 14.0);
-        c += stars(turn) * Stars * smoothstep(0.03, 0.42, up) * (1.0 - wash) * (1.0 - moon * moonUp);
+        float wash = 0.60 * full * moonUp * exp((-turn.x - 1.0) * 14.0);
+        c += stars(turn) * Stars * smoothstep(0.0, 0.20, up) * (1.0 - wash) * (1.0 - moon * moonUp);
     }
 
     // sol redondo com brilho em volta
     vec3 sunColor = mix(vec3(1.0, 0.99, 0.92), vec3(1.0, 0.88, 0.56), low);
     c += sunHalo() * (pow(mu, 350.0) * 0.45 + pow(mu, 28.0) * 0.18);
-    c = mix(c, sunColor, smoothstep(0.99885, 0.99905, mu) * sunUp);
+    if (turn.x > 0.0) c = mix(c, sunColor, (1.0 - smoothstep(0.0455, 0.0480, length(disc(turn, 1.0)))) * sunUp);
     // lua com as fases do jogo
     if (moonUp > 0.0) {
         c += vec3(0.30, 0.50, 0.80) * pow(max(-turn.x, 0.0), 120.0) * (0.10 + 0.40 * full) * moonUp;

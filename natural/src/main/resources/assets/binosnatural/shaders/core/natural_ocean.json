@@ -19,6 +19,9 @@
     },
     {
       "name": "SceneDepth2"
+    },
+    {
+      "name": "SkyMirror"
     }
   ],
   "uniforms": [
@@ -528,6 +531,37 @@
       "count": 1,
       "values": [
         0.9
+      ]
+    },
+    {
+      "name": "MirrorProj",
+      "type": "matrix4x4",
+      "count": 16,
+      "values": [
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        1.0,
+        0,
+        0,
+        0,
+        0,
+        1.0
+      ]
+    },
+    {
+      "name": "MirrorOn",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0
       ]
     },
     {

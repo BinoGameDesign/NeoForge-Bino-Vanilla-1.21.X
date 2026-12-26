@@ -139,6 +139,7 @@ public final class OceanRenderer {
         shader.safeGetUniform("OFogEnd").set(fogEnd);
         shader.safeGetUniform("OFogColor").set(fogColor[0], fogColor[1], fogColor[2], fogColor[3]);
         shader.safeGetUniform("OFogShape").set((int) fogShape);
+        AnimeSky.mirrorUniforms(shader);
         shader.setSampler("MaskTex", OceanMask.textureId());
         shader.setSampler("ColorTex", OceanMask.colorTextureId());
         AbstractTexture detail = mc.getTextureManager().getTexture(DETAIL);

@@ -2,23 +2,25 @@ package com.bino.binosnatural.client;
 
 import com.bino.binosnatural.BinosNatural;
 import com.bino.binosnatural.NaturalConfig;
+import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.BufferUploader;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.ShaderInstance;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.material.FogType;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.api.distmarker.Dist;
@@ -37,7 +39,6 @@ import org.lwjgl.opengl.GL30;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
 import java.util.Random;
 
@@ -45,6 +46,7 @@ import java.util.Random;
 // poucos o dia inteiro (tabela LOOKS, tirada das referencias do Bino).
 //  - Sem shaderpack: desenha logo depois do ceu do jogo, antes do terreno (e do terreno distante do Vanilla+).
 //  - Com shaderpack: desenha no fim do quadro, so onde a profundidade do Iris diz que nao ha nada (como o mar).
+//  - A agua reflete este ceu: o mar pelo natural_ocean, a agua do jogo e a do shaderpack pelo natural_water_sky.
 //  - Some aos poucos na chuva: ai aparece o ceu fechado do jogo.
 @EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
 public final class AnimeSky {
@@ -95,40 +97,38 @@ public final class AnimeSky {
         return a.mix(b, Mth.clamp((t - a.time) / (b.time - a.time), 0f, 1f));
     }
 
-    // nuvens soltas do alto: espalhadas num teto a altura 1 que da a volta a cada AREA, andando com o vento
-    private static final float AREA = 8.4f, REACH = AREA / 2;
-    private static final int GRID = 9;
-
-    /** cell = qual das 16 nuvens da textura; near = 0 longe (pequena, apagada, lenta) a 1 perto; tilt = inclinacao; squash = altura */
-    private record Puff(int cell, float x, float z, float near, float tilt, float squash) {
-        boolean wispy() { return cell >= 10; }
-
-        float size() { return wispy() ? 1.5f + 0.9f * near : 0.75f + 1.35f * near * near; }
-
-        float opacity() { return (wispy() ? 0.75f : 1f) * (0.35f + 0.65f * near); }
-    }
+    /** nuvem solta do alto. Sempre de pe, com a base para o horizonte: gira em volta do jogador na mesma altura, entao nunca
+     *  passa por cima da cabeca (ali "para cima" nao existe e ela apareceria deitada ou de ponta-cabeca). Angulos em radianos. */
+    private record Puff(int cell, float turn, float up, float half, float opacity, float speed) {}
 
     private static final List<Puff> PUFFS = new ArrayList<>();
-    static {
+    static {   // da mais longe (baixa, pequena, apagada, lenta) para a mais perto; as 16 nuvens da textura: 0-5 grandes, 6-10 medias, 11-15 grupos de pequenas
         Random r = new Random(26);
-        List<Integer> bag = new ArrayList<>();
-        for (int i = 0; i < GRID * GRID; i++) {
-            if (r.nextFloat() > 0.78f) continue;
-            if (bag.isEmpty()) {   // so repete um formato depois de usar todos
-                for (int c = 0; c < 16; c++) bag.add(c);
-                Collections.shuffle(bag, r);
-            }
-            float cell = AREA / GRID;
-            PUFFS.add(new Puff(bag.removeLast(), (i % GRID + 0.15f + 0.7f * r.nextFloat()) * cell, (i / GRID + 0.15f + 0.7f * r.nextFloat()) * cell,
-                    r.nextFloat(), (r.nextFloat() - 0.5f) * 0.7f, 0.8f + 0.4f * r.nextFloat()));
-        }
-        PUFFS.sort(Comparator.comparing((Puff p) -> !p.wispy()).thenComparing(Puff::near));   // fiapos atras, depois da mais longe para a mais perto
+        ring(r, 12, 25, 34, 20, 31, 0.45f, 0.65f, 0.0009f, 6, 15);
+        ring(r, 7, 40, 50, 35, 49, 0.72f, 0.90f, 0.0012f, 0, 10);
+        ring(r, 4, 59, 68, 38, 52, 0.88f, 1.00f, 0.0016f, 0, 15);
     }
 
-    private static ShaderInstance shader, cloudShader;
+    /** uma roda de nuvens em volta do ceu: altura e largura em graus */
+    private static void ring(Random r, int count, float low, float high, float narrow, float wide, float faint, float solid, float speed, int firstCell, int lastCell) {
+        List<Integer> cells = new ArrayList<>();
+        for (int c = firstCell; c <= lastCell; c++) cells.add(c);
+        Collections.shuffle(cells, r);
+        for (int i = 0; i < count; i++)
+            PUFFS.add(new Puff(cells.get(i % cells.size()), (i + 0.6f * (r.nextFloat() - 0.5f)) / count * Mth.TWO_PI,
+                    Mth.lerp(r.nextFloat(), low, high) * Mth.DEG_TO_RAD, (float) Math.tan(Mth.lerp(r.nextFloat(), narrow, wide) / 2 * Mth.DEG_TO_RAD),
+                    Mth.lerp(r.nextFloat(), faint, solid), speed));
+    }
+
+    private static ShaderInstance shader, cloudShader, waterShader;
     private static final Matrix4f invProj = new Matrix4f(), invView = new Matrix4f(), viewProj = new Matrix4f();
     private static float pt;
     private static boolean pending;   // com shaderpack: desenhar no fim do quadro
+    // ceu refletido na agua: o mesmo ceu desenhado com o mundo de ponta-cabeca, numa imagem com metade do tamanho da tela
+    private static final Matrix4f mirrorProj = new Matrix4f();
+    private static TextureTarget mirror, solidDepth, waterDepth;
+    private static boolean mirrored;
+    private static float fogStart, fogEnd;
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
@@ -136,10 +136,12 @@ public final class AnimeSky {
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sky"), DefaultVertexFormat.POSITION), s -> shader = s);
         e.registerShader(new ShaderInstance(e.getResourceProvider(),
                 ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_sky_cloud"), DefaultVertexFormat.POSITION_TEX_COLOR), s -> cloudShader = s);
+        e.registerShader(new ShaderInstance(e.getResourceProvider(),
+                ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "natural_water_sky"), DefaultVertexFormat.POSITION), s -> waterShader = s);
     }
 
     private static boolean on(ClientLevel level) {
-        return shader != null && cloudShader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
+        return shader != null && cloudShader != null && waterShader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
                 && (NaturalConfig.skyWithShaders() || !OceanClient.irisShaders());
     }
 
@@ -167,9 +169,20 @@ public final class AnimeSky {
 
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onStage(RenderLevelStageEvent e) {
-        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         ClientLevel level = Minecraft.getInstance().level;
-        pending = false;
+        if (mirrored || pending) {
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES && !pending) solidDepth = copyDepth(solidDepth);
+            if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS) {
+                fogStart = RenderSystem.getShaderFogStart();
+                fogEnd = Math.max(RenderSystem.getShaderFogEnd(), fogStart + 1);
+                if (!pending && solidDepth != null) {
+                    waterDepth = copyDepth(waterDepth);
+                    drawWater(level, waterDepth.getDepthTextureId(), solidDepth.getDepthTextureId());
+                }
+            }
+        }
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
+        pending = mirrored = false;
         boolean on = level != null && on(level), iris = OceanClient.irisShaders();
         hideClouds = on && !iris;
         if (!on || !clear(e.getCamera())) return;
@@ -178,7 +191,10 @@ public final class AnimeSky {
         invView.set(e.getModelViewMatrix()).invert();
         viewProj.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
         if (iris) pending = true;
-        else draw(level, -1);
+        else {
+            draw(level, -1);
+            drawMirror(level);
+        }
     }
 
     /** fim do desenho do mundo (GameRendererOceanMixin): com shaderpack, o ceu entra por cima da imagem pronta */
@@ -190,6 +206,82 @@ public final class AnimeSky {
         if (depth < 0) return;
         mc.getMainRenderTarget().bindWrite(true);
         draw(mc.level, depth);
+        drawMirror(mc.level);
+        int solid = IrisDepth.noTranslucents();
+        if (solid >= 0) drawWater(mc.level, depth, solid);
+    }
+
+    private static void drawMirror(ClientLevel level) {
+        if (level.getRainLevel(pt) > 0.996f) return;
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        int w = Math.max(1, main.width / 2), h = Math.max(1, main.height / 2);
+        if (mirror == null) {
+            mirror = new TextureTarget(w, h, false, Minecraft.ON_OSX);
+            mirror.setClearColor(0, 0, 0, 0);
+        } else if (mirror.width != w || mirror.height != h) mirror.resize(w, h, Minecraft.ON_OSX);
+        mirror.setFilterMode(GL11.GL_LINEAR);
+        mirror.clear(Minecraft.ON_OSX);
+        mirror.bindWrite(true);
+        invView.scaleLocal(1, -1, 1);
+        viewProj.scale(1, -1, 1);
+        mirrorProj.set(viewProj);
+        draw(level, -1);
+        invView.scaleLocal(1, -1, 1);
+        viewProj.scale(1, -1, 1);
+        main.bindWrite(true);
+        mirrored = true;
+    }
+
+    /** o mar (OceanRenderer) le o ceu refletido daqui */
+    static void mirrorUniforms(ShaderInstance s) {
+        s.safeGetUniform("MirrorOn").set(mirrored ? 1f : 0f);
+        s.safeGetUniform("MirrorProj").set(mirrorProj);
+        s.setSampler("SkyMirror", mirrored ? mirror.getColorTextureId() : id(CLOUDS));
+    }
+
+    private static TextureTarget copyDepth(TextureTarget to) {
+        var main = Minecraft.getInstance().getMainRenderTarget();
+        if (to == null) to = new TextureTarget(main.width, main.height, true, Minecraft.ON_OSX);
+        else if (to.width != main.width || to.height != main.height) to.resize(main.width, main.height, Minecraft.ON_OSX);
+        to.copyDepthFrom(main);
+        main.bindWrite(false);
+        return to;
+    }
+
+    /** rios, lagos e pocas (a agua do jogo ou do shaderpack): o ceu refletido entra por cima, so onde ha agua */
+    private static void drawWater(ClientLevel level, int depth, int solid) {
+        Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
+        // shortcut: vale a luz do ceu onde a camera esta (numa caverna, nada reflete); medir na propria agua se isso incomodar
+        float open = Mth.clamp(level.getBrightness(LightLayer.SKY, BlockPos.containing(cam)) / 10f, 0f, 1f);
+        if (!mirrored || open <= 0) return;
+        waterShader.safeGetUniform("InvProj").set(invProj);
+        waterShader.safeGetUniform("InvView").set(invView);
+        waterShader.safeGetUniform("Cam").set((float) wrap(cam.x, 64), (float) wrap(cam.y, 1), (float) wrap(cam.z, 64));
+        waterShader.safeGetUniform("Time").set((float) wrap((level.getGameTime() + (double) pt) / 20.0, 200 * Math.PI));
+        waterShader.safeGetUniform("Open").set(open);
+        waterShader.safeGetUniform("FogRange").set(fogStart, fogEnd);
+        waterShader.setSampler("SceneDepth", depth);
+        waterShader.setSampler("SolidDepth", solid);
+        mirrorUniforms(waterShader);
+        RenderSystem.enableBlend();
+        RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
+        RenderSystem.disableDepthTest();
+        RenderSystem.depthMask(false);
+        fullScreen(waterShader);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableDepthTest();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableBlend();
+    }
+
+    private static void fullScreen(ShaderInstance s) {
+        RenderSystem.setShader(() -> s);
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
+        bb.addVertex(-1f, -1f, 0f);
+        bb.addVertex(1f, -1f, 0f);
+        bb.addVertex(1f, 1f, 0f);
+        bb.addVertex(-1f, 1f, 0f);
+        BufferUploader.drawWithShader(bb.buildOrThrow());
     }
 
     private static void draw(ClientLevel level, int depth) {
@@ -227,19 +319,12 @@ public final class AnimeSky {
         RenderSystem.blendFunc(GlStateManager.SourceFactor.ONE, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA);
         RenderSystem.disableDepthTest();
         RenderSystem.depthMask(false);
-        RenderSystem.setShader(() -> shader);
-        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
-        bb.addVertex(-1f, -1f, 0f);
-        bb.addVertex(1f, -1f, 0f);
-        bb.addVertex(1f, 1f, 0f);
-        bb.addVertex(-1f, 1f, 0f);
-        BufferUploader.drawWithShader(bb.buildOrThrow());
+        fullScreen(shader);
         RenderSystem.disableCull();
         RenderSystem.setShader(() -> cloudShader);
-        bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         for (Puff p : PUFFS) puff(bb, p, t);
-        MeshData puffs = bb.build();
-        if (puffs != null) BufferUploader.drawWithShader(puffs);
+        BufferUploader.drawWithShader(bb.buildOrThrow());
         RenderSystem.enableCull();
         RenderSystem.depthMask(true);
         RenderSystem.enableDepthTest();
@@ -247,26 +332,17 @@ public final class AnimeSky {
         RenderSystem.disableBlend();
     }
 
-    /** uma nuvem do alto: de pe e virada para a camera (deitada no teto, ela ficaria achatada e esticada) */
     private static void puff(BufferBuilder bb, Puff p, double t) {
-        double way = t * (0.5 + 0.5 * p.near);   // as de longe andam mais devagar
-        float x = (float) wrap(p.x + way * 0.0028, AREA) - REACH, z = (float) wrap(p.z + way * 0.0015, AREA) - REACH;
-        float dist = Mth.sqrt(x * x + z * z);
-        float alpha = Mth.clamp((REACH - dist) / (REACH * 0.45f), 0f, 1f) * p.opacity();
-        if (alpha <= 0) return;
-        Vector3f dir = new Vector3f(x, 1, z).normalize();
-        // "para cima" quase o zenite: exatamente nele, a nuvem giraria ao passar por cima da cabeca
-        Vector3f up = new Vector3f(0.30f, 1, 0.15f);
-        up.sub(new Vector3f(dir).mul(up.dot(dir))).normalize().rotateAxis(p.tilt, dir.x, dir.y, dir.z);
-        Vector3f right = new Vector3f(dir).cross(up);
-        float half = p.size() / 2 / (0.8f + 0.6f * Mth.sqrt(1 + dist * dist));
-        right.mul(half);
-        up.mul(half * 0.5f * p.squash * (0.6f + 0.4f * dir.y));
+        double turn = p.turn - t * p.speed;   // mesmo sentido das nuvens do horizonte
+        Vector3f dir = new Vector3f((float) (Math.cos(turn) * Math.cos(p.up)), (float) Math.sin(p.up), (float) (Math.sin(turn) * Math.cos(p.up)));
+        Vector3f right = new Vector3f(dir).cross(0, 1, 0).normalize();
+        Vector3f up = new Vector3f(right).cross(dir).mul(p.half * 0.5f);
+        right.mul(p.half);
         float u = (p.cell % 4) / 4f, v = (p.cell / 4) / 4f;
-        corner(bb, dir, right, up, -1, -1, u, v + 0.25f, alpha);
-        corner(bb, dir, right, up, 1, -1, u + 0.25f, v + 0.25f, alpha);
-        corner(bb, dir, right, up, 1, 1, u + 0.25f, v, alpha);
-        corner(bb, dir, right, up, -1, 1, u, v, alpha);
+        corner(bb, dir, right, up, -1, -1, u, v + 0.25f, p.opacity);
+        corner(bb, dir, right, up, 1, -1, u + 0.25f, v + 0.25f, p.opacity);
+        corner(bb, dir, right, up, 1, 1, u + 0.25f, v, p.opacity);
+        corner(bb, dir, right, up, -1, 1, u, v, p.opacity);
     }
 
     private static void corner(BufferBuilder bb, Vector3f dir, Vector3f right, Vector3f up, int a, int b, float u, float v, float alpha) {

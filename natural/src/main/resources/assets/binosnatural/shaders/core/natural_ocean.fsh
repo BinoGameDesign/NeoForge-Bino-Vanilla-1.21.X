@@ -43,6 +43,7 @@ uniform vec4 Group10;
 uniform vec4 Group11;
 uniform vec3 SunDir;
 uniform vec3 SkyCol;
+#moj_import <binosnatural:sky_mirror.glsl>
 uniform float DayLight;
 uniform float Storm;
 uniform float Rain;
@@ -186,6 +187,13 @@ void main() {
     // ceu refletido (degrade do horizonte ao zenite), escurece com a chuva
     float ry = clamp(R.y, 0.0, 1.0);
     vec3 skyR = mix(OFogColor.rgb, SkyCol, pow(ry, 0.45));
+    float skyGain = 0.6 + 0.25 * day;
+    if (MirrorOn > 0.5) {   // (26/12) o ceu de anime refletido, com nuvens e estrelas; menos detalhe, senao vira chuvisco
+        vec4 m = skyMirror(reflect(-V, normalize(mix(ng, n, 0.2))));
+        skyR = m.rgb + skyR * (1.0 - m.a);
+        skyGain = mix(skyGain, 0.92, m.a);
+        fres = mix(fres, 0.06 + 0.94 * pow(1.0 - ndv, 4.0), m.a);
+    }
     // corpo da agua estilo SoT: azul fundo + turquesa da luz atravessando a agua (crista, contra o sol, faces finas)
     vec3 deep = vec3(0.008, 0.095, 0.235) * tint;
     vec3 scat = vec3(0.04, 0.56, 0.62) * tint;
@@ -203,7 +211,7 @@ void main() {
     body += vec3(0.03, 0.09, 0.16) * (1.0 - day);   // azul da noite (luar)
     body = mix(body, mix(scat * 0.55, wc * 0.6, 0.3), shallow * 0.6);
     body *= light * (1.0 - Rain * 0.35);
-    vec3 col = mix(body, max(skyR, vec3(0.05, 0.07, 0.12)) * (0.6 + 0.25 * day), fres * 0.85);   // de noite reflete um ceu minimo
+    vec3 col = mix(body, max(skyR, vec3(0.05, 0.07, 0.12)) * skyGain, fres * 0.85);   // de noite reflete um ceu minimo
 
     // sol: brilho grande e "purpurina" nas ondinhas; lua
     float rs = max(dot(Rd, sun), 0.0);
