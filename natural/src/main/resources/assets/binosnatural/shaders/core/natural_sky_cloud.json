@@ -136,6 +136,14 @@
       "values": [
         0.0
       ]
+    },
+    {
+      "name": "HazeRise",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.05
+      ]
     }
   ]
 }

@@ -11,14 +11,21 @@ out vec4 fragColor;
 
 void main() {
     vec2 way = SunPos - uv, wide = vec2(Aspect, 1.0);
-    float jitter = hash(ivec2(gl_FragCoord.xy), 5), sum = 0.0;
+    float jitter = hash(ivec2(gl_FragCoord.xy), 5), seen = 0.0, all = 1e-4;
     for (int i = 0; i < 32; i++) {
-        vec2 s = uv + way * ((float(i) + jitter) / 32.0);
+        vec2 s = uv + way * ((float(i) + jitter) / 32.0), o = (s - SunPos) * wide;
+        float glow = exp(-dot(o, o) * 45.0);   // o clarao em volta do disco
+        all += glow;
         if (any(lessThan(s, vec2(0.0))) || any(greaterThan(s, vec2(1.0)))) continue;
-        vec2 o = (s - SunPos) * wide;
-        sum += exp(-dot(o, o) * 20.0) * (1.0 - textureLod(Clouds, s, 0.0).a) * step(0.9999999, textureLod(SceneDepth, s, 0.0).r);
+        seen += glow * (1.0 - textureLod(Clouds, s, 0.0).a) * step(0.9999999, textureLod(SceneDepth, s, 0.0).r);
     }
-    float rays = Strength * sum / 32.0 * 2.2 * exp(-length(way * wide) * 0.8);
-    vec3 tone = SunDir.y >= 0.0 ? mix(vec3(1.0, 0.96, 0.84), vec3(1.0, 0.70, 0.42), sunLow()) : vec3(0.50, 0.70, 1.0);
-    fragColor = vec4(tone * min(rays, 0.75), 0.0);
+    // quanto do clarao escapa nesta direcao: so as frestas viram feixe (somar o clarao inteiro cobria o ceu de leite)
+    float gap = smoothstep(0.06, 0.60, seen / all);
+    float far = length(way * wide);
+    vec2 side = -way * wide / max(far, 1e-4);
+    float streaks = puffNoise(vec3(side * 5.0 + 30.0, CloudTime * 0.06)) * 0.55 + puffNoise(vec3(side * 14.0 + 60.0, CloudTime * 0.09)) * 0.45;
+    streaks = smoothstep(0.38, 0.68, streaks);   // feixes finos e largos, mudando devagar
+    float rays = Strength * gap * streaks * exp(-far * 2.4) * smoothstep(0.02, 0.12, far) * (1.0 - 0.75 * textureLod(Clouds, uv, 0.0).a) * 0.42;
+    vec3 tone = SunDir.y >= 0.0 ? mix(vec3(1.0, 0.95, 0.78), vec3(1.0, 0.70, 0.42), sunLow()) : vec3(0.50, 0.70, 1.0);
+    fragColor = vec4(tone * rays, 0.0);
 }

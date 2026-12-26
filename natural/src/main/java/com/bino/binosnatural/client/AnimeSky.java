@@ -14,6 +14,7 @@ import com.mojang.blaze3d.vertex.VertexFormat;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.FogRenderer;
 import net.minecraft.client.renderer.ShaderInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
@@ -50,6 +51,7 @@ import java.util.Random;
 //  - Com shaderpack: desenha no fim do quadro, so onde a profundidade do Iris diz que nao ha nada (como o mar).
 //  - A agua reflete este ceu: o mar pelo natural_ocean, a agua do jogo e a do shaderpack pelo natural_water_sky.
 //  - Uma nuvem da frente pode tampar o sol: a luz cai um pouco e raios vazam por entre as nuvens (natural_sun_rays).
+//  - Cada bioma tinge o ceu, as nuvens e a nevoa e muda a distancia dela (BiomeMood).
 //  - Some aos poucos na chuva: ai aparece o ceu fechado do jogo.
 @EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
 public final class AnimeSky {
@@ -97,8 +99,29 @@ public final class AnimeSky {
         int i = 1;
         while (i < LOOKS.length - 1 && t > LOOKS[i].time) i++;
         Look a = LOOKS[i - 1], b = LOOKS[i];
-        return a.mix(b, Mth.clamp((t - a.time) / (b.time - a.time), 0f, 1f));
+        return inBiome(a.mix(b, Mth.clamp((t - a.time) / (b.time - a.time), 0f, 1f)), Mth.cos(t * Mth.TWO_PI), 0.24f * cover * power(level));
     }
+
+    private static BiomeMood mood = BiomeMood.PLAINS, nextMood = BiomeMood.PLAINS;
+    private static long moodTick;
+
+    /** as cores do horario com a tinta do bioma (inteira de dia, fraca no por do sol e de noite), mais escuras com o sol tampado */
+    private static Look inBiome(Look l, float sunY, float dark) {
+        BiomeMood from = BiomeMood.PLAINS;   // a tabela LOOKS e' o ceu da planicie
+        float k = Mth.lerp(Mth.clamp((sunY - 0.10f) / 0.35f, 0f, 1f), 0.35f, 1f), d = 1 - dark;
+        return new Look(l.time, l.stars, tint(l.zenith, from.sky(), mood.sky(), k * 0.85f, d), tint(l.middle, from.sky(), mood.sky(), k, d),
+                tint(l.low, from.sky().lerp(from.haze(), 0.55), mood.sky().lerp(mood.haze(), 0.55), k * 0.8f, d), tint(l.haze, from.haze(), mood.haze(), k, d),
+                tint(l.cloudDark, from.cloud(), mood.cloud(), k, d), tint(l.cloudMid, from.cloud(), mood.cloud(), k, d),
+                tint(l.cloudLight, from.cloud(), mood.cloud(), k * 0.30f, 1 - dark * 0.7f));
+    }
+
+    /** soma a c a diferenca entre a cor da planicie e a do bioma, na claridade deste horario; light = quanto da luz sobra */
+    private static Vec3 tint(Vec3 c, Vec3 plains, Vec3 biome, float k, float light) {
+        Vec3 r = c.add(biome.subtract(plains).scale(k * bright(c) / bright(plains)));
+        return new Vec3(Mth.clamp(r.x, 0, 1), Mth.clamp(r.y, 0, 1), Mth.clamp(r.z, 0, 1)).scale(light);
+    }
+
+    private static double bright(Vec3 c) { return c.x * 0.3 + c.y * 0.59 + c.z * 0.11; }
 
     /** nuvem solta do alto. Sempre de pe, com a base para o horizonte: gira em volta do jogador na mesma altura, entao nunca
      *  passa por cima da cabeca (ali "para cima" nao existe e ela apareceria deitada ou de ponta-cabeca). Angulos em radianos. */
@@ -179,6 +202,17 @@ public final class AnimeSky {
         e.setBlue((float) c.z);
     }
 
+    // distancia da nevoa conforme o bioma (a da nevasca, depois, so encurta). Com shaderpack, natural_sky usa estas distancias.
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    public static void onFog(ViewportEvent.RenderFog e) {
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null || e.getMode() != FogRenderer.FogMode.FOG_TERRAIN || e.getType() != FogType.NONE || !on(level) || !clear(e.getCamera())) return;
+        float end = Math.min(mood.end(), Minecraft.getInstance().options.getEffectiveRenderDistance() * 16 * 0.97f);
+        e.setNearPlaneDistance(Mth.lerp(open, e.getNearPlaneDistance(), Math.min(mood.start(), end * 0.6f)));   // open: numa caverna fica a do jogo
+        e.setFarPlaneDistance(Mth.lerp(open, e.getFarPlaneDistance(), end));
+        e.setCanceled(true);   // a NeoForge so aplica a neblina mudada com o evento cancelado
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void onStage(RenderLevelStageEvent e) {
         ClientLevel level = Minecraft.getInstance().level;
@@ -207,10 +241,14 @@ public final class AnimeSky {
         float ticks = Minecraft.getInstance().getTimer().getRealtimeDeltaTicks();
         float sky = Mth.clamp((level.getBrightness(LightLayer.SKY, BlockPos.containing(e.getCamera().getPosition())) - 1) / 5f, 0f, 1f);
         open += (sky - open) * Math.min(1f, ticks * 0.08f);   // aos poucos: a luz muda de bloco em bloco
+        if (Math.abs(level.getGameTime() - moodTick) >= 10) {
+            moodTick = level.getGameTime();
+            nextMood = BiomeMood.around(level, e.getCamera().getPosition());
+        }
+        if (mood != nextMood) mood = mood.mix(nextMood, Math.min(1f, ticks * 0.025f));   // uns 4 segundos
         double now = (level.getGameTime() + (double) pt) / 20.0;
         float sunA = level.getSunAngle(pt), dry = 1 - level.getRainLevel(pt), soon = Math.min(1f, ticks * 0.06f);
-        cover += (sunCovered(sunA, now, 0.03f) * dry - cover) * soon;
-        clouded += (sunCovered(sunA, now, 0.13f) * dry - clouded) * soon;
+        cover += (sunCovered(sunA, now) * dry - cover) * soon;
         invProj.set(e.getProjectionMatrix()).invert();
         invView.set(e.getModelViewMatrix()).invert();
         viewProj.set(e.getProjectionMatrix()).mul(e.getModelViewMatrix());
@@ -247,7 +285,7 @@ public final class AnimeSky {
         Vector4f sun = viewProj.transform(new Vector4f(side * sunX * 100, side * sunY * 100, 0, 1));
         // de costas para a luz nao ha raios; perto dos 90 graus eles somem aos poucos
         float facing = -side * (invView.m20() * sunX + invView.m21() * sunY);
-        float strength = Math.max(cover, 0.8f * clouded) * Mth.clamp((facing - 0.15f) / 0.35f, 0f, 1f) * Mth.clamp(side * sunY / 0.1f, 0f, 1f) * (1 - level.getRainLevel(pt))
+        float strength = Mth.clamp((cover - 0.10f) / 0.50f, 0f, 1f) * Mth.clamp((facing - 0.15f) / 0.35f, 0f, 1f) * Mth.clamp(side * sunY / 0.1f, 0f, 1f) * (1 - level.getRainLevel(pt))
                 * (side > 0 ? 1 : 0.55f * power(level));
         if (strength < 0.01f || sun.w <= 0) return;
         var main = Minecraft.getInstance().getMainRenderTarget();
@@ -360,7 +398,7 @@ public final class AnimeSky {
     // ---- sol ou lua tampados: vale o que estiver acima do horizonte
     private static final int FINE = 64;   // amostras por nuvem na largura (metade na altura)
     private static byte[] cloudAlpha;     // sky_clouds.png reduzida, para saber o que esta na frente do sol
-    private static float cover, clouded;   // nuvem na frente do disco; nuvem na frente ou em volta (raios de sol)
+    private static float cover;   // nuvem na frente do disco
     private static int rayDepth = -1;      // profundidade do quadro para os raios; -1 = sem raios
 
     private static float alphaAt(int cell, float a, float b) {
@@ -385,13 +423,13 @@ public final class AnimeSky {
         return Mth.cos(level.getSunAngle(pt)) >= 0 ? 1 : 0.5f + 0.5f * Mth.cos(level.getMoonPhase() / 8f * Mth.TWO_PI);
     }
 
-    /** quanto do sol (ou da lua, no lado oposto) esta atras das nuvens da frente: media de 9 pontos, espalhados por spread (radianos) */
-    private static float sunCovered(float sunA, double t, float spread) {
+    /** quanto do sol (ou da lua, no lado oposto) esta atras das nuvens da frente: media de 9 pontos do disco */
+    private static float sunCovered(float sunA, double t) {
         float height = (float) Math.asin(Mth.clamp(Math.abs(Mth.cos(sunA)), 0f, 1f)), east = -Mth.sin(sunA) * Mth.cos(sunA) >= 0 ? 0 : Mth.PI;
         if (cloudAlpha == null) loadAlpha();
         float sum = 0;
         for (int i = 0; i < 9; i++) {
-            float up = Math.min(height + (i / 3 - 1) * spread, 1.55f), side = (i % 3 - 1) * spread / Mth.cos(up), open = 1;
+            float up = Math.min(height + (i / 3 - 1) * 0.03f, 1.55f), side = (i % 3 - 1) * 0.03f / Mth.cos(up), open = 1;
             for (Puff p : PUFFS) {
                 if (p.opacity < 0.4f) continue;
                 double away = wrap(east + side - (p.turn - t * p.speed) + Math.PI, Math.PI * 2) - Math.PI;   // o contrario de corner()
@@ -405,7 +443,7 @@ public final class AnimeSky {
 
     /** sem shaderpack: a luz do dia cai um pouco com o sol tampado (SkyColorMixin). Com shaderpack, o natural_sky escurece a imagem. */
     public static float dimDay(ClientLevel level, float light) {
-        return cover > 0 && on(level) && !OceanClient.irisShaders() ? light * (1 - 0.22f * cover * power(level)) : light;
+        return cover > 0 && on(level) && !OceanClient.irisShaders() ? light * (1 - 0.42f * cover * power(level)) : light;
     }
 
     private static void draw(ClientLevel level, int depth) {
@@ -421,13 +459,16 @@ public final class AnimeSky {
             color(s, "CloudMid", look.cloudMid);
             color(s, "CloudLight", look.cloudLight);
             s.safeGetUniform("Fade").set(fade);
+            s.safeGetUniform("HazeRise").set(mood.rise());
             s.safeGetUniform("CloudTime").set((float) wrap(t, 72000));
             s.safeGetUniform("SunCover").set(cover);
             s.safeGetUniform("MoonFull").set(0.5f + 0.5f * Mth.cos(level.getMoonPhase() / 8f * Mth.TWO_PI));
             s.safeGetUniform("UseDepth").set(depth >= 0 ? 1f : 0f);
             s.setSampler("SceneDepth", depth >= 0 ? depth : cloudsId);
         }
-        shader.safeGetUniform("Shade").set(depth >= 0 ? 0.16f * cover * open * power(level) : 0f);   // open: nada de escurecer dentro de casa ou caverna
+        shader.safeGetUniform("Shade").set(depth >= 0 ? 0.42f * cover * open * power(level) : 0f);   // open: nada de escurecer dentro de casa ou caverna
+        shader.safeGetUniform("FogRange").set(fogStart, fogEnd);
+        shader.safeGetUniform("FogOn").set(depth >= 0 ? open : 0f);
         shader.safeGetUniform("InvProj").set(invProj);
         shader.safeGetUniform("InvView").set(invView);
         color(shader, "Zenith", look.zenith);

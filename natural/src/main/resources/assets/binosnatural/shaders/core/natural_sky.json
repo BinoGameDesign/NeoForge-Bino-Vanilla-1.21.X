@@ -218,6 +218,31 @@
       "values": [
         0.0
       ]
+    },
+    {
+      "name": "HazeRise",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.05
+      ]
+    },
+    {
+      "name": "FogRange",
+      "type": "float",
+      "count": 2,
+      "values": [
+        0.05,
+        0.05
+      ]
+    },
+    {
+      "name": "FogOn",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.05
+      ]
     }
   ]
 }

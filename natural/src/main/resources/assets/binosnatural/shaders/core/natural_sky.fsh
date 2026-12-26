@@ -8,6 +8,8 @@ uniform mat4 InvView;
 uniform vec3 Zenith;      // degrade: alto, meio, baixo
 uniform vec3 Middle;
 uniform vec3 Low;
+uniform vec2 FogRange;     // com shaderpack: a nevoa do terreno, em blocos
+uniform float FogOn;
 uniform float Shade;      // com shaderpack: quanto o mundo escurece com o sol tampado
 uniform float Turn;       // quanto as nuvens do horizonte ja andaram
 uniform float Stars;
@@ -101,10 +103,18 @@ vec2 disc(vec3 turn, float center) {
 void main() {
     vec4 v = InvProj * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 dir = normalize((InvView * vec4(v.xyz / v.w, 0.0)).xyz);
-    float mask = skyMask(uv, dir);
+    float mask = skyMask(uv);
+    // com shaderpack, o terreno: some na mesma cor do horizonte (senao fica uma faixa entre ele e o ceu) e escurece com o sol tampado
+    vec4 ground = vec4(0.0);
+    if (UseDepth > 0.5 && mask < 1.0) {
+        vec4 w = InvProj * vec4(vec3(uv, texture(SceneDepth, uv).r) * 2.0 - 1.0, 1.0);
+        vec3 rel = (InvView * vec4(w.xyz / w.w, 1.0)).xyz;
+        float fog = smoothstep(FogRange.x, FogRange.y, max(length(rel.xz), abs(rel.y))) * FogOn * Fade;
+        ground = vec4(Haze * fog, fog + (1.0 - fog) * Shade);
+    }
     if (mask <= 0.0) {
-        if (Shade <= 0.0) discard;
-        fragColor = vec4(0.0, 0.0, 0.0, Shade);
+        if (ground.a <= 0.0) discard;
+        fragColor = ground;
         return;
     }
     float up = max(dir.y, 0.0);
@@ -131,16 +141,17 @@ void main() {
         c += stars(turn) * Stars * smoothstep(0.0, 0.20, up) * (1.0 - wash) * (1.0 - moon * moonUp);
     }
 
+    float seen = 1.0 - smoothstep(0.45, 0.95, SunCover);   // atras da nuvem o disco nao aparece pelas partes finas
     // sol redondo com brilho em volta
     vec3 sunColor = mix(vec3(1.0, 0.99, 0.92), vec3(1.0, 0.88, 0.56), low);
-    c += sunHalo() * (pow(mu, 350.0) * 0.45 + pow(mu, 28.0) * 0.18) * (1.0 - 0.6 * SunCover);
-    if (turn.x > 0.0) c = mix(c, sunColor, (1.0 - smoothstep(0.0455, 0.0480, length(disc(turn, 1.0)))) * sunUp);
+    c += sunHalo() * (pow(mu, 350.0) * 0.45 + pow(mu, 28.0) * 0.18) * (1.0 - 0.85 * SunCover);
+    if (turn.x > 0.0) c = mix(c, sunColor, (1.0 - smoothstep(0.0455, 0.0480, length(disc(turn, 1.0)))) * sunUp * seen);
     // lua com as fases do jogo
     if (moonUp > 0.0) {
-        c += vec3(0.30, 0.50, 0.80) * pow(max(-turn.x, 0.0), 120.0) * (0.10 + 0.40 * full) * moonUp * (1.0 - 0.6 * SunCover);
+        c += vec3(0.30, 0.50, 0.80) * pow(max(-turn.x, 0.0), 120.0) * (0.10 + 0.40 * full) * moonUp * (1.0 - 0.85 * SunCover);
         float bulge = sqrt(max(1.0 - dot(q, q), 0.0));
         float lit = smoothstep(-0.04, 0.10, q.x * sin(MoonPhase * 6.2831853) + bulge * cos(MoonPhase * 6.2831853));
-        c = mix(c, mix(c * 0.85, vec3(1.0, 0.98, 0.88), lit), moon * moonUp);
+        c = mix(c, mix(c * 0.85, vec3(1.0, 0.98, 0.88), lit), moon * moonUp * seen);
     }
 
     // nuvens grandes do horizonte
@@ -156,8 +167,9 @@ void main() {
         edge.y = clamp(edge.y, 0.001, 0.999);
         vec4 k = textureLod(CumulusTex, edge, 0.0);
         k.r = textureLod(CumulusTex, vec2(edge.x, min(edge.y, 0.995)) + roll * 0.007 * SIZE, 0.0).r;
-        c = mix(c, mix(cloudColor(k.r, dir), Haze, 0.70 * exp(-e * 9.0)), k.a);
+        c = mix(c, cloudColor(k.r, dir), k.a);
     }
+    c = mix(c, Haze, skyHaze(dir.y));
     c += (hash(ivec2(gl_FragCoord.xy), 3) - 0.5) / 255.0;   // tira as faixas do degrade
-    fragColor = vec4(c * mask, mask + (1.0 - mask) * Shade);
+    fragColor = vec4(c * mask, mask) + ground * (1.0 - mask);
 }
