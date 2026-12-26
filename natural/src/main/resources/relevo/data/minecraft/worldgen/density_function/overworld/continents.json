@@ -1,0 +1,41 @@
+{
+ "type": "minecraft:flat_cache",
+ "argument": {
+  "type": "minecraft:spline",
+  "spline": {
+   "coordinate": "binosnatural:relief/raw_continents",
+   "points": [
+    {
+     "location": -1.0,
+     "value": -1.0,
+     "derivative": 1.0
+    },
+    {
+     "location": -0.46,
+     "value": -0.46,
+     "derivative": 1.0
+    },
+    {
+     "location": -0.28,
+     "value": -0.19,
+     "derivative": 0.25
+    },
+    {
+     "location": 0.04,
+     "value": -0.11,
+     "derivative": 0.25
+    },
+    {
+     "location": 0.25,
+     "value": 0.25,
+     "derivative": 1.0
+    },
+    {
+     "location": 1.0,
+     "value": 1.0,
+     "derivative": 1.0
+    }
+   ]
+  }
+ }
+}

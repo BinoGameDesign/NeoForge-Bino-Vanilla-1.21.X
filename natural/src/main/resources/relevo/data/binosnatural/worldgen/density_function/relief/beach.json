@@ -1,0 +1,85 @@
+{
+ "type": "minecraft:mul",
+ "argument1": {
+  "type": "minecraft:spline",
+  "spline": {
+   "coordinate": "minecraft:overworld/erosion",
+   "points": [
+    {
+     "location": -0.3,
+     "value": 0.0,
+     "derivative": 0.0
+    },
+    {
+     "location": -0.2,
+     "value": 1.0,
+     "derivative": 0.0
+    }
+   ]
+  }
+ },
+ "argument2": {
+  "type": "minecraft:mul",
+  "argument1": {
+   "type": "minecraft:spline",
+   "spline": {
+    "coordinate": "minecraft:overworld/ridges_folded",
+    "points": [
+     {
+      "location": -0.8,
+      "value": 0.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.4,
+      "value": 1.0,
+      "derivative": 0.0
+     }
+    ]
+   }
+  },
+  "argument2": {
+   "type": "minecraft:spline",
+   "spline": {
+    "coordinate": "minecraft:overworld/continents",
+    "points": [
+     {
+      "location": -0.3,
+      "value": 0.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.22,
+      "value": 4.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.185,
+      "value": 6.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.16,
+      "value": 2.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.14,
+      "value": 3.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.11,
+      "value": 2.0,
+      "derivative": 0.0
+     },
+     {
+      "location": -0.05,
+      "value": 0.0,
+      "derivative": 0.0
+     }
+    ]
+   }
+  }
+ }
+}

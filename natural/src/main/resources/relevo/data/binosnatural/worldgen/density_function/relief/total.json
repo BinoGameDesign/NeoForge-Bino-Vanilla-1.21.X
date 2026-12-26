@@ -20,7 +20,11 @@
        "argument2": {
         "type": "minecraft:add",
         "argument1": "binosnatural:relief/plateaus",
-        "argument2": "binosnatural:relief/ocean"
+        "argument2": {
+         "type": "minecraft:add",
+         "argument1": "binosnatural:relief/beach",
+         "argument2": "binosnatural:relief/ocean"
+        }
        }
       }
      }

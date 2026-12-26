@@ -4,7 +4,7 @@ Para mudar o relevo, mexa nos numeros daqui (alturas em blocos) e rode:  python3
 Depois:  gradlew :natural:reliefCheck
 
 O bioma de um lugar sai de quatro mapas do jogo (continente, erosao, vale/pico, temperatura e umidade). O relevo novo le os
-mesmos mapas, entao muda junto com o bioma, sem corte na divisa, e nenhum bioma troca de lugar."""
+mesmos mapas, entao muda junto com o bioma, sem corte na divisa. So a costa troca bioma de lugar, para a praia ser larga."""
 import json, pathlib, shutil
 
 OUT = pathlib.Path(__file__).resolve().parents[2] / 'natural/src/main/resources/relevo'
@@ -35,10 +35,12 @@ def climate(name): return {'type': 'minecraft:flat_cache', 'argument': {'type': 
     'shift_x': 'minecraft:shift_x', 'shift_y': 0.0, 'shift_z': 'minecraft:shift_z', 'xz_scale': 0.25, 'y_scale': 0.0}}
 
 
-LAND = curve(CONT, (-0.1, 0.0), (0.05, 1.0))          # praia fica como no jogo
+LAND = curve(CONT, (-0.1, 0.0), (-0.02, 1.0))         # a praia tem a sua propria curva
 OFF_RIVER = curve(FOLD, (-0.8, 0.0), (-0.4, 1.0))     # rio tambem
 MILD = curve(TEMP, (0.45, 1.0), (0.55, 0.0))
 HOT = curve(TEMP, (0.48, 0.0), (0.55, 1.0))         # o jogo troca de bioma em 0.55
+
+SANDY = curve(EROSION, (-0.3, 0.0), (-0.2, 1.0))      # costa de pedra (erosao baixa) nao e' praia
 
 parts = {
     # serras: cristas compridas com passagens no meio
@@ -64,12 +66,24 @@ parts = {
     # campinas de altitude, cerejeiras e planalto da savana: um degrau alto de topo reto
     'plateaus': times(MILD, curve(EROSION, (-0.4, 0.0), (-0.34, 1.0), (-0.16, 1.0), (-0.08, 0.0)), LAND,
                       curve(FOLD, (-0.4, 0.0), (0.0, 1.0)), curve(noise('mesa'), (0.0, 0.0), (0.08, 20.0))),
+    # praia: areia seca por mais tempo e raso comprido, sem o degrau do jogo na beira da agua
+    'beach': times(SANDY, OFF_RIVER,
+                   curve(CONT, (-0.3, 0.0), (-0.22, 4.0), (-0.185, 6.0), (-0.16, 2.0), (-0.14, 3.0), (-0.11, 2.0), (-0.05, 0.0))),
     # mar: fundo mais longe e fossas. A ilha de cogumelo (continente < -1.05) fica como esta
     'ocean': times(curve(CONT, (-1.04, 0.0), (-0.95, 1.0), (-0.55, 1.0), (-0.44, 0.2), (-0.3, 0.0)),
                    curve(noise('range'), (-0.12, -14.0), (0.0, -36.0), (0.12, -14.0))),
 }
 
+# praia larga: o mapa de continente anda mais devagar perto da costa. O jogo tira dele o bioma e a altura, entao os dois
+# acompanham. A faixa da praia no jogo vai de -0.19 a -0.11
+COAST = [(-0.46, -0.46, 1.0), (-0.28, -0.19, 0.25), (0.04, -0.11, 0.25), (0.25, 0.25, 1.0)]
+raw = 'binosnatural:relief/raw_continents'
+continents = {'type': 'minecraft:spline', 'spline': {'coordinate': raw, 'points': [{'location': a, 'value': b, 'derivative': d}
+    for a, b, d in [(-1.0, -1.0, 1.0), *COAST, (1.0, 1.0, 1.0)]]}}
+
 files = {
+    'minecraft/' + DF + 'overworld/continents.json': {'type': 'minecraft:flat_cache', 'argument': continents},
+    'binosnatural/' + DF + 'relief/raw_continents.json': climate('continentalness'),
     'minecraft/' + DF + 'overworld/depth.json': plus(
         {'type': 'minecraft:y_clamped_gradient', 'from_value': 1.5, 'from_y': -64, 'to_value': -1.5, 'to_y': 320},
         'minecraft:overworld/offset', 'binosnatural:relief/total'),

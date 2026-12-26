@@ -74,8 +74,9 @@ public final class ReliefCheck {
             System.out.printf("%-26s %5.1f%% | %4.0f %4.0f %4.0f -> %4.0f %4.0f %4.0f | %3.0f -> %3.0f%n", e.getKey(), 100.0 * v.size() / all.size(),
                     at(v, 0, 0.05), at(v, 0, 0.5), at(v, 0, 0.95), at(v, 1, 0.05), at(v, 1, 0.5), at(v, 1, 0.95), at(v, 2, 0.5), at(v, 3, 0.5));
         }
-        double moved = part(all, d -> d[4] > 0), drowned = part(all, d -> d[0] >= 63 && d[1] < 62), cut = part(all, d -> d[1] > 240), cutBefore = part(all, d -> d[0] > 240);
-        System.out.printf("bioma diferente %.2f%%; terra que virou agua %.2f%%; acima de y 240: %.2f%% -> %.2f%%%n", moved, drowned, cutBefore, cut);
+        for (long seed : new long[]{1234, 7}) System.out.printf("praia, semente %d: %s -> %s%n", seed, beach(World.of(before, seed)), beach(World.of(after, seed)));
+        double moved = part(all, d -> d[4] > 0), drowned = part(all, d -> d[7] == 0 && d[0] >= 63 && d[1] < 62), dry = part(all, d -> d[1] >= 62), dryBefore = part(all, d -> d[0] >= 62), cut = part(all, d -> d[1] > 240), cutBefore = part(all, d -> d[0] > 240);
+        System.out.printf("longe da costa: bioma diferente %.2f%%, terra que virou agua %.2f%%; mapa seco %.1f%% -> %.1f%%; acima de y 240: %.2f%% -> %.2f%%%n", moved, drowned, dryBefore, dry, cutBefore, cut);
         System.out.printf("tempo por ponto %.0f -> %.0f microssegundos%n", all.stream().mapToDouble(d -> d[5]).average().orElse(0) / 1e3, all.stream().mapToDouble(d -> d[6]).average().orElse(0) / 1e3);
         if (cut > cutBefore + 0.2) throw new AssertionError("pico demais no corte do jogo (y 256)");
         if (moved > 1) throw new AssertionError("bioma trocou de lugar");
@@ -83,7 +84,7 @@ public final class ReliefCheck {
         System.out.println("ReliefCheck OK");
     }
 
-    /** quadros de 5 x 5 pontos; cada ponto: altura antes e depois, sobe e desce do quadro antes e depois, trocou de bioma, tempos */
+    /** quadros de 5 x 5 pontos; cada ponto: altura antes e depois, sobe e desce do quadro antes e depois, trocou de bioma, tempos, perto da costa */
     private static List<double[]> sample(RegistryAccess before, RegistryAccess after, long seed, Map<String, List<double[]>> biomes) {
         World a = World.of(before, seed), b = World.of(after, seed);
         List<double[]> out = new ArrayList<>();
@@ -96,9 +97,11 @@ public final class ReliefCheck {
                 double ha = a.heights.at(x, z);
                 long m = System.nanoTime();
                 double hb = b.heights.at(x, z);
-                double[] p = {ha, hb, 0, 0, 0, m - t, System.nanoTime() - m};
+                double[] p = {ha, hb, 0, 0, 0, m - t, System.nanoTime() - m, 0};
                 String biome = a.biome(x, (int) Math.max(ha, 62), z);
-                if (!biome.equals(b.biome(x, (int) Math.max(hb, 62), z))) p[4] = 1;
+                double land = a.random.router().continents().compute(new net.minecraft.world.level.levelgen.DensityFunction.SinglePointContext(x, 0, z));
+                p[7] = land < -0.5 || land > 0.3 ? 0 : 1;   // perto da costa o bioma muda de proposito: praia larga
+                if (p[7] == 0 && !biome.equals(b.biome(x, (int) Math.max(hb, 62), z))) p[4] = 1;
                 for (int s = 0; s < 2; s++) { low[s] = Math.min(low[s], p[s]); high[s] = Math.max(high[s], p[s]); }
                 frame.add(p);
                 synchronized (biomes) { biomes.computeIfAbsent(biome, n -> new ArrayList<>()).add(p); }
@@ -107,6 +110,24 @@ public final class ReliefCheck {
             out.addAll(frame);
         }
         return out;
+    }
+
+    /** areia seca de um lado ao outro, em linhas retas pelo mapa */
+    private static String beach(World w) {
+        List<double[]> dry = new ArrayList<>();
+        int ocean = 0, bump = 0;
+        for (int line = 0; line < 60; line++) {
+            int run = 0;
+            for (int x = -6000; x < 6000; x += 4) {
+                int z = line * 200 - 6000;
+                String b = w.biome(x, 62, z);
+                boolean above = w.heights.at(x, z) >= 62;   // o bloco de cima na altura da agua ja e' areia seca
+                if (b.endsWith("ocean")) { ocean++; if (above) bump++; }
+                if (b.endsWith("beach") && above) run += 4;
+                else if (run > 0) { dry.add(new double[]{run}); run = 0; }
+            }
+        }
+        return String.format("%d faixas, largura 25%%/meio/75%%/90%% = %.0f/%.0f/%.0f/%.0f, oceano fora da agua %.1f%%", dry.size(), at(dry, 0, 0.25), at(dry, 0, 0.5), at(dry, 0, 0.75), at(dry, 0, 0.9), 100.0 * bump / ocean);
     }
 
     private static double part(List<double[]> all, java.util.function.Predicate<double[]> is) { return 100.0 * all.stream().filter(is).count() / all.size(); }
