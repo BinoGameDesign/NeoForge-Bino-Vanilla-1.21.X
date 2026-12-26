@@ -34,6 +34,7 @@ repositories {
 
 neoForge {
     version = project.neo_version
+    addModdingDependenciesTo(sourceSets.test)   // o SelfCheck usa as classes do jogo
 
     parchment {
         mappingsVersion = project.parchment_mappings_version
@@ -104,3 +105,14 @@ idea {
         downloadJavadoc = true
     }
 }
+
+// confere os rios sem abrir o jogo (encaixe entre chunks, corte do terreno, chegada ao mar, tempo):  gradlew :natural:selfCheck
+tasks.register('selfCheck', JavaExec) {
+    group = 'verification'
+    classpath = sourceSets.test.output + sourceSets.main.output + sourceSets.test.compileClasspath +   // sem o Sodium e o Iris
+            fileTree('build/moddev/artifacts') { include '*client-extra*.jar' }   // os textos do jogo
+    mainClass = 'com.bino.binosnatural.water.SelfCheck'
+    jvmArgs '-ea'
+    workingDir = temporaryDir   // o jogo cria uma pasta logs
+}
+tasks.named('test') { failOnNoDiscoveredTests = false }   // o SelfCheck nao e' um teste do JUnit

@@ -13,9 +13,10 @@ import java.util.concurrent.ConcurrentHashMap;
 
 // Para onde correm os rios do jogo (e os de outros mods) (26/12): cada ponto de rio sabe a distancia, por dentro do rio,
 // ate o oceano, e a agua anda para o lado em que ela diminui. Um ponto a cada 8 blocos, lido do bioma.
-// Rio sem oceano a menos de ~1000 blocos pelo caminho fica parado.
+// Rio sem oceano a menos de ~1000 blocos fica parado.
 final class RiverFlow {
     private static final int TILE = 16, REACH = 8, STEP = 8, SPAN = (REACH * 2 + 1) * TILE;
+    private static final int DRY = 6;   // atravessar terra custa isto: rio cortado em pedacos tambem aponta para o mar
     private static final byte LAND = 0, RIVER = 1, OCEAN = 2;
     private static final float[] STILL = new float[0];
 
@@ -72,8 +73,8 @@ final class RiverFlow {
             for (int dz = -1; dz <= 1; dz++)
                 for (int dx = -1; dx <= 1; dx++) {
                     int px = x + dx, pz = z + dz, p = px + pz * SPAN;
-                    if (px < 0 || pz < 0 || px >= SPAN || pz >= SPAN || kind[p] != RIVER) continue;
-                    float d = s.d + (dx != 0 && dz != 0 ? 1.4142f : 1);
+                    if (px < 0 || pz < 0 || px >= SPAN || pz >= SPAN || kind[p] == OCEAN) continue;
+                    float d = s.d + (dx != 0 && dz != 0 ? 1.4142f : 1) * (kind[p] == LAND ? DRY : 1);
                     if (d < dist[p]) { dist[p] = d; todo.add(new Step(p, d)); }
                 }
         }
@@ -89,7 +90,7 @@ final class RiverFlow {
                 for (int dz = -1; dz <= 1; dz++)
                     for (int dx = -1; dx <= 1; dx++) {
                         float d = dist[c + dx + dz * SPAN];
-                        if (d == Float.MAX_VALUE || dx == 0 && dz == 0) continue;
+                        if (d == Float.MAX_VALUE || kind[c + dx + dz * SPAN] == LAND || dx == 0 && dz == 0) continue;
                         double w = (dist[c] - d) / (dx * dx + dz * dz);
                         sx += dx * w; sz += dz * w;
                     }

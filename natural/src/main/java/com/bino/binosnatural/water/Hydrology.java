@@ -9,73 +9,127 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.chunk.ChunkGenerator;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.RandomState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.PriorityQueue;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
-// Por onde a agua corre (26/12). O mundo e' dividido em celulas de 16x16 (uma por chunk) e cada uma tem um ponto com a
-// altura do terreno. De uma nascente a agua desce sempre para a celula vizinha mais baixa, ate o mar, um rio ou um
-// buraco sem saida (que vira lago). Tudo sai da semente e do gerador do mundo, sem olhar chunks prontos: por isso cada
-// chunk monta a sua parte sozinho e as beiradas encaixam. A altura vem do proprio gerador, entao serve para o terreno
-// de qualquer mod.
+// Por onde a agua corre (26/12). O mundo e' dividido em celulas de 8x8 e cada uma tem um ponto: o mais baixo dela.
+// De cada nascente a agua desce para a celula vizinha mais baixa. Num buraco ela enche um lago e sai pela
+// passagem mais baixa da beirada, ate um lugar mais baixo que o buraco: por isso sempre chega no mar ou num rio. Como todas
+// as nascentes descem o mesmo relevo, os caminhos se juntam sozinhos: capilar, afluente, rio principal, uma bacia por foz.
+// Tudo sai da semente e do gerador do mundo, sem olhar chunks prontos: por isso cada chunk monta a sua parte sozinho e as
+// beiradas encaixam. A altura vem do proprio gerador, entao serve para o terreno de qualquer mod.
 // Regra que faz as beiradas encaixarem: o que acontece numa celula so depende dela e do que esta a ate REACH celulas.
 public final class Hydrology {
-    static final int REACH = 32, HOP = 3, NEAR = 5;
-    private static final int CACHE = 400_000;
+    static final int REACH = 80, NEAR = 12;   // em celulas
+    private static final int ESCAPE = 4000;   // celulas olhadas para achar a saida de um buraco
+    private static final int CUT = 7;         // morro mais alto que isto na saida do lago: o rio termina no lago
+    private static final int DEEP = 20, WIDE = 72;   // o lago mais fundo e o mais largo (raio)
+    private static final int CACHE = 600_000;
     private static final Map<ResourceKey<Level>, Hydrology> LEVELS = new ConcurrentHashMap<>();
 
     public static Hydrology of(ServerLevel level) {
-        return LEVELS.computeIfAbsent(level.dimension(), k -> new Hydrology(level));
+        var source = level.getChunkSource();
+        return LEVELS.computeIfAbsent(level.dimension(), k -> new Hydrology(level.getSeed(), source.getGenerator(), source.randomState(), level));
     }
 
     static void clear() { LEVELS.clear(); }
 
-    record Node(int x, int z, int ground) {}
-    record Lake(double radius, double dug, int level) {}
-
-    /** um riacho inteiro, da nascente ao fim: celulas, altura da agua em cada uma e quais sao lago */
-    private record Stream(long[] cells, int[] water, boolean[] lake) {
-        static final Stream NONE = new Stream(new long[0], new int[0], new boolean[0]);
+    record Node(int x, int z, double ground) {
+        int block() { return Mth.floor(ground); }
     }
 
-    final ServerLevel level;
+    /** a saida de um buraco: as celulas ate um lugar mais baixo que ele, e qual delas e' a passagem */
+    private record Exit(long[] path, int pass, double height) {
+        static final Exit NONE = new Exit(new long[0], 0, 0);
+    }
+
+    /** um buraco cheio ate a beirada. wet = os pontos da malha de 4 blocos que ficam embaixo da agua */
+    record Lake(int level, Set<Long> wet) {
+        static final Lake NONE = new Lake(NO_LAKE, Set.of());
+
+        boolean covers(int x, int z) {
+            int px = x >> 2, pz = z >> 2;
+            for (int i = 0; i < 4; i++) if (wet.contains(ChunkPos.asLong(px + (i & 1), pz + (i >> 1)))) return true;
+            return false;
+        }
+    }
+    static final int NO_LAKE = Integer.MIN_VALUE;
+
+    /** um riacho inteiro, da nascente ao fim: celulas, altura da agua em cada uma e os buracos por onde passou */
+    record Stream(long[] cells, int[] water, long[] pits, boolean sea) {
+        static final Stream NONE = new Stream(new long[0], new int[0], new long[0], false);
+    }
+
     final long seed;
     final int sea;   // o bloco de cima do mar
     final RiverFlow rivers;
-    private final Map<Long, Integer> grounds = new ConcurrentHashMap<>();
+    private final ChunkGenerator generator;
+    private final RandomState random;
+    private final LevelHeightAccessor shape;
+    private final ThreadLocal<Heights> fast;   // null: gerador que nao e' de ruido
+    private final Map<Long, Float> grounds = new ConcurrentHashMap<>();
     private final Map<Long, Node> nodes = new ConcurrentHashMap<>();
     private final Map<Long, Stream> streams = new ConcurrentHashMap<>();
+    private final Map<Long, Exit> exits = new ConcurrentHashMap<>();
     private final Map<Long, Lake> lakes = new ConcurrentHashMap<>();
 
-    private Hydrology(ServerLevel level) {
-        this.level = level;
-        this.seed = level.getSeed();
-        this.sea = level.getChunkSource().getGenerator().getSeaLevel() - 1;
+    Hydrology(long seed, ChunkGenerator generator, RandomState random, LevelHeightAccessor shape) {
+        this.seed = seed;
+        this.generator = generator;
+        this.random = random;
+        this.shape = shape;
+        this.sea = generator.getSeaLevel() - 1;
+        this.fast = generator instanceof NoiseBasedChunkGenerator n && n.generatorSettings().value().noiseSettings().getCellWidth() == 4
+                ? ThreadLocal.withInitial(() -> new Heights(random, n.generatorSettings().value().noiseSettings())) : null;
         this.rivers = new RiverFlow(this);
     }
 
     // ---------------------------------------------------------------- terreno
 
-    /** o bloco solido mais alto do terreno puro, embaixo da agua se houver */
-    int ground(int x, int z) {
-        long key = ChunkPos.asLong(x, z);
-        Integer g = grounds.get(key);
+    /** altura num ponto da malha de 4 blocos (px = x / 4), sem as bocas de caverna: um furo com chao alto em toda a volta */
+    private double mesh(int px, int pz) {
+        double g = raw(px, pz), rim = Double.MAX_VALUE;
+        for (int i = 0; i < 4; i++) {   // num vale, pelo menos uma das 4 direcoes continua baixa
+            int dx = i == 0 ? 0 : 2, dz = i == 0 ? 2 : (i - 2) * 2;
+            double low = Math.min(raw(px + dx, pz + dz), raw(px - dx, pz - dz));
+            if (low < g + 6) return g;
+            rim = Math.min(rim, low);
+        }
+        return rim;
+    }
+
+    private double raw(int px, int pz) {
+        long key = ChunkPos.asLong(px, pz);
+        Float g = grounds.get(key);
         if (g != null) return g;
-        var source = level.getChunkSource();
-        int h = source.getGenerator().getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, level, source.randomState()) - 1;
+        float h = fast != null ? (float) fast.get().at(px << 2, pz << 2)
+                : (float) (generator.getBaseHeight(px << 2, pz << 2, Heightmap.Types.OCEAN_FLOOR_WG, shape, random) - 1 + chance(px, pz, 5) * 0.9);
         // shortcut: ao encher, joga tudo fora e recalcula; trocar por descarte dos mais antigos se viajar longe travar
-        if (grounds.size() > CACHE) { grounds.clear(); nodes.clear(); streams.clear(); lakes.clear(); }
+        if (grounds.size() > CACHE) { grounds.clear(); nodes.clear(); streams.clear(); exits.clear(); lakes.clear(); }
         grounds.put(key, h);
         return h;
     }
 
+    /** altura em qualquer lugar, entre os pontos da malha */
+    double ground(double x, double z) {
+        int px = Mth.floor(x / 4), pz = Mth.floor(z / 4);
+        return Mth.lerp2(x / 4 - px, z / 4 - pz, mesh(px, pz), mesh(px + 1, pz), mesh(px, pz + 1), mesh(px + 1, pz + 1));
+    }
+
     Holder<Biome> biome(int x, int y, int z) {
-        var source = level.getChunkSource();
-        return source.getGenerator().getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, source.randomState().sampler());
+        return generator.getBiomeSource().getNoiseBiome(x >> 2, y >> 2, z >> 2, random.sampler());
     }
 
     private double wetness(int x, int y, int z) {
@@ -100,62 +154,79 @@ public final class Hydrology {
         return Mth.lerp2(fx, fz, chance(ix, iz, salt), chance(ix + 1, iz, salt), chance(ix, iz + 1, salt), chance(ix + 1, iz + 1, salt));
     }
 
-    private int rawX(int cx, int cz) { return (cx << 4) + 4 + (int) (hash(cx, cz, 1) & 7); }
-    private int rawZ(int cx, int cz) { return (cz << 4) + 4 + (int) (hash(cx, cz, 1) >>> 3 & 7); }
-    private int raw(int cx, int cz) { return ground(rawX(cx, cz), rawZ(cx, cz)); }
-
-    /** o ponto da celula por onde a agua passa: o mais baixo entre o sorteado e 4 em volta */
-    private Node node(long cell) {
+    /** o ponto da celula por onde a agua passa: o mais baixo dos 4 da malha */
+    Node node(long cell) {
         Node n = nodes.get(cell);
         if (n != null) return n;
-        int cx = ChunkPos.getX(cell), cz = ChunkPos.getZ(cell), x = rawX(cx, cz), z = rawZ(cx, cz);
-        n = new Node(x, z, ground(x, z));
         for (int i = 0; i < 4; i++) {
-            int px = x + (i == 0 ? 4 : i == 1 ? -4 : 0), pz = z + (i == 2 ? 4 : i == 3 ? -4 : 0), g = ground(px, pz);
-            if (g < n.ground) n = new Node(px, pz, g);
+            int px = (ChunkPos.getX(cell) << 1) + (i & 1), pz = (ChunkPos.getZ(cell) << 1) + (i >> 1);
+            double g = mesh(px, pz);
+            if (n == null || g < n.ground) n = new Node(px << 2, pz << 2, g);
         }
         nodes.put(cell, n);
         return n;
     }
 
+    private double low(int cx, int cz) { return node(ChunkPos.asLong(cx, cz)).ground; }
+
     // ---------------------------------------------------------------- riachos
 
     /** a celula para onde a agua desta desce, ou null num buraco */
     private Long slope(int cx, int cz) {
-        int here = raw(cx, cz);
-        double best = 0;
+        double here = low(cx, cz), best = 0;
         Long to = null;
         for (int dx = -1; dx <= 1; dx++)
             for (int dz = -1; dz <= 1; dz++) {
                 if (dx == 0 && dz == 0) continue;
-                double fall = (here - raw(cx + dx, cz + dz)) / Math.sqrt(dx * dx + dz * dz);
+                double fall = (here - low(cx + dx, cz + dz)) / Math.sqrt(dx * dx + dz * dz);
                 if (fall > best) { best = fall; to = ChunkPos.asLong(cx + dx, cz + dz); }
             }
         return to;
     }
 
-    /** buraco pequeno: procura um lugar mais baixo perto e corta o morrinho do meio (ate 6 blocos) */
-    private Long breach(int cx, int cz) {
-        int here = raw(cx, cz), low = here;
-        Long to = null;
-        for (int dx = -HOP; dx <= HOP; dx++)
-            for (int dz = -HOP; dz <= HOP; dz++) {
-                if (Math.max(Math.abs(dx), Math.abs(dz)) < 2) continue;
-                int g = raw(cx + dx, cz + dz);
-                if (g < low && open(cx, cz, cx + dx, cz + dz, here + 6)) { low = g; to = ChunkPos.asLong(cx + dx, cz + dz); }
+    private record Step(long at, double top, int far) implements Comparable<Step> {
+        @Override public int compareTo(Step o) {
+            int c = Double.compare(top, o.top);
+            if (c == 0) c = Integer.compare(far, o.far);
+            return c != 0 ? c : Long.compare(at, o.at);
+        }
+    }
+
+    /** a agua sobe no buraco ate transbordar: o caminho que passa pela beirada mais baixa ate um lugar mais baixo que o fundo */
+    private Exit exit(long pit) {
+        Exit e = exits.get(pit);
+        if (e == null) exits.put(pit, e = overflow(pit));
+        return e;
+    }
+
+    private Exit overflow(long pit) {
+        double bottom = node(pit).ground;
+        PriorityQueue<Step> todo = new PriorityQueue<>();
+        Map<Long, Long> from = new HashMap<>();
+        todo.add(new Step(pit, bottom, 0));
+        from.put(pit, pit);
+        for (int n = 0; n < ESCAPE && !todo.isEmpty(); n++) {
+            Step s = todo.poll();
+            if (node(s.at).ground < bottom) {
+                long[] path = new long[s.far];
+                long at = s.at;
+                for (int i = s.far - 1; i >= 0; i--, at = from.get(at)) path[i] = at;
+                int pass = 0;
+                for (int i = 1; i < path.length; i++) if (node(path[i]).ground > node(path[pass]).ground) pass = i;
+                return new Exit(path, pass, node(path[pass]).ground);
             }
-        return to;
+            int x = ChunkPos.getX(s.at), z = ChunkPos.getZ(s.at);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    long to = ChunkPos.asLong(x + dx, z + dz);
+                    if (from.putIfAbsent(to, s.at) == null) todo.add(new Step(to, Math.max(s.top, node(to).ground), s.far + 1));
+                }
+        }
+        return Exit.NONE;
     }
 
-    private boolean open(int ax, int az, int bx, int bz, int top) {
-        int x0 = rawX(ax, az), z0 = rawZ(ax, az), x1 = rawX(bx, bz), z1 = rawZ(bx, bz);
-        int n = Math.max(Math.abs(x1 - x0), Math.abs(z1 - z0)) / 8;
-        for (int i = 1; i < n; i++) if (ground(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n) > top) return false;
-        return true;
-    }
-
-    private Stream stream(int cx, int cz) {
-        double d = NaturalConfig.streamDensity() / 70;
+    Stream stream(int cx, int cz) {
+        double d = NaturalConfig.streamDensity() / 36;
         if (chance(cx, cz, 2) >= d) return Stream.NONE;
         long key = ChunkPos.asLong(cx, cz);
         Stream s = streams.get(key);
@@ -164,128 +235,162 @@ public final class Hydrology {
     }
 
     private Stream trace(int cx, int cz, double density) {
-        int g = raw(cx, cz);
-        if (g < sea + 3 || chance(cx, cz, 2) >= density * wetness(rawX(cx, cz), g, rawZ(cx, cz))) return Stream.NONE;
-        List<Long> cells = new ArrayList<>();
-        List<Integer> water = new ArrayList<>();
-        List<Boolean> lake = new ArrayList<>();
-        int x = cx, z = cz, run = Integer.MAX_VALUE;
-        boolean pit = false;
-        while (true) {
-            long cell = ChunkPos.asLong(x, z);
-            cells.add(cell);
-            if (raw(x, z) < sea) {   // chegou no mar ou num rio
-                water.add(sea);
-                lake.add(false);
-                break;
+        Node spring = node(ChunkPos.asLong(cx, cz));
+        if (spring.ground < sea + 3 || chance(cx, cz, 2) >= density * wetness(spring.x, spring.block(), spring.z)) return Stream.NONE;
+        List<Long> cells = new ArrayList<>(), pits = new ArrayList<>();
+        List<Integer> held = new ArrayList<>();   // nivel do lago que cobre a celula, ou NO_LAKE
+        Map<Long, Integer> seen = new HashMap<>();
+        long cell = ChunkPos.asLong(cx, cz);
+        boolean done = false, reached = false;
+        while (!done) {
+            Long next = null;
+            Exit exit = null;
+            int hold = NO_LAKE;
+            if (node(cell).ground < sea) done = reached = true;   // chegou no mar ou num rio
+            else {
+                next = slope(ChunkPos.getX(cell), ChunkPos.getZ(cell));
+                if (next == null) {
+                    exit = exit(cell);
+                    hold = NaturalConfig.lakes() ? lake(cell).level : NO_LAKE;
+                    pits.add(cell);
+                    done = exit == Exit.NONE || exit.height - Math.max(hold, node(cell).ground) > CUT;
+                }
             }
-            // longe demais da nascente: este riacho nao existe (os que nascem mais perto do fim cobrem o trecho de baixo)
-            if (Math.max(Math.abs(x - cx), Math.abs(z - cz)) > REACH - HOP) return Stream.NONE;
-            run = Math.max(sea, Math.min(run, node(cell).ground - 1));
-            Long next = slope(x, z);
-            boolean pool = false;
-            if (next == null) {
-                next = breach(x, z);
-                pit = next == null;
-                pool = NaturalConfig.lakes() && (pit || chance(x, z, 3) < 0.5);
-                if (pool) run = lake(cell).level;
-            }
-            water.add(run);
-            lake.add(pool);
-            if (pit) break;
-            x = ChunkPos.getX(next);
-            z = ChunkPos.getZ(next);
+            if (!add(cells, held, seen, cell, hold, cx, cz)) return Stream.NONE;
+            if (done && !reached && hold == NO_LAKE) return Stream.NONE;   // nao ha onde a agua parar
+            if (done) break;
+            if (exit == null) { cell = next; continue; }
+            for (int i = 0; i < exit.path.length - 1; i++)
+                if (!add(cells, held, seen, exit.path[i], i < exit.pass ? hold : NO_LAKE, cx, cz)) return Stream.NONE;
+            cell = exit.path[exit.path.length - 1];
         }
         int n = cells.size();
-        if (n < 4) {   // curto demais para um riacho: as vezes fica so a lagoa
-            if (!pit || !lake.get(n - 1) || chance(cx, cz, 4) > 0.35) return Stream.NONE;
-            return new Stream(new long[]{cells.get(n - 1)}, new int[]{water.get(n - 1)}, new boolean[]{true});
-        }
-        long[] c = new long[n];
+        long[] lakes = pits.stream().mapToLong(Long::longValue).toArray();
+        if (n < 5) return Stream.NONE;
         int[] w = new int[n];
-        boolean[] l = new boolean[n];
-        for (int i = n - 1; i >= 0; i--) {
-            c[i] = cells.get(i);
-            l[i] = lake.get(i);
-            w[i] = i == n - 1 ? water.get(i) : Math.max(water.get(i), w[i + 1]);   // um lago cheio levanta a agua que chega nele
+        int run = Integer.MAX_VALUE;
+        for (int i = 0; i < n; i++) {
+            int lake = held.get(i);
+            w[i] = run = lake != NO_LAKE ? lake : Math.max(sea, Math.min(run, node(cells.get(i)).block() - 1));
         }
-        return new Stream(c, w, l);
+        if (reached) w[n - 1] = sea;
+        for (int i = n - 2; i >= 0; i--) w[i] = Math.max(w[i], w[i + 1]);   // um lago cheio levanta a agua que chega nele
+        return new Stream(cells.stream().mapToLong(Long::longValue).toArray(), w, lakes, reached);
     }
 
-    /** o lago de um buraco: enche o buraco ate perto da beirada mais baixa; sem beirada, cava uma lagoa */
-    Lake lake(long cell) {
-        Lake l = lakes.get(cell);
-        if (l == null) lakes.put(cell, l = fill(node(cell)));
+    /** poe a celula no caminho; se a agua ja passou por ela, corta a volta. false = longe demais da nascente */
+    private static boolean add(List<Long> cells, List<Integer> held, Map<Long, Integer> seen, long cell, int hold, int cx, int cz) {
+        // longe demais: este riacho nao existe (os que nascem mais perto do fim cobrem o trecho de baixo)
+        if (Math.max(Math.abs(ChunkPos.getX(cell) - cx), Math.abs(ChunkPos.getZ(cell) - cz)) > REACH) return false;
+        Integer before = seen.get(cell);
+        if (before != null)
+            while (cells.size() > before) { seen.remove(cells.removeLast()); held.removeLast(); }
+        seen.put(cell, cells.size());
+        cells.add(cell);
+        held.add(hold);
+        return true;
+    }
+
+    Lake lake(long pit) {
+        Lake l = lakes.get(pit);
+        if (l == null) lakes.put(pit, l = fill(node(pit)));
         return l;
     }
 
+    /** enche o buraco na malha de 4 blocos ate a beirada mais baixa */
     private Lake fill(Node c) {
-        double wet = wetness(c.x, c.ground, c.z);
-        for (int r = 26; r >= 12; r -= 7) {
-            int rim = rim(c, r);
-            if (rim >= c.ground + 2) return new Lake(r, r * 0.4, Math.max(sea, Math.min(rim - 1, c.ground + 1 + (int) Math.round(5 * wet))));
+        int px = c.x >> 2, pz = c.z >> 2, far = WIDE / 4;
+        for (boolean moved = true; moved; ) {   // o fundo de verdade pode estar ao lado do ponto da celula
+            moved = false;
+            int ox = px, oz = pz;
+            for (int i = 0; i < 9; i++)
+                if (mesh(ox + i % 3 - 1, oz + i / 3 - 1) < mesh(px, pz)) { px = ox + i % 3 - 1; pz = oz + i / 3 - 1; moved = true; }
+            if (Math.max(Math.abs(px - (c.x >> 2)), Math.abs(pz - (c.z >> 2))) > 4) return Lake.NONE;   // nao e' buraco: da para descer
         }
-        int r = 9, rim = rim(c, r);
-        if (rim < c.ground - 3) rim = rim(c, r = 6);
-        return new Lake(r, r, Math.max(sea, Math.min(rim, c.ground) - 1));
-    }
-
-    private int rim(Node c, int r) {
-        int low = Integer.MAX_VALUE;
-        for (int i = 0; i < 12; i++) {
-            double a = i * Math.PI / 6;
-            low = Math.min(low, ground(c.x + (int) Math.round(Math.cos(a) * r), c.z + (int) Math.round(Math.sin(a) * r)));
+        double bottom = mesh(px, pz);
+        PriorityQueue<Step> todo = new PriorityQueue<>();
+        Set<Long> seen = new HashSet<>();
+        List<Step> in = new ArrayList<>();
+        todo.add(new Step(ChunkPos.asLong(px, pz), bottom, 0));
+        seen.add(ChunkPos.asLong(px, pz));
+        double top = bottom;
+        while (true) {
+            Step s = todo.poll();   // aqui top = altura do ponto
+            int x = ChunkPos.getX(s.at), z = ChunkPos.getZ(s.at);
+            if (s.top < bottom) break;   // transbordou
+            top = Math.max(top, s.top);
+            if (top >= bottom + DEEP || Math.max(Math.abs(x - px), Math.abs(z - pz)) >= far) break;
+            in.add(s);
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++) {
+                    long to = ChunkPos.asLong(x + dx, z + dz);
+                    if (seen.add(to)) todo.add(new Step(to, mesh(x + dx, z + dz), 0));
+                }
         }
-        return low;
+        int level = Mth.floor(Math.min(top, bottom + DEEP));
+        Set<Long> wet = new HashSet<>();
+        for (Step s : in) if (Mth.floor(s.top) < level) wet.add(s.at);
+        return level <= sea || level < c.block() || wet.size() < 6 ? Lake.NONE : new Lake(level, wet);
     }
 
     // ---------------------------------------------------------------- a parte de um chunk
 
     /** tudo que passa por uma celula, somando os riachos que se juntaram */
     static final class Cell {
-        Node node;
-        int water = Integer.MAX_VALUE;
-        double flow;      // cresce rio abaixo: da a largura
-        Lake lake;
+        final Node node;
+        int water = Integer.MAX_VALUE, springs;   // quantas nascentes ja se juntaram ate aqui: da a largura
         Long down;
-        final List<Long> ups = new ArrayList<>();
+        final Map<Long, Integer> downs = new HashMap<>();
+        final List<Cell> ups = new ArrayList<>();
 
-        double half() { return Mth.clamp((0.9 + 0.28 * Math.sqrt(flow)) * NaturalConfig.streamWidth(), 0.9, 6); }
+        Cell(Node node) { this.node = node; }
+
+        double half() { return Mth.clamp((0.5 + 0.45 * Math.sqrt(springs)) * NaturalConfig.streamWidth(), 0.9, 7); }
+    }
+
+    /** a rede de agua em volta de um chunk */
+    Map<Long, Cell> network(ChunkPos chunk, Set<Lake> pools) {
+        Map<Long, Cell> cells = new HashMap<>();
+        int far = NEAR + 1, r = REACH + far;
+        for (int sx = chunk.x * 2 - r; sx <= chunk.x * 2 + 1 + r; sx++)
+            for (int sz = chunk.z * 2 - r; sz <= chunk.z * 2 + 1 + r; sz++) {
+                Stream s = stream(sx, sz);
+                for (int i = 0; i < s.cells.length; i++) {
+                    if (away(s.cells[i], chunk) > far) continue;
+                    Cell c = cells.computeIfAbsent(s.cells[i], k -> new Cell(node(k)));
+                    c.water = Math.min(c.water, s.water[i]);
+                    c.springs++;
+                    if (i + 1 < s.cells.length) c.downs.merge(s.cells[i + 1], 1, Integer::sum);
+                }
+                if (NaturalConfig.lakes()) for (long pit : s.pits) if (away(pit, chunk) <= NEAR && lake(pit).level != NO_LAKE) pools.add(lake(pit));
+            }
+        for (Cell c : cells.values()) {   // a agua nunca se divide: vale a saida por onde passa mais
+            int most = 0;
+            for (var e : c.downs.entrySet())
+                if (e.getValue() > most || e.getValue() == most && e.getKey() < c.down) { most = e.getValue(); c.down = e.getKey(); }
+            Cell down = c.down == null ? null : cells.get(c.down);
+            if (down != null) down.ups.add(c);
+        }
+        return cells;
     }
 
     /** o desenho da agua neste chunk, ou null se nao passa nada */
     StreamPlan plan(ChunkPos chunk) {
-        Map<Long, Cell> cells = new HashMap<>();
-        int far = NEAR + HOP, r = REACH + far;
-        for (int sx = chunk.x - r; sx <= chunk.x + r; sx++)
-            for (int sz = chunk.z - r; sz <= chunk.z + r; sz++) {
-                Stream s = stream(sx, sz);
-                for (int i = 0; i < s.cells.length; i++) {
-                    if (away(s.cells[i], chunk) > far) continue;
-                    Cell c = cells.computeIfAbsent(s.cells[i], k -> new Cell());
-                    c.node = node(s.cells[i]);
-                    c.water = Math.min(c.water, s.water[i]);
-                    c.flow += i + 2;
-                    if (s.lake[i]) c.lake = lake(s.cells[i]);
-                    if (i + 1 < s.cells.length) c.down = s.cells[i + 1];
-                    if (i > 0 && !c.ups.contains(s.cells[i - 1])) c.ups.add(s.cells[i - 1]);
-                }
-            }
-        StreamPlan plan = null;
+        StreamPlan plan = new StreamPlan(this, chunk);
+        Map<Long, Cell> cells = network(chunk, plan.lakes);
         for (var e : cells.entrySet()) {
             if (away(e.getKey(), chunk) > NEAR) continue;
-            if (plan == null) plan = new StreamPlan(this, chunk);
             Cell c = e.getValue(), down = c.down == null ? null : cells.get(c.down);
             if (c.ups.isEmpty()) plan.piece(null, c, down);
-            for (Long u : c.ups) plan.piece(cells.get(u), c, down);
+            for (Cell up : c.ups) plan.piece(up, c, down);
         }
-        if (plan == null) return null;
-        for (var e : cells.entrySet()) if (e.getValue().lake != null && away(e.getKey(), chunk) <= NEAR) plan.lakes.add(e.getValue());
-        return plan.used ? plan : null;
+        return plan.used || !plan.lakes.isEmpty() ? plan : null;
     }
 
+    /** distancia, em celulas, ate as 4 do chunk */
     private static int away(long cell, ChunkPos chunk) {
-        return Math.max(Math.abs(ChunkPos.getX(cell) - chunk.x), Math.abs(ChunkPos.getZ(cell) - chunk.z));
+        int x = ChunkPos.getX(cell) - chunk.x * 2, z = ChunkPos.getZ(cell) - chunk.z * 2;
+        return Math.max(Math.max(-x, x - 1), Math.max(-z, z - 1));
     }
 
     /** altura da agua em 1/4, 1/2 e 3/4 do caminho entre duas celulas: acompanha o terreno, sem nunca subir */
@@ -294,10 +399,9 @@ public final class Hydrology {
         int last = a.water;
         for (int i = 0; i < 3; i++) {
             double t = (i + 1) / 4.0;
-            int g = ground((int) Math.round(Mth.lerp(t, a.node.x, b.node.x)), (int) Math.round(Mth.lerp(t, a.node.z, b.node.z)));
-            out[i] = last = Mth.clamp(g - 1, b.water, last);
+            int g = Mth.floor(ground(Mth.lerp(t, a.node.x, b.node.x), Mth.lerp(t, a.node.z, b.node.z)));
+            out[i] = last = Math.min(last, Math.max(g - 1, b.water));
         }
         return out;
     }
-
 }

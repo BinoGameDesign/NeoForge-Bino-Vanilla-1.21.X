@@ -4,15 +4,15 @@ import com.bino.binosnatural.water.Hydrology.Cell;
 import net.minecraft.util.Mth;
 import net.minecraft.world.level.ChunkPos;
 
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.List;
+import java.util.HashSet;
+import java.util.Set;
 
 // A agua coluna por coluna num chunk (26/12), com 1 bloco de sobra em volta para saber o que encosta na beirada.
 // Os riachos sao curvas de uma metade de caminho a outra: assim curvas e encontros saem redondos.
 final class StreamPlan {
     static final int SIDE = 18, NONE = Integer.MIN_VALUE;
-    static final double BANK = 9;
+    static final double BANK = 14;
 
     final int[] water = new int[SIDE * SIDE];     // y do bloco de cima da agua, ou NONE
     final int[] depth = new int[SIDE * SIDE];
@@ -22,7 +22,7 @@ final class StreamPlan {
     final int[] floor = new int[SIDE * SIDE];     // margem: o chao nao fica abaixo daqui
     final double[] shore = new double[SIDE * SIDE];   // distancia ate a agua
     private final double[] middle = new double[SIDE * SIDE];
-    final List<Cell> lakes = new ArrayList<>();
+    final Set<Hydrology.Lake> lakes = new HashSet<>();
     boolean used;
     private final Hydrology h;
     private final int x0, z0;
@@ -40,7 +40,6 @@ final class StreamPlan {
     static int at(int x, int z) { return (x + 1) + (z + 1) * SIDE; }
 
     void piece(Cell up, Cell c, Cell down) {
-        used |= c.lake != null;
         if (up == null && down == null) return;
         double cx = c.node.x() + 0.5, cz = c.node.z() + 0.5, ax = cx, az = cz, bx = cx, bz = cz, wa = c.half(), wb = wa, wc = wa;
         int[] w = {c.water, c.water, c.water, c.water, c.water};
@@ -86,13 +85,13 @@ final class StreamPlan {
                 // queda alta: cachoeira num lugar so. Baixa: degraus
                 int level = drop >= 5 ? f < 0.5 ? w[q] : w[q + 1] : (int) Math.round(w[q] - drop * f);
                 if (over > 0) {
-                    ceiling[i] = Math.min(ceiling[i], level + 1 + (int) (over * 0.7 + over * over * 0.12));
+                    ceiling[i] = Math.min(ceiling[i], level + 1 + (int) (over * 0.45 + over * over * 0.03));
                     if (over < 4) floor[i] = Math.max(floor[i], level + 1 - (int) over);
                     shore[i] = Math.min(shore[i], over);
                     continue;
                 }
                 double in = d / half;
-                int deep = 1 + (int) (Math.min(2.4, half * 0.7) * (1 - in * in));
+                int deep = 1 + (int) (Math.min(2.2, half * 0.4) * (1 - in * in))   /* capilar: 1 bloco; rio grande: ate 3 */;
                 if (water[i] != NONE && level > water[i]) continue;
                 if (level < water[i] || water[i] == NONE) { water[i] = level; depth[i] = deep; middle[i] = Double.MAX_VALUE; }
                 depth[i] = Math.max(depth[i], deep);
@@ -106,23 +105,15 @@ final class StreamPlan {
 
     /** lagos: precisam do chao de verdade (ground, igual ao do chunk antes de qualquer mudanca) */
     void fillLakes(int[] ground) {
-        for (Cell c : lakes) {
-            Hydrology.Lake l = c.lake;
+        for (Hydrology.Lake l : lakes)
             for (int z = -1; z <= 16; z++)
                 for (int x = -1; x <= 16; x++) {
-                    int i = at(x, z), wx = x0 + x, wz = z0 + z;
-                    double r = Math.sqrt(Mth.square(wx - c.node.x()) + Mth.square(wz - c.node.z())) * (0.75 + 0.5 * h.noise(wx / 11.0, wz / 11.0, 13));
-                    boolean dug = r < l.dug(), pool = r < l.radius() && ground[i] < c.water && (ground[i] >= h.sea || c.water == h.sea);
-                    if (dug || pool) {
-                        int deep = pool ? c.water - ground[i] : 1;
-                        if (dug) deep = Math.max(deep, 1 + (int) (Math.min(3.5, l.dug() * 0.35) * (1 - Mth.square(r / l.dug()))));
-                        if (water[i] == NONE || c.water < water[i]) { water[i] = c.water; depth[i] = deep; flow[i] = 0; still[i] = true; }
-                        else if (c.water == water[i]) { depth[i] = Math.max(depth[i], deep); still[i] = true; }
-                    } else {
-                        if (r < l.dug() + 8) ceiling[i] = Math.min(ceiling[i], c.water + 1 + (int) ((r - l.dug()) * 0.6));
-                        shore[i] = Math.min(shore[i], Math.max(0, r - (ground[i] <= c.water + 2 ? Math.min(r, l.radius()) : l.dug())));
-                    }
+                    int i = at(x, z);
+                    if (!l.covers(x0 + x, z0 + z) || water[i] != NONE && water[i] >= l.level()) continue;
+                    if (ground[i] >= l.level()) { if (ground[i] < l.level() + 2) shore[i] = Math.min(shore[i], 3); continue; }   // beira
+                    depth[i] = Math.max(l.level() - ground[i], water[i] == NONE ? 1 : depth[i]);
+                    water[i] = l.level();
+                    still[i] = true;
                 }
-        }
     }
 }
