@@ -11,7 +11,7 @@ public final class NaturalConfig {
     private static final ModConfigSpec.DoubleValue STREAM_DENSITY, STREAM_WIDTH, BANK_PLANTS;
     private static final ModConfigSpec.IntValue SPRAY_RANGE;
     private static final ModConfigSpec.BooleanValue FOLIAGE, PLANTS, TRAIL, LIFE, EXTRAS, SHADOWS, AUTO;
-    private static final ModConfigSpec.BooleanValue SKY, SKY_SHADERS, WATER_COLORS;
+    private static final ModConfigSpec.BooleanValue BLEND, SKY, SKY_SHADERS, WATER_COLORS;
     private static final ModConfigSpec.DoubleValue DENSITY, HEIGHT, WIND;
     private static final ModConfigSpec.IntValue DISTANCE, RECOVER;
 
@@ -50,6 +50,9 @@ public final class NaturalConfig {
         AUTO = c.comment("Quando o FPS cai abaixo de 50, a folhagem detalhada fica mais perto sozinha").translation("binosnatural.config.foliage_auto").define("qualidadeAutomatica", true);
         SHADOWS = c.comment("Com shaderpack: a grama nova tambem faz sombra (pesa mais)").translation("binosnatural.config.foliage_shadows").define("sombra", false);
         c.pop();
+        c.push("terreno");
+        BLEND = c.comment("As beiradas dos blocos naturais se misturam. Desligar = chunks mais leves").translation("binosnatural.config.blend").define("transicaoEntreBlocos", true);
+        c.pop();
         c.push("ceu");
         SKY = c.comment("Ceu de anime: azul forte e nuvens pintadas (some na chuva)").translation("binosnatural.config.sky").define("ceuDeAnime", true);
         SKY_SHADERS = c.comment("Ceu de anime tambem com shaderpack (Iris). Desligue para ver o ceu do shaderpack.")
@@ -79,6 +82,7 @@ public final class NaturalConfig {
     public static boolean debris() { return get(CLIENT_SPEC, DEBRIS, false); }
     public static boolean vanillaSpray() { return get(CLIENT_SPEC, VANILLA_SPRAY, false); }
     public static int sprayRange() { return SPRAY_RANGE.get(); }
+    public static boolean blend() { return get(CLIENT_SPEC, BLEND, true); }
     public static boolean sky() { return get(CLIENT_SPEC, SKY, false); }
     public static boolean waterColors() { return get(CLIENT_SPEC, WATER_COLORS, true); }
     public static boolean skyWithShaders() { return get(CLIENT_SPEC, SKY_SHADERS, true); }

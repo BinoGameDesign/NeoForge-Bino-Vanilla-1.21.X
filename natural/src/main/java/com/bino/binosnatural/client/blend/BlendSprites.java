@@ -55,7 +55,7 @@ public final class BlendSprites implements SpriteSource {
                     ResourceLocation id = id(tex, k, variant);
                     out.add(id, loader -> {
                         try (InputStream in = res.open(); NativeImage src = NativeImage.read(in)) {
-                            NativeImage img = make(src, mask(k, variant));
+                            NativeImage img = make(src, k, variant);
                             return new SpriteContents(id, new FrameSize(img.getWidth(), img.getHeight()), img, ResourceMetadata.EMPTY);
                         } catch (Exception ex) {
                             BinosNatural.LOGGER.warn("Natural+: transicao sem a textura {}", tex, ex);
@@ -69,12 +69,15 @@ public final class BlendSprites implements SpriteSource {
 
     // Pixel apagado guarda a cor com alfa 1, senao a textura escurece de longe. Um deles fica com alfa 0: sem nenhum, o
     // Sodium acha que a textura e' opaca e desenha o quadrado inteiro.
-    private static NativeImage make(NativeImage src, boolean[] mask) {
+    // A textura entra espelhada na divisa: sem isso a faixa verde do lado da grama apareceria no meio da terra de baixo.
+    private static NativeImage make(NativeImage src, int k, int variant) {
+        boolean[] mask = mask(k, variant);
+        boolean flipX = k < 2 || k > 3, flipY = k > 1;
         int w = src.getWidth(), n = Math.min(w, MAX);
         NativeImage img = new NativeImage(n, n, false);
         boolean clear = false;
         for (int y = 0; y < n; y++) for (int x = 0; x < n; x++) {
-            int c = src.getPixelRGBA(x * w / n, y * w / n);
+            int c = src.getPixelRGBA((flipX ? n - 1 - x : x) * w / n, (flipY ? n - 1 - y : y) * w / n);
             if (!mask[(y * 16 / n) * 16 + x * 16 / n] || c >>> 24 < 128) {
                 c = c & 0xFFFFFF | (clear ? 1 << 24 : 0);
                 clear = true;

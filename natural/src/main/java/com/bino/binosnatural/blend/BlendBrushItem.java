@@ -19,7 +19,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.List;
 
-// Pincel de transicao: usar num bloco natural liga a mistura dele com os vizinhos; agachado, desliga.
+// Pincel de transicao: liga a mistura num bloco natural que o jogador colocou; agachado, desliga (no terreno tambem).
 class BlendBrushItem extends Item {
     BlendBrushItem(Properties p) { super(p); }
 
@@ -29,9 +29,9 @@ class BlendBrushItem extends Item {
         BlockPos pos = c.getClickedPos();
         Player player = c.getPlayer();
         boolean on = player == null || !player.isSecondaryUseActive();
-        if (!Blends.NATURAL.contains(level.getBlockState(pos).getBlock()) || Blends.marked(level, pos) == on) return InteractionResult.PASS;
+        if (!Blends.NATURAL.contains(level.getBlockState(pos).getBlock()) || Blends.off(level, pos) != on) return InteractionResult.PASS;
         if (player != null && !player.mayUseItemAt(pos, c.getClickedFace(), c.getItemInHand())) return InteractionResult.FAIL;
-        if (level instanceof ServerLevel server) Blends.set(server, pos, on);
+        if (level instanceof ServerLevel server) Blends.setOff(server, pos, !on);
         else ParticleUtils.spawnParticlesOnBlockFaces(level, pos, on ? ParticleTypes.WAX_ON : ParticleTypes.WAX_OFF, UniformInt.of(1, 2));
         level.playSound(player, pos, SoundEvents.BRUSH_GENERIC, SoundSource.BLOCKS, 1, on ? 1 : 0.8f);
         return InteractionResult.sidedSuccess(level.isClientSide);

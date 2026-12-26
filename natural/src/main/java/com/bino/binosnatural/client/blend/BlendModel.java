@@ -1,6 +1,7 @@
 package com.bino.binosnatural.client.blend;
 
 import com.bino.binosnatural.BinosNatural;
+import com.bino.binosnatural.NaturalConfig;
 import com.bino.binosnatural.blend.Blends;
 import it.unimi.dsi.fastutil.ints.IntOpenHashSet;
 import it.unimi.dsi.fastutil.ints.IntSet;
@@ -24,6 +25,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.client.ChunkRenderTypeSet;
 import net.neoforged.neoforge.client.event.ModelEvent;
 import net.neoforged.neoforge.client.model.BakedModelWrapper;
@@ -35,17 +37,22 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
-// Bloco natural perto de uma marca do pincel (26/12): em cima de cada face vai a textura do vizinho, desfeita em pixels a
+// Bloco natural ao lado de outro diferente (26/12): em cima de cada face vai a textura do vizinho, desfeita em pixels a
 // partir da beirada (BlendSprites). Os dois lados da divisa fazem o mesmo, e a linha reta some. So geometria comum de
 // bloco, entao luz, Sodium e shaderpacks tratam como qualquer outro.
 @EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
 public final class BlendModel extends BakedModelWrapper<BakedModel> {
     private record Layer(TextureAtlasSprite sprite, int color) {}
+    private record Skin(TextureAtlasSprite[] sprites, int tint) {}   // uma textura da face do vizinho, nas 16 versoes
     private static final ModelProperty<List<Layer>[]> LAYERS = new ModelProperty<>();   // uma lista por face
     private static final Direction[] DIRS = Direction.values();
     static final int[][] NB = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {-1, -1}, {1, -1}, {-1, 1}, {1, 1}};   // (u, v) na textura
     private static final int STRIDE = 8;   // x y z cor u v luz normal
+
+    private final Map<BlockState, Skin[][]> skins = new ConcurrentHashMap<>();   // some junto com o modelo quando as texturas recarregam
 
     private BlendModel(BakedModel base) { super(base); }
 
@@ -63,26 +70,10 @@ public final class BlendModel extends BakedModelWrapper<BakedModel> {
         return switch (face) { case UP -> Direction.SOUTH; case DOWN -> Direction.NORTH; default -> Direction.DOWN; };
     }
 
-    private static boolean marked(BlockPos p) {
-        Blends.Marks m = Blends.CLIENT.get(ChunkPos.asLong(p));
-        return m != null && m.set().contains(Blends.pack(p));
-    }
-
-    /** alguma marca pode encostar neste bloco? (roda para todo bloco natural do mundo, entao sai cedo) */
-    private static boolean near(BlockPos p) {
-        if (Blends.CLIENT.isEmpty()) return false;
-        for (int x = p.getX() - 1 >> 4; x <= p.getX() + 1 >> 4; x++) for (int z = p.getZ() - 1 >> 4; z <= p.getZ() + 1 >> 4; z++) {
-            Blends.Marks m = Blends.CLIENT.get(ChunkPos.asLong(x, z));
-            if (m != null && p.getY() >= m.minY() - 1 && p.getY() <= m.maxY() + 1) return true;
-        }
-        return false;
-    }
-
     @Override
     public ModelData getModelData(BlockAndTintGetter level, BlockPos pos, BlockState state, ModelData data) {
         ModelData d = super.getModelData(level, pos, state, data);
-        if (!near(pos)) return d;
-        boolean mine = marked(pos);
+        if (!NaturalConfig.blend() || Blends.offClient(pos)) return d;
         int seed = (int) (Mth.getSeed(pos) >> 16);
         List<Layer>[] all = null;
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
@@ -92,9 +83,8 @@ public final class BlendModel extends BakedModelWrapper<BakedModel> {
             for (int k = 0; k < 8; k++) {
                 int a = NB[k][0], b = NB[k][1];
                 p.set(pos).move(u, a).move(v, b);
-                if (!mine && !marked(p)) continue;
                 BlockState n = level.getBlockState(p);
-                if (n.is(state.getBlock()) || !Blends.NATURAL.contains(n.getBlock())) continue;
+                if (n.is(state.getBlock()) || !Blends.NATURAL.contains(n.getBlock()) || Blends.offClient(p)) continue;
                 BlockPos at = p.immutable();
                 if (solid(level, p.move(f))) continue;   // a mesma face do vizinho esta tapada (degrau)
                 if (k >= 4) {   // canto: so se os dois lados existem e nenhum ja traz esta textura
@@ -117,16 +107,29 @@ public final class BlendModel extends BakedModelWrapper<BakedModel> {
 
     private static boolean solid(BlockAndTintGetter level, BlockPos p) { return level.getBlockState(p).isSolidRender(level, p); }
 
+    private void layers(BlockAndTintGetter level, BlockPos at, BlockState n, Direction f, int k, int variant, List<Layer> out) {
+        for (Skin s : skins.computeIfAbsent(n, BlendModel::skins)[f.ordinal()]) {
+            int c = s.tint == -1 ? -1 : Minecraft.getInstance().getBlockColors().getColor(n, level, at, s.tint);
+            out.add(new Layer(s.sprites[k * 2 + variant], 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255));   // o vertice guarda ABGR
+        }
+    }
+
     // a face do vizinho pode ter mais de uma textura (lado da grama: terra e, por cima, o verde do bioma)
-    private static void layers(BlockAndTintGetter level, BlockPos at, BlockState n, Direction f, int k, int variant, List<Layer> out) {
+    private static Skin[][] skins(BlockState n) {
         Minecraft mc = Minecraft.getInstance();
         TextureAtlas atlas = mc.getModelManager().getAtlas(TextureAtlas.LOCATION_BLOCKS);
-        for (BakedQuad q : mc.getBlockRenderer().getBlockModel(n).getQuads(n, f, RandomSource.create(42), ModelData.EMPTY, null)) {
-            TextureAtlasSprite s = atlas.getSprite(BlendSprites.id(q.getSprite().contents().name(), k, variant));
-            if (s.contents().name().equals(MissingTextureAtlasSprite.getLocation())) continue;
-            int c = q.isTinted() ? mc.getBlockColors().getColor(n, level, at, q.getTintIndex()) : -1;
-            out.add(new Layer(s, 0xFF000000 | (c & 255) << 16 | c & 0xFF00 | c >> 16 & 255));   // o vertice guarda ABGR
+        BakedModel model = mc.getBlockRenderer().getBlockModel(n);
+        Skin[][] all = new Skin[6][];
+        for (Direction f : DIRS) {
+            List<Skin> l = new ArrayList<>(2);
+            for (BakedQuad q : model.getQuads(n, f, RandomSource.create(42), ModelData.EMPTY, null)) {
+                TextureAtlasSprite[] s = new TextureAtlasSprite[16];
+                for (int i = 0; i < 16; i++) s[i] = atlas.getSprite(BlendSprites.id(q.getSprite().contents().name(), i >> 1, i & 1));
+                if (!s[0].contents().name().equals(MissingTextureAtlasSprite.getLocation())) l.add(new Skin(s, q.getTintIndex()));
+            }
+            all[f.ordinal()] = l.toArray(Skin[]::new);
         }
+        return all;
     }
 
     @Override
@@ -165,17 +168,31 @@ public final class BlendModel extends BakedModelWrapper<BakedModel> {
         return d.getAxisDirection() == Direction.AxisDirection.POSITIVE ? c : 1 - c;
     }
 
-    // ------------------------------------------------------------------ marcas que chegam do servidor
+    // ------------------------------------------------------------------ blocos de fora, que chegam do servidor
 
     public static void receive(Blends.Packet p) {
         long key = ChunkPos.asLong(p.x(), p.z());
-        IntSet now = new IntOpenHashSet(p.marks());
-        Blends.Marks before = now.isEmpty() ? Blends.CLIENT.remove(key)
-                : Blends.CLIENT.put(key, new Blends.Marks(now, now.intStream().min().getAsInt() >> 8, now.intStream().max().getAsInt() >> 8));
-        IntSet old = before == null ? IntSet.of() : before.set();
+        IntSet now = new IntOpenHashSet(p.off());
+        IntSet before = now.isEmpty() ? Blends.CLIENT.remove(key) : Blends.CLIENT.put(key, now);
+        IntSet old = before == null ? IntSet.of() : before;
         LevelRenderer lr = Minecraft.getInstance().levelRenderer;
         for (int m : now) if (!old.contains(m)) dirty(lr, p, m);
         for (int m : old) if (!now.contains(m)) dirty(lr, p, m);
+    }
+
+    // a opcao mudou na tela de configuracao: refaz os chunks
+    private static boolean shown = true;
+
+    @SubscribeEvent
+    public static void onConfig(ModConfigEvent.Reloading e) {
+        if (e.getConfig().getSpec() != NaturalConfig.CLIENT_SPEC || shown == NaturalConfig.blend()) return;
+        shown = !shown;
+        Minecraft.getInstance().execute(() -> Minecraft.getInstance().levelRenderer.allChanged());
+    }
+
+    @SubscribeEvent
+    public static void onConfig(ModConfigEvent.Loading e) {
+        if (e.getConfig().getSpec() == NaturalConfig.CLIENT_SPEC) shown = NaturalConfig.blend();
     }
 
     private static void dirty(LevelRenderer lr, Blends.Packet p, int m) {

@@ -11,6 +11,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.FallingBlockEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
@@ -20,11 +22,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.attachment.AttachmentType;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityLeaveLevelEvent;
 import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.level.ChunkWatchEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -41,8 +45,9 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
-// Transicao entre blocos naturais (26/12; ideia do Better Blending, codigo nosso). O pincel marca o bloco; a marca fica
-// guardada no chunk e vai para o cliente, que mistura as beiradas (client/blend/BlendModel). O bloco em si nao muda.
+// Transicao entre blocos naturais (26/12; ideia do Better Blending, codigo nosso). O terreno do mundo ja vem misturado
+// (client/blend/BlendModel); bloco colocado por jogador fica de fora ate receber o pincel. O chunk guarda e manda para o
+// cliente so as posicoes de fora. O bloco em si nao muda.
 @EventBusSubscriber(modid = BinosNatural.MOD_ID)
 public final class Blends {
     private Blends() {}
@@ -61,7 +66,7 @@ public final class Blends {
     private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(BinosNatural.MOD_ID);
     private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS = DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, BinosNatural.MOD_ID);
     public static final DeferredItem<Item> BRUSH = ITEMS.registerItem("transition_brush", BlendBrushItem::new, new Item.Properties().stacksTo(1));
-    private static final Supplier<AttachmentType<IntSet>> MARKS = ATTACHMENTS.register("blend_marks", () -> AttachmentType.<IntSet>builder(() -> new IntOpenHashSet())
+    private static final Supplier<AttachmentType<IntSet>> OFF = ATTACHMENTS.register("blend_off", () -> AttachmentType.<IntSet>builder(() -> new IntOpenHashSet())
             .serialize(Codec.INT_STREAM.xmap(s -> new IntOpenHashSet(s.toArray()), IntSet::intStream), s -> !s.isEmpty()).build());
 
     public static void register(IEventBus bus) {
@@ -69,37 +74,39 @@ public final class Blends {
         ATTACHMENTS.register(bus);
     }
 
-    /** marcas de um chunk no cliente; o conjunto nunca muda depois de publicado (as threads que montam os chunks leem) */
-    public record Marks(IntSet set, int minY, int maxY) {}
-    public static final Map<Long, Marks> CLIENT = new ConcurrentHashMap<>();
+    /** posicoes de fora de cada chunk, no cliente; o conjunto nunca muda depois de publicado (as threads que montam os chunks leem) */
+    public static final Map<Long, IntSet> CLIENT = new ConcurrentHashMap<>();
 
-    public record Packet(int x, int z, List<Integer> marks) implements CustomPacketPayload {
-        public static final Type<Packet> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "blend_marks"));
+    public record Packet(int x, int z, List<Integer> off) implements CustomPacketPayload {
+        public static final Type<Packet> TYPE = new Type<>(ResourceLocation.fromNamespaceAndPath(BinosNatural.MOD_ID, "blend_off"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Packet> CODEC = StreamCodec.composite(
-                ByteBufCodecs.INT, Packet::x, ByteBufCodecs.INT, Packet::z, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Packet::marks, Packet::new);
+                ByteBufCodecs.INT, Packet::x, ByteBufCodecs.INT, Packet::z, ByteBufCodecs.VAR_INT.apply(ByteBufCodecs.list()), Packet::off, Packet::new);
         @Override public Type<Packet> type() { return TYPE; }
 
-        static Packet of(LevelChunk c) { return new Packet(c.getPos().x, c.getPos().z, List.copyOf(c.getData(MARKS))); }
+        static Packet of(LevelChunk c) { return new Packet(c.getPos().x, c.getPos().z, List.copyOf(c.getData(OFF))); }
     }
 
     /** posicao dentro do chunk num numero so */
     public static int pack(BlockPos p) { return p.getY() << 8 | (p.getZ() & 15) << 4 | p.getX() & 15; }
 
-    public static boolean marked(Level level, BlockPos p) {
-        if (level.isClientSide) {
-            Marks m = CLIENT.get(ChunkPos.asLong(p));
-            return m != null && m.set.contains(pack(p));
-        }
-        IntSet s = level.getChunkAt(p).getExistingDataOrNull(MARKS);
+    /** este bloco nao se mistura? (no cliente) */
+    public static boolean offClient(BlockPos p) {
+        IntSet s = CLIENT.isEmpty() ? null : CLIENT.get(ChunkPos.asLong(p));
+        return s != null && s.contains(pack(p));
+    }
+
+    static boolean off(Level level, BlockPos p) {
+        if (level.isClientSide) return offClient(p);
+        IntSet s = level.getChunkAt(p).getExistingDataOrNull(OFF);
         return s != null && s.contains(pack(p));
     }
 
     private static final Set<LevelChunk> CHANGED = new HashSet<>();   // enviados uma vez por tick, por mais blocos que mudem
 
-    static void set(ServerLevel level, BlockPos p, boolean on) {
-        if (marked(level, p) == on) return;
+    static void setOff(ServerLevel level, BlockPos p, boolean off) {
+        if (off(level, p) == off) return;
         LevelChunk c = level.getChunkAt(p);
-        if (on) c.getData(MARKS).add(pack(p)); else c.getData(MARKS).remove(pack(p));
+        if (off) c.getData(OFF).add(pack(p)); else c.getData(OFF).remove(pack(p));
         c.setUnsaved(true);
         CHANGED.add(c);
     }
@@ -115,14 +122,29 @@ public final class Blends {
 
     @SubscribeEvent
     public static void onSent(ChunkWatchEvent.Sent e) {
-        IntSet s = e.getChunk().getExistingDataOrNull(MARKS);
+        IntSet s = e.getChunk().getExistingDataOrNull(OFF);
         if (s != null && !s.isEmpty()) PacketDistributor.sendToPlayer(e.getPlayer(), Packet.of(e.getChunk()));
     }
 
-    // bloco novo no lugar de um pintado comeca sem transicao
-    @SubscribeEvent
+    // shortcut: bloco colocado antes da 0.9.0 nao foi anotado e conta como natural; agachado com o pincel resolve
+    @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPlace(BlockEvent.EntityPlaceEvent e) {
-        if (e.getLevel() instanceof ServerLevel level) set(level, e.getPos(), false);
+        if (e.getLevel() instanceof ServerLevel level) setOff(level, e.getPos(), e.getEntity() instanceof Player && NATURAL.contains(e.getPlacedBlock().getBlock()));
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onBreak(BlockEvent.BreakEvent e) {
+        if (e.getLevel() instanceof ServerLevel level) setOff(level, e.getPos(), false);
+    }
+
+    // areia e cascalho colocados no ar: a anotacao cai junto
+    @SubscribeEvent
+    public static void onLand(EntityLeaveLevelEvent e) {
+        if (!(e.getLevel() instanceof ServerLevel level) || !(e.getEntity() instanceof FallingBlockEntity f)) return;
+        BlockPos from = f.getStartPos(), to = f.blockPosition();
+        if (from.equals(to) || !level.isLoaded(from) || !level.isLoaded(to) || !off(level, from) || !level.getBlockState(to).is(f.getBlockState().getBlock())) return;
+        setOff(level, from, false);
+        setOff(level, to, true);
     }
 
     @SubscribeEvent

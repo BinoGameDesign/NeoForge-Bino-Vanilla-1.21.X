@@ -1,6 +1,6 @@
 {
   "item.binosnatural.transition_brush": "Transition Brush",
-  "item.binosnatural.transition_brush.use": "Use on a natural block: blends it with its neighbors",
+  "item.binosnatural.transition_brush.use": "Use on a natural block you placed: blends it with its neighbors",
   "item.binosnatural.transition_brush.sneak": "Sneaking: removes the blend",
   "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
   "binosnatural.relief": "Natural+ terrain",
@@ -20,6 +20,8 @@
   "binosnatural.config.foliage_extras": "Flowers, clovers and reeds of each biome",
   "binosnatural.config.foliage_shadows": "Grass shadows (with shader packs)",
   "binosnatural.config.foliage_auto": "Automatic quality (low FPS)",
+  "binosnatural.configuration.terreno": "Terrain",
+  "binosnatural.config.blend": "Blending between natural blocks",
   "binosnatural.configuration.ceu": "Sky",
   "binosnatural.config.sky": "Anime sky",
   "binosnatural.config.water_colors": "Water color by biome",

@@ -1,6 +1,6 @@
 {
   "item.binosnatural.transition_brush": "Pincel de Transição",
-  "item.binosnatural.transition_brush.use": "Usar num bloco natural: mistura com os vizinhos",
+  "item.binosnatural.transition_brush.use": "Usar num bloco natural que você colocou: mistura com os vizinhos",
   "item.binosnatural.transition_brush.sneak": "Agachado: desfaz a mistura",
   "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
   "binosnatural.relief": "Relevo do Natural+",
@@ -20,6 +20,8 @@
   "binosnatural.config.foliage_extras": "Flores, trevos e juncos de cada bioma",
   "binosnatural.config.foliage_shadows": "Sombra da grama (com shaderpack)",
   "binosnatural.config.foliage_auto": "Qualidade automática (FPS baixo)",
+  "binosnatural.configuration.terreno": "Terreno",
+  "binosnatural.config.blend": "Transição entre blocos naturais",
   "binosnatural.configuration.ceu": "Céu",
   "binosnatural.config.sky": "Céu de anime",
   "binosnatural.config.water_colors": "Cor da água por bioma",
