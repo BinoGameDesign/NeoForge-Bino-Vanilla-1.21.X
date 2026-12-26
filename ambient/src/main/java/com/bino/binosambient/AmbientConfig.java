@@ -15,7 +15,7 @@ public final class AmbientConfig {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
         BIRDS = b.comment("Passaros em bandos").translation("binosambient.config.birds").define("passaros", true);
         FLOCKS = b.comment("Quantidade de passaros (1 = normal)").translation("binosambient.config.flocks").defineInRange("quantidadeDePassaros", 1.0, 0.3, 3.0);
-        INSECTS = b.comment("Borboletas, libelulas e mariposas").translation("binosambient.config.insects").define("insetos", true);
+        INSECTS = b.comment("Borboletas, libelulas, gafanhotos, besouros e os bichos de caverna").translation("binosambient.config.insects").define("insetos", true);
         FIREFLIES = b.comment("Vaga-lumes").translation("binosambient.config.fireflies").define("vagalumes", true);
         SWARM = b.comment("Quantidade de insetos e vaga-lumes (1 = normal)").translation("binosambient.config.swarm").defineInRange("quantidadeDeInsetos", 1.0, 0.3, 3.0);
         FISH = b.comment("Peixes que pulam da agua").translation("binosambient.config.fish").define("peixes", true);

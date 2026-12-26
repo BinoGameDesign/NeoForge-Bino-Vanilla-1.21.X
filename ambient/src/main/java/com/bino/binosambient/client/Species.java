@@ -14,7 +14,7 @@ import net.minecraft.world.level.biome.Biomes;
 import net.neoforged.neoforge.common.Tags;
 import org.jetbrains.annotations.Nullable;
 
-// Os passaros. Um passaro novo = uma linha aqui, o modelo e a pintura em tools/ambient/gen_critters.py e o canto em gen_sounds.py.
+// Os passaros. Um passaro novo = uma linha aqui, um lugar em pick() (pousa) ou sky() (passa no alto), o modelo e a pintura em tools/ambient/gen_critters.py e o canto em gen_sounds.py.
 enum Species {
     //        modelo       tamanho voo      pouso   bando  foge  veloc. asa   postura altura  canto (0 = so pousado)
     SPARROW("sparrow",      .46f, Fly.BURST, Rest.ANY,    4, 9,  7, .34f, 2.2f, .55f,  7, "sparrow",   160, false),   // pardal
@@ -32,7 +32,7 @@ enum Species {
     VULTURE("vulture",      .95f, Fly.SOAR,  Rest.NONE,   2, 6,  0, .32f, .40f, .70f, 30, null,          0, true),    // urubu
     EAGLE("eagle",         1.00f, Fly.SOAR,  Rest.NONE,   1, 2,  0, .38f, .42f, .80f, 30, "eagle",     500, true),    // aguia
     EGRET("egret",          .74f, Fly.FLAP,  Rest.SHORE,  1, 4, 10, .30f, .50f, .10f,  7, null,          0, false),   // garca
-    CRANE("crane",         1.00f, Fly.WEDGE, Rest.NONE,   7, 13, 0, .42f, .42f, .10f, 34, "crane",      90, true);    // grou, so de passagem
+    CRANE("crane",         1.00f, Fly.WEDGE, Rest.NONE,   7, 13, 0, .42f, .42f, .10f, 34, "crane",      90, true);    // grou, so em sky()
 
     /** BURST = rajadas de asa; FLAP = bate sempre; GLIDE = bate e plana; DART = caca no ar; SOAR = plana em circulos; WEDGE = passa em V */
     enum Fly { BURST, FLAP, GLIDE, DART, SOAR, WEDGE }
@@ -71,7 +71,6 @@ enum Species {
         boolean woods = b.is(BiomeTags.IS_FOREST) || b.is(BiomeTags.IS_TAIGA);
         if (time > 13000 && time < 22600) return woods && r.nextInt(3) > 0 ? OWL : null;
         boolean dry = b.is(Tags.Biomes.IS_DESERT) || b.is(BiomeTags.IS_BADLANDS), jungle = b.is(BiomeTags.IS_JUNGLE);
-        if ((time > 11000 && time <= 13000 || time >= 22600 || time < 1200) && !dry && !jungle && r.nextInt(5) == 0) return CRANE;
         if (jungle) return of(r, MACAW, 3, MACAW_BLUE, 2, TOUCAN, 3);
         if (dry) return b.is(BiomeTags.IS_BADLANDS) ? of(r, VULTURE, 3, CROW, 2) : VULTURE;
         if (b.is(BiomeTags.IS_SAVANNA)) return of(r, VULTURE, 2, SPARROW, 2, SWALLOW, 2);
@@ -85,6 +84,27 @@ enum Species {
         if (woods || b.is(Biomes.CHERRY_GROVE)) return of(r, ROBIN, 3, CHICKADEE, 2, JAY, 2, SPARROW, 1);
         return of(r, SPARROW, 4, SWALLOW, 3, ROBIN, 1, CROW, 1);
     }
+
+    /** quem passa voando por cima daqui a esta hora; null = ninguem */
+    @Nullable
+    static Species sky(Level level, BlockPos pos, RandomSource r) {
+        Holder<Biome> b = level.getBiome(pos);
+        long time = level.getDayTime() % 24000;
+        if (!CROW.awake(time)) return null;
+        boolean cold = b.value().coldEnoughToSnow(pos) || b.is(Tags.Biomes.IS_SNOWY);
+        if (b.is(BiomeTags.IS_JUNGLE)) return of(r, MACAW, 3, MACAW_BLUE, 3, TOUCAN, 1, VULTURE, 1);
+        if (b.is(Tags.Biomes.IS_DESERT) || b.is(BiomeTags.IS_BADLANDS)) return of(r, VULTURE, 3, CROW, 2);
+        if (r.nextInt(time > 11000 || time < 1200 ? 3 : 12) == 0) return CRANE;
+        if (b.is(BiomeTags.IS_SAVANNA)) return of(r, VULTURE, 2, SWALLOW, 2, EGRET, 2);
+        if (b.is(BiomeTags.IS_OCEAN) || b.is(BiomeTags.IS_BEACH) || b.is(Tags.Biomes.IS_MUSHROOM)) return GULL;
+        if (cold) return of(r, CROW, 3, EAGLE, 1);
+        if (b.is(Tags.Biomes.IS_SWAMP) || b.is(BiomeTags.IS_RIVER)) return of(r, EGRET, 3, SWALLOW, 2, CROW, 1);
+        if (b.is(BiomeTags.IS_MOUNTAIN)) return of(r, EAGLE, 2, CROW, 2, SWALLOW, 1);
+        return of(r, SWALLOW, 3, CROW, 3, SPARROW, 2, EGRET, 1, EAGLE, 1, VULTURE, 1);
+    }
+
+    /** altura de quem passa: os grandes vao mais alto */
+    int passing() { return 10 + Math.round(scale * 22); }
 
     /** sorteio com pesos: especie, peso, especie, peso... */
     private static Species of(RandomSource r, Object... table) {

@@ -64,6 +64,9 @@ abstract class Critter {
     /** ate onde vale a pena desenhar */
     double range() { return 40; }
 
+    /** o que passa por cima do corpo e tambem precisa aparecer (o fio da aranha) */
+    double above() { return 0; }
+
     boolean thin() { return false; }
 
     final void move() { x += v.x; y += v.y; z += v.z; }
@@ -85,25 +88,32 @@ abstract class Critter {
         if (len > 1e-3) v = v.lerp(d.scale(speed / len), agility);
     }
 
+    void turn(PoseStack ps, float pt) {
+        ps.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(pt, yawO, yaw)));
+        ps.mulPose(Axis.XP.rotationDegrees(Mth.rotLerp(pt, climbO, climb)));
+        ps.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, bankO, bank)));
+    }
+
+    /** o bloco de onde vem a luz do bicho */
+    BlockPos lit() { return BlockPos.containing(x, y + 0.3, z); }
+
     final void draw(PoseStack ps, MultiBufferSource buffers, Vec3 cam, Frustum view, float pt) {
         double px = Mth.lerp(pt, xo, x), py = Mth.lerp(pt, yo, y), pz = Mth.lerp(pt, zo, z);
         if (cam.distanceToSqr(px, py, pz) > range() * range()) return;
         float s = size(pt);
         double wide = s * 1.6;   // a maior asa aberta tem 24 pixels
-        if (s < 0.01f || !view.isVisible(new AABB(px - wide, py - wide, pz - wide, px + wide, py + wide, pz + wide))) return;
+        if (s < 0.01f || !view.isVisible(new AABB(px - wide, py - wide, pz - wide, px + wide, py + wide + above(), pz + wide))) return;
         Models.Model m = model();
         m.reset();
         pose(m, pt);
         ps.pushPose();
         ps.translate(px - cam.x, py - cam.y + middle(), pz - cam.z);
-        ps.mulPose(Axis.YP.rotationDegrees(180 - Mth.rotLerp(pt, yawO, yaw)));
-        ps.mulPose(Axis.XP.rotationDegrees(Mth.rotLerp(pt, climbO, climb)));
-        ps.mulPose(Axis.ZP.rotationDegrees(Mth.lerp(pt, bankO, bank)));
+        turn(ps, pt);
         ps.translate(0, -middle(), 0);
         ps.scale(-s, -s, s);
         ResourceLocation t = texture();
         m.root().render(ps, buffers.getBuffer(thin() ? RenderType.entityCutoutNoCull(t) : RenderType.entityCutout(t)),
-                LevelRenderer.getLightColor(level, BlockPos.containing(px, py + 0.3, pz)), OverlayTexture.NO_OVERLAY);
+                LevelRenderer.getLightColor(level, lit()), OverlayTexture.NO_OVERLAY);
         ps.popPose();
     }
 }

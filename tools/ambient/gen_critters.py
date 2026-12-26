@@ -246,6 +246,100 @@ def dragonfly(main, dark, eye):
 for name, look in {"blue": (0x2C8CE8, 0x14305C, 0x3AC0E0), "red": (0xD83A2C, 0x6A1814, 0x8C2018), "green": (0x58B048, 0x20402A, 0x9AD84A)}.items():
     write(m.paint(dragonfly(*look), name), f"critter/dragonfly_{name}.png")
 
+# ---------------------------------------------------------------- bichinhos que andam no chao, na parede e no teto
+def sided(x, side): return x if side == "L" else -x
+
+m = Model(64)   # aranha: perna = coxa que sobe + ponta que desce ate o chao; thread = o fio de quem desce do teto
+m.part("body", "", (0, -3, 0));      m.box((-1.5, -1, -3), (3, 2, 3), "chest")
+m.part("back", "body", (0, -.5, 0)); m.box((-2, -2, 0), (4, 3, 5))
+for side in "LR":
+    for i, turn in enumerate((.75, .28, -.28, -.75)):
+        first, x0 = side == "L" and i == 0, lambda n: 0 if side == "L" else -n
+        m.part(f"leg{side}{i}", "body", (sided(1.3, side), 0, -2.5 + i * .8), (0, sided(turn, side), sided(-.7, side)))
+        m.box((x0(4), -.5, -.5), (4, 1, 1), "leg") if first else m.box((x0(4), -.5, -.5), (4, 1, 1), same="leg")
+        m.part(f"tip{side}{i}", f"leg{side}{i}", (sided(4, side), 0, 0), (0, 0, sided(1.9, side)))
+        m.box((x0(6), -.5, -.5), (6, 1, 1), "tip") if first else m.box((x0(6), -.5, -.5), (6, 1, 1), same="tip")
+m.part("thread", "", (0, -3, 4)); m.box((-.5, 0, 0), (1, 0, 16)); m.box((0, -.5, 0), (0, 1, 16), "thread2")
+models["spider"] = m
+
+
+def spider(main, dark, mark, eyes):
+    def color(tag, f, x, y, z):
+        if tag.startswith("thread"): return rgb(0xDDE2E4)
+        if tag in ("leg", "tip"): return rgb(dark) if int(x * (4 if tag == "leg" else 6)) % 3 == 2 else rgb(main)
+        if tag == "chest": return rgb(eyes) if f == "front" and y < .5 and abs(x - .5) > .2 else mix(rgb(main), rgb(dark), .3 if f == "top" and abs(x - .5) < .2 else 0)
+        if f == "top" and abs(x - .5) < .26 and int(z * 5) % 2 == 1: return rgb(mark)
+        return mix(rgb(main), rgb(dark), .8 if f == "bottom" else .5 * y)
+    return color
+
+
+for name, look in {"brown": (0x6B5138, 0x3A2A1C, 0xB79A6C, 0x0E0C0C), "black": (0x2A272C, 0x141216, 0xA8261E, 0x6E1A16), "pale": (0xB9A88C, 0x7E6C54, 0xE2D6BE, 0x2A2020)}.items():
+    write(m.paint(spider(*look), name), f"critter/spider_{name}.png")
+
+m = Model(32)   # besouro e joaninha
+m.part("body", "", (0, -2, 0));     m.box((-2, -1.5, -1), (4, 3, 5))
+m.part("head", "body", (0, .2, -1)); m.box((-1.5, -1, -2), (3, 2, 2))
+for side in "LR":
+    for i, turn in enumerate((.6, 0, -.6)):
+        m.part(f"leg{side}{i}", "body", (sided(1.6, side), .8, -.4 + i * 1.7), (0, sided(turn, side), sided(.35, side)))
+        at = (0 if side == "L" else -3, -.5, -.5)
+        m.box(at, (3, 1, 1), "leg") if side == "L" and i == 0 else m.box(at, (3, 1, 1), same="leg")
+models["beetle"] = m
+
+
+def beetle(shell, dark, shine=None, dots=None):
+    def color(tag, f, x, y, z):
+        if tag == "leg": return rgb(dark)
+        if tag == "head": return rgb(0xF2EFE6) if dots is not None and f == "side" and y < .5 and z > .5 else rgb(dark)
+        if f == "bottom" or y > .8: return rgb(dark)
+        if f == "top" and .5 < z < .9 and shine is not None and x < .5: return rgb(shine)
+        if dots is not None and (f == "top" and (int(x * 4), int(z * 5)) in ((0, 1), (3, 1), (0, 3), (3, 3), (1, 0), (2, 0)) or f == "side" and int(z * 5) == 2 and y < .5): return rgb(dots)
+        return mix(rgb(shell), rgb(dark), .35 * y + (.35 if f == "top" and .25 < x < .5 else 0))
+    return color
+
+
+for name, look in {"black": (0x2C2A33, 0x121116, 0x5C6078), "green": (0x2E8C4A, 0x12261C, 0x9BE08A), "ladybug": (0xD0281E, 0x16120F, 0xEE6A50, 0x16120F)}.items():
+    write(m.paint(beetle(*look), name), f"critter/beetle_{name}.png")
+
+m = Model(32)   # centopeia: cada anel e' filho do anterior, entao a onda corre pelo corpo
+for i in range(7):
+    m.part(f"seg{i}", f"seg{i - 1}" if i else "", (0, 0, 3) if i else (0, -1.2, -10))
+    if i < 2: m.box((-1.5, -1, 0), (3, 2, 3), "ring" if i else "head"); m.box((-4.5, .8, 0), (9, 0, 3), "legs" if i else "horns")
+    else: m.box((-1.5, -1, 0), (3, 2, 3), same="ring"); m.box((-4.5, .8, 0), (9, 0, 3), same="legs")
+models["centipede"] = m
+
+
+def centipede(tag, f, x, y, z):
+    if tag in ("legs", "horns"): return rgb(0xD9A03C) if int(z * 3) == 1 else None
+    if tag == "head": return rgb(0x101010) if f == "front" and y < .5 and abs(x - .5) > .2 else rgb(0xA8401E)
+    return mix(rgb(0x5A2A1C), rgb(0x24100C), .9 if z > .66 or f == "bottom" else .4 * y)
+
+
+write(m.paint(centipede, "centipede"), "critter/centipede.png")
+
+m = Model(32)   # gafanhoto: coxa para cima e para tras, canela de volta ao chao
+m.part("body", "", (0, -2.5, 0)); m.box((-1, -1, -3), (2, 2, 7))
+m.box((.8, .5, -2.5), (1, 2, 1), "arm"); m.box((-1.8, .5, -2.5), (1, 2, 1), same="arm"); m.box((.8, .5, -.5), (1, 2, 1), same="arm"); m.box((-1.8, .5, -.5), (1, 2, 1), same="arm")
+m.part("head", "body", (0, -.3, -3)); m.box((-1, -1, -2), (2, 2, 2)); m.box((-1, -1.1, -6), (2, 0, 4), "antenna")
+for side in "LR":
+    m.part("thigh" + side, "body", (sided(1.4, side), 0, .5), (.7, 0, 0)); m.box((-.5, -.5, 0), (1, 1, 5), "thigh") if side == "L" else m.box((-.5, -.5, 0), (1, 1, 5), same="thigh")
+    m.part("shin" + side, "thigh" + side, (0, 0, 4.6), (-1.9, 0, 0));       m.box((-.5, -.5, 0), (1, 1, 6), "shin") if side == "L" else m.box((-.5, -.5, 0), (1, 1, 6), same="shin")
+models["grasshopper"] = m
+
+
+def grasshopper(main, dark, light):
+    def color(tag, f, x, y, z):
+        if tag == "antenna": return rgb(dark)
+        if tag == "head" and f == "side" and y < .5 and z < .5: return rgb(0x1A1410)
+        if tag in ("shin", "arm"): return rgb(dark) if z > .8 else mix(rgb(main), rgb(dark), .4)
+        if tag == "body" and f == "side" and y < .5: return rgb(light)
+        return mix(rgb(main), rgb(dark), .5 if f == "bottom" or tag == "body" and f == "top" and int(z * 7) % 3 == 2 else 0)
+    return color
+
+
+for name, look in {"green": (0x6FA83A, 0x3E5E22, 0xA6CC5C), "brown": (0x9A7A48, 0x5A4428, 0xC8AA70)}.items():
+    write(m.paint(grasshopper(*look), name), f"critter/grasshopper_{name}.png")
+
 # ---------------------------------------------------------------- peixes
 m = Model(32)
 m.part("body", "", (0, 0, 0)); m.box((-1, -2, -4), (2, 4, 7)); m.box((0, -3.5, -1.5), (0, 2, 3), "fin")

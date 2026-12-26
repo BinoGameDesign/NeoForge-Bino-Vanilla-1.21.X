@@ -7,6 +7,7 @@ import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
@@ -15,6 +16,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
@@ -44,6 +47,8 @@ public final class Ambience {
     static boolean night(ClientLevel level) { long t = level.getDayTime() % 24000; return t > 12900 && t < 22900; }
 
     private static int count(Class<?> kind) { int n = 0; for (Critter c : OTHERS) if (kind.isInstance(c)) n++; return n; }
+
+    private static long crawlers(boolean cave) { return OTHERS.stream().filter(c -> c instanceof Crawler w && w.cave == cave).count(); }
 
     private static void clear() {
         FLOCKS.clear();
@@ -75,19 +80,20 @@ public final class Ambience {
             for (Bird b : f.birds) {
                 b.step();
                 double far = b.at().subtract(at).horizontalDistanceSqr();
-                if (far > (f.kind == Species.CRANE ? 210 * 210 : 135 * 135)) b.gone = true;
+                if (far > 135 * 135) b.gone = true;
             }
         }
         FLOCKS.removeIf(f -> f.birds.stream().allMatch(b -> b.gone));
         for (Critter c : List.copyOf(OTHERS)) {   // copia: um bicho pode criar outro
             c.step();
-            if (c.at().distanceToSqr(at) > 90 * 90) c.gone = true;
+            if (c.at().distanceToSqr(at) > Mth.square(c.range() * 1.5)) c.gone = true;
         }
         OTHERS.removeIf(c -> c.gone);
 
         if (AmbientConfig.birds()) birds(mc, level, at, calm); else FLOCKS.clear();
         if (swarm > 0) {
             if (AmbientConfig.insects() && calm) insects(level, at, time, swarm);
+            if (AmbientConfig.insects()) cave(level, at, swarm);
             if (AmbientConfig.fireflies() && calm) fireflies(level, at, time, swarm);
             if (AmbientConfig.leaves() && !ModList.get().isLoaded("binoschristmas")) leaves(level, at);
             if (AmbientConfig.desert()) Desert.tick(level, at, count(Tumbleweed.class), Math.min(1, swarm));
@@ -98,18 +104,30 @@ public final class Ambience {
 
     // ---------------------------------------------------------------- quem nasce
     private static void birds(Minecraft mc, ClientLevel level, Vec3 at, boolean calm) {
-        boolean early = since < 200;   // acabou de entrar: o mundo ja comeca habitado
-        if (!calm || since < 20 || since % (early ? 8 : 50) != 0 || FLOCKS.size() >= Math.max(1, Math.round(3 * AmbientConfig.flocks()))) return;
+        if (!calm || since < 20) return;
         RandomSource r = level.random;
-        double a = r.nextDouble() * Math.PI * 2, d = early ? 22 + r.nextDouble() * 30 : 52 + r.nextDouble() * 28;
-        Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a)), p = at.add(dir.scale(d));
+        boolean early = since < 200;   // acabou de entrar: o mundo ja comeca habitado
+        double a = r.nextDouble() * Math.PI * 2;
+        Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a));
+        // la no alto, um bando a cada poucos segundos
+        if (since % 40 == 0 && Ground.loaded(level, at.x, at.z) && r.nextInt(early ? 1 : 3) == 0 && room(true, 3)) {
+            Species kind = Species.sky(level, BlockPos.containing(at.x, Ground.top(level, at.x, at.z), at.z), r);
+            if (kind != null && !alone(kind)) {
+                Vec3 p = at.add(dir.scale(early ? 70 : 110));
+                int ground = Ground.top(level, at.x, at.z);
+                if (Ground.loaded(level, p.x, p.z)) ground = Math.max(ground, Ground.top(level, p.x, p.z));   // nao nasce dentro de um morro
+                FLOCKS.add(new Flock(level, kind, new Vec3(p.x, ground + kind.passing(), p.z), at, AmbientConfig.flocks() * 1.4f, true));
+            }
+        }
+        if (since % (early ? 8 : 50) != 0 || !room(false, 4)) return;
+        double d = early ? 22 + r.nextDouble() * 30 : 52 + r.nextDouble() * 28;
+        Vec3 p = at.add(dir.scale(d));
         if (!Ground.loaded(level, p.x, p.z)) p = at.add(dir.scale(d = Math.min(d, 36)));
         if (!Ground.loaded(level, p.x, p.z)) return;
-        Species kind = Species.pick(level, BlockPos.containing(p.x, Ground.top(level, p.x, p.z), p.z), r);
-        if (kind == null || (kind == Species.CRANE || kind == Species.OWL || kind.fly == Species.Fly.SOAR) && FLOCKS.stream().anyMatch(f -> f.kind == kind)) return;
-        if (kind == Species.CRANE) p = at.add(dir.scale(120));
-        double ground = kind == Species.CRANE ? Ground.top(level, at.x, at.z) : Ground.top(level, p.x, p.z);
-        Flock f = new Flock(level, kind, new Vec3(p.x, ground + kind.height, p.z), at, AmbientConfig.flocks());
+        int ground = Ground.top(level, p.x, p.z);
+        Species kind = Species.pick(level, BlockPos.containing(p.x, ground, p.z), r);
+        if (kind == null || alone(kind)) return;
+        Flock f = new Flock(level, kind, new Vec3(p.x, ground + kind.height, p.z), at, AmbientConfig.flocks(), false);
         // de longe ou pelas costas ele pode ja estar pousado; na frente do jogador so chega voando, e de longe
         boolean hidden = d > 48 || Vec3.directionFromRotation(0, mc.gameRenderer.getMainCamera().getYRot()).dot(dir) < 0.2;
         boolean settled = kind.rest != Species.Rest.NONE && hidden && f.settled();
@@ -117,16 +135,83 @@ public final class Ambience {
         FLOCKS.add(f);
     }
 
+    private static boolean room(boolean sky, int most) { return FLOCKS.stream().filter(f -> f.sky == sky).count() < Math.max(1, Math.round(most * AmbientConfig.flocks())); }
+
+    /** especies que so tem um bando por vez, e ele ja existe */
+    private static boolean alone(Species kind) {
+        return (kind == Species.CRANE || kind == Species.OWL || kind.fly == Species.Fly.SOAR) && FLOCKS.stream().anyMatch(f -> f.kind == kind);
+    }
+
+    /** aranhas, besouros e centopeias em qualquer face de pedra ou terra sem luz do ceu */
+    private static void cave(ClientLevel level, Vec3 at, float swarm) {
+        if (since % 5 != 0 || crawlers(true) + count(Dangler.class) >= 14 * swarm) return;
+        RandomSource r = level.random;
+        for (int i = 0; i < 12; i++) {
+            BlockPos p = BlockPos.containing(at.x + (r.nextDouble() - 0.5) * 32, at.y + (r.nextDouble() - 0.5) * 14, at.z + (r.nextDouble() - 0.5) * 32);
+            if (level.getBrightness(LightLayer.SKY, p) > 0 || !Crawler.free(level, p)) continue;
+            Direction to = r.nextInt(3) == 0 ? Direction.UP : Direction.getRandom(r);   // o teto conta mais: e' de la que desce a aranha do fio
+            for (int k = 0; k < 6 && Crawler.free(level, p.relative(to)); k++) p = p.relative(to);
+            BlockState s = level.getBlockState(p.relative(to));
+            if (!Crawler.solid(level, p.relative(to)) || !(s.is(BlockTags.BASE_STONE_OVERWORLD) || s.is(BlockTags.DIRT) || s.is(Tags.Blocks.ORES) || s.is(Tags.Blocks.GRAVELS)
+                    || s.is(Tags.Blocks.COBBLESTONES) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.CALCITE)) || p.distToCenterSqr(at) < 25) continue;
+            int kind = r.nextInt(20);
+            if (to == Direction.UP && kind < 12) {
+                int deep = 0;
+                while (deep < 4 && Crawler.free(level, p.below(deep + 1))) deep++;
+                if (deep > 1) { add(new Dangler(level, new Vec3(p.getX() + 0.5, p.getY() + 1, p.getZ() + 0.5), deep - 0.3)); return; }
+            }
+            if (kind < 12) add(crawler(level, p, to, "spider", r.nextBoolean() ? "spider_pale" : r.nextBoolean() ? "spider_brown" : "spider_black", 0.28f, 0.05f, true));
+            else if (kind < 16) add(crawler(level, p, to, "centipede", "centipede", 0.30f, 0.045f, true));
+            else add(crawler(level, p, to, "beetle", "beetle_black", 0.30f, 0.018f, true));
+            return;
+        }
+    }
+
+    /** p = bloco de ar; to = lado onde esta o bloco cheio */
+    private static Crawler crawler(ClientLevel level, BlockPos p, Direction to, String model, String look, float scale, float speed, boolean cave) {
+        Vec3 n = Crawler.normal(to), d = n.cross(to.getAxis() == Direction.Axis.Y ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0));
+        return new Crawler(level, new Crawler.Spot(Vec3.atCenterOf(p).add(n.scale(0.5)), to.getOpposite(), Crawler.turned(d, to.getOpposite(), level.random.nextDouble() * 6.28)), model, look, scale, speed, cave);
+    }
+
+    /** gafanhotos no capim; joaninhas, besouros e aranhas no chao e nos troncos */
+    private static void ground(ClientLevel level, Vec3 at, boolean day, float swarm) {
+        RandomSource r = level.random;
+        double a = r.nextDouble() * 6.28, d = 4 + r.nextDouble() * 12;
+        BlockPos p = BlockPos.containing(at.x + Math.cos(a) * d, 0, at.z + Math.sin(a) * d);
+        p = p.atY(Ground.floor(level, p.getX(), p.getZ()));
+        Holder<Biome> b = level.getBiome(p);
+        if (Math.abs(p.getY() - at.y) > 10 || b.value().coldEnoughToSnow(p) || !Crawler.free(level, p)) return;
+        boolean woods = b.is(BiomeTags.IS_FOREST) || b.is(BiomeTags.IS_TAIGA) || b.is(BiomeTags.IS_JUNGLE) || b.is(Tags.Biomes.IS_SWAMP);
+        if (day && !woods && r.nextInt(3) > 0) {
+            if (count(Grasshopper.class) < 7 * swarm && level.getBlockState(p.below()).is(BlockTags.DIRT) && Crawler.solid(level, p.below()))
+                add(new Grasshopper(level, Vec3.atBottomCenterOf(p), b.is(BiomeTags.IS_SAVANNA) || b.is(BiomeTags.IS_BADLANDS)));
+            return;
+        }
+        if (crawlers(false) >= 10 * swarm) return;
+        Direction to = Direction.DOWN;
+        for (int i = 0; i < 24; i++) {   // um tronco por perto e' melhor: ali o capim nao esconde
+            BlockPos q = p.offset(r.nextInt(9) - 4, r.nextInt(3), r.nextInt(9) - 4);
+            Direction side = Direction.Plane.HORIZONTAL.getRandomDirection(r);
+            if (level.getBlockState(q.relative(side)).is(BlockTags.LOGS) && Crawler.solid(level, q.relative(side)) && Crawler.free(level, q)) { p = q; to = side; break; }
+        }
+        if (to == Direction.DOWN && !(level.getBlockState(p.below()).is(BlockTags.DIRT) && Crawler.solid(level, p.below()))) return;
+        int kind = r.nextInt(10);
+        if (kind < (day ? 2 : 6)) add(crawler(level, p, to, "spider", "spider_brown", 0.24f, 0.05f, false));
+        else if (day && kind < 6) add(crawler(level, p, to, "beetle", "beetle_ladybug", 0.20f, 0.014f, false));
+        else add(crawler(level, p, to, "beetle", woods && r.nextBoolean() ? "beetle_green" : "beetle_black", 0.30f, 0.018f, false));
+    }
+
     private static void insects(ClientLevel level, Vec3 at, long time, float swarm) {
         if (since % 10 != 0) return;
         RandomSource r = level.random;
         boolean day = time < 12200 || time > 23500;
-        if (day && count(Butterfly.class) < 8 * swarm) {
+        ground(level, at, day, swarm);
+        if (day && count(Butterfly.class) < 12 * swarm) {
             double a = r.nextDouble() * 6.28, d = 7 + r.nextDouble() * 15, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
             BlockPos p = BlockPos.containing(x, Ground.floor(level, x, z), z);
             Holder<Biome> b = level.getBiome(p);
             boolean garden = b.is(Biomes.MEADOW) || b.is(Biomes.FLOWER_FOREST) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) || b.is(BiomeTags.IS_JUNGLE);
-            if (Math.abs(p.getY() - at.y) < 14 && level.getBlockState(p.below()).is(BlockTags.DIRT) && Butterfly.likes(b, p) && r.nextFloat() < (garden ? 0.9f : 0.22f))
+            if (Math.abs(p.getY() - at.y) < 14 && level.getBlockState(p.below()).is(BlockTags.DIRT) && Butterfly.likes(b, p) && r.nextFloat() < (garden ? 0.9f : 0.4f))
                 add(new Butterfly(level, new Vec3(x, p.getY() + 0.8, z), Butterfly.kindFor(b, r), null));
         }
         if (day && time > 1000 && time < 11500 && count(Dragonfly.class) < 4 * swarm) for (int i = 0; i < 4; i++) {
@@ -139,7 +224,7 @@ public final class Ambience {
             BlockPos p = BlockPos.containing(at.x + (r.nextDouble() - 0.5) * 24, at.y + (r.nextDouble() - 0.4) * 12, at.z + (r.nextDouble() - 0.5) * 24);
             BlockState s = level.getBlockState(p);
             if (s.getLightEmission(level, p) < 10 || !s.getFluidState().isEmpty() || s.is(BlockTags.FIRE)) continue;
-            if (!level.canSeeSky(p.above()) && !level.canSeeSky(p.relative(net.minecraft.core.Direction.Plane.HORIZONTAL.getRandomDirection(r)))) continue;
+            if (!level.canSeeSky(p.above()) && !level.canSeeSky(p.relative(Direction.Plane.HORIZONTAL.getRandomDirection(r)))) continue;
             long here = OTHERS.stream().filter(c -> c instanceof Butterfly b && p.equals(b.lamp)).count();
             if (here > 2 || level.getBiome(p).value().coldEnoughToSnow(p)) continue;
             add(new Butterfly(level, Vec3.atCenterOf(p).add(r.nextGaussian(), 0.8, r.nextGaussian()), "moth", p));

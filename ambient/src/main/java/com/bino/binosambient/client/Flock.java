@@ -16,6 +16,8 @@ final class Flock {
     enum Mode { CRUISE, REST, LEAVE }
 
     final Species kind;
+    /** so atravessa o ceu ou plana la no alto; nao conta nos bandos que pousam */
+    final boolean sky;
     final List<Bird> birds = new ArrayList<>();
     private final ClientLevel level;
     private final RandomSource r;
@@ -26,7 +28,8 @@ final class Flock {
     private int timer, song, life;
     private double turn;   // SOAR: angulo no circulo
 
-    Flock(ClientLevel level, Species kind, Vec3 from, Vec3 player, float amount) {
+    Flock(ClientLevel level, Species kind, Vec3 from, Vec3 player, float amount, boolean sky) {
+        this.sky = sky;
         this.level = level;
         this.kind = kind;
         r = level.random;
@@ -36,7 +39,7 @@ final class Flock {
         int n = kind.flock(r, amount);
         for (int i = 0; i < n; i++) birds.add(new Bird(level, this, i, from.add(r.nextGaussian() * 2, r.nextGaussian(), r.nextGaussian() * 2)));
         heading = player.subtract(from).multiply(1, 0, 1).normalize();
-        if (kind.fly == Species.Fly.WEDGE) {   // atravessa o ceu, passando perto do jogador
+        if (sky && kind.fly != Species.Fly.SOAR) {   // atravessa o ceu, passando perto do jogador
             mode = Mode.LEAVE;
             goal = from.add(heading.yRot((r.nextFloat() - 0.5f) * 0.5f).scale(400));
         } else roam(player);
@@ -65,7 +68,7 @@ final class Flock {
                 }
                 double near = kind.fly == Species.Fly.DART ? 4 : 9;
                 if (timer < 0 || lead.at().subtract(goal).horizontalDistanceSqr() < near * near) {
-                    if (kind.rest == Species.Rest.NONE || r.nextFloat() > 0.6f || !land(player, 38)) roam(player);
+                    if (kind.rest == Species.Rest.NONE || r.nextFloat() > 0.4f || !land(player, 38)) roam(player);
                 }
             }
             case REST -> {
@@ -110,7 +113,7 @@ final class Flock {
         }
         goal = first.at();
         mode = Mode.REST;
-        timer = 700 + r.nextInt(1300);
+        timer = 400 + r.nextInt(900);
         return true;
     }
 
