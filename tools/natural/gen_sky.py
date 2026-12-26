@@ -3,7 +3,7 @@
 #   sky_clouds.png  (4096x2048)  16 nuvens soltas para o alto, em 4 colunas x 4 linhas de 1024x512 (AnimeSky espalha pelo ceu)
 # Cinza = luz (branco = lado do sol, escuro = sombra azulada); a cor de cada hora do dia vem dos shaders.
 # Cada nuvem e' uma pilha de recortes feitos de bolas dentro de bolas: a massa da a sombra grande, as bolas dao o relevo.
-# Desenho das referencias do Bino: luz branca na beirada de cada monte, corpo azul-claro liso, base que se desfaz.
+# O relevo miudo por dentro e' de proposito: a versao lisa (0.4.3) o Bino achou pior.
 # Nao apaga texturas ja pintadas: para gerar de novo, use --force.
 import os, sys
 import numpy as np
@@ -82,20 +82,19 @@ class Sheet:
                 y += r * 0.9
 
 def paint(m, t, size, noise):
-    """recorte (0 ou 1) + relevo (0 a 1) -> luz e alfa. Como nas referencias: luz branca so na beirada virada para o sol,
-    corpo azul-claro quase liso que escurece devagar, sem relevo espalhado por dentro (ele deixava a nuvem com cara de pedra)"""
+    """recorte (0 ou 1) + relevo (0 a 1) -> luz e alfa"""
     def toward_light(r):   # 1 = logo ali na direcao da luz ja e' ceu
         d = r * 1.1
         return 1 - np.roll(blur(m, r), (-int(d * 0.80), int(d * 0.60)), (0, 1))
-    lobes = blur(m * t, max(1.0, size * 0.012)) / np.maximum(blur(m, max(1.0, size * 0.012)), 0.05)   # bolas, sem os riscos entre elas
-    wide = toward_light(size * 0.30)
-    v = 0.45 * wide + 0.40 * toward_light(size * 0.10) + 0.34 * lobes + 0.5 * noise
+    mass = 0.55 * toward_light(size * 0.28) + 0.45 * toward_light(size * 0.11)
+    v = 0.55 * mass + 0.62 * t + noise
     inside = v[m > 0.5]
     if inside.size == 0: return m * 0, m
-    half, white = np.quantile(inside, (0.42, 0.78))
-    light = 0.12 + 0.40 * ss(0.05, 0.80, wide) + 0.10 * ss(half - 0.05, half + 0.05, v)
-    light += (1 - light) * ss(white - 0.022, white + 0.022, v) * 0.95
-    side = ss(0.15, 0.40, wide)
+    shade, mid, white = np.quantile(inside, (0.30, 0.60, 0.83))   # quanto da nuvem fica em cada tom
+    w = 0.012
+    light = 0.06 + 0.42 * ss(0.0, 0.85, mass) + 0.10 * ss(0.35, 0.80, t) + 0.09 * ss(shade - w, shade + w, v) + 0.14 * ss(mid - w, mid + w, v)
+    light += (1 - light) * ss(white - w, white + w, v) * 0.92
+    side = ss(0.15, 0.40, mass)
     soft = m * ss(0.40, 0.95, blur(m, size * 0.022))   # do lado da sombra a borda e' macia
     return np.clip(light, 0, 1), m * side + soft * (1 - side)
 
@@ -128,7 +127,7 @@ def save(name, g, a):
 # ---- nuvens do horizonte
 def horizon():
     W, H = 8192, 768
-    noise_map = 0.08 * perlin(W, H, 160, 15) + 0.05 * perlin(W, H, 400, 38)
+    noise_map = 0.07 * perlin(W, H, 160, 15) + 0.05 * perlin(W, H, 400, 38) + 0.035 * perlin(W, H, 1000, 94)
     G, A = np.zeros((H, W), np.float32), np.zeros((H, W), np.float32)
     def row(count, base, width, height, sheets, far):
         for i in rng.permutation(count):
@@ -147,7 +146,8 @@ def horizon():
     row(11, (4, 20), (440, 840), (140, 260), 3, 0.55)
     row(6, (8, 28), (560, 920), (270, 470), 8, 0.0)       # as torres
     row(13, (4, 20), (240, 600), (44, 104), 2, 0.12)      # baixas, na frente
-    dx, dy = (12 * perlin(W, H, 300, 28) + 5 * perlin(W, H, 1000, 94) for _ in range(2))   # sem ondas menores: serrilhavam a borda
+    dx = 14 * perlin(W, H, 300, 28) + 8 * perlin(W, H, 1000, 94) + 3 * perlin(W, H, 2600, 244)
+    dy = 14 * perlin(W, H, 300, 28) + 8 * perlin(W, H, 1000, 94) + 3 * perlin(W, H, 2600, 244)
     save('sky_cumulus.png', *warp((G, A), dx, dy))
 
 # ---- nuvens soltas do alto: cada uma de um tipo
@@ -155,7 +155,7 @@ CW, CH = 1024, 512
 
 def cloud(parts, crumbs=0):
     """parts = montes (centro x, base, largura, altura, camadas), de tras para a frente; crumbs = pedacinhos soltos ao lado"""
-    noise = 0.08 * perlin(CW, CH, 20, 10) + 0.05 * perlin(CW, CH, 50, 25)
+    noise = 0.07 * perlin(CW, CH, 20, 10) + 0.05 * perlin(CW, CH, 50, 25) + 0.03 * perlin(CW, CH, 120, 60)
     G, A = np.zeros((CH, CW), np.float32), np.zeros((CH, CW), np.float32)
     def over(g, a):
         G[:], A[:] = G * (1 - a) + g, A * (1 - a) + a
@@ -167,7 +167,7 @@ def cloud(parts, crumbs=0):
         if not 70 < x < CW - 200: continue   # cortado na borda do quadro
         for j in range(rng.integers(3, 7)):
             s.ball(x + j * r * rng.uniform(0.7, 1.1), y + rng.uniform(-0.2, 0.6) * r, 0, r * rng.uniform(0.5, 1.1), None, 1)
-    light, alpha = paint((s.z > -1e8).astype(np.float32), s.t, 40, noise)
+    light, alpha = paint((s.z > -1e8).astype(np.float32), s.t, 34, noise)
     over(light * alpha, alpha)
     for cx, base, width, height, sheets in parts:
         g, a = stack(CW, CH, cx, base, width, height, sheets, noise, 0.7)
@@ -196,7 +196,7 @@ def overhead():
     edge = np.minimum(ss(6, 40, np.minimum(np.arange(CW), CW - 1 - np.arange(CW)))[None, :], ss(6, 40, np.minimum(np.arange(CH), CH - 1 - np.arange(CH)))[:, None])
     for i, (parts, crumbs) in enumerate(kinds):
         g, a = cloud([(cx, base, width * 0.76, height * 0.92, n) for cx, base, width, height, n in parts], crumbs)   # as bolas passam da largura pedida
-        g, a = warp((g, a), *[8 * perlin(CW, CH, 36, 18) + 4 * perlin(CW, CH, 120, 60) for _ in range(2)])   # contorno de pincel
+        g, a = warp((g, a), *[7 * perlin(CW, CH, 36, 18) + 5 * perlin(CW, CH, 120, 60) + 2 * perlin(CW, CH, 320, 160) for _ in range(2)])   # contorno de pincel
         r, c = 3 - i // 4, i % 4   # linha 0 = em cima na imagem pronta
         G[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW], A[r * CH:(r + 1) * CH, c * CW:(c + 1) * CW] = g * edge, a * edge
         on, rim = a > 0.5, (a * (edge < 0.5)).max()

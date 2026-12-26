@@ -23,7 +23,7 @@ vec2 ripple(vec2 p, vec2 k, float speed) { return normalize(k) * cos(dot(p, k) *
 
 void main() {
     float z = texture(SceneDepth, uv).r;
-    vec3 rel = (InvView * vec4(viewAt(uv, z), 0.0)).xyz;
+    vec3 rel = (InvView * vec4(viewAt(uv, z), 1.0)).xyz;   // 1.0: com shaderpack, o balanco do andar vem nesta matriz
     vec3 face = cross(dFdx(rel), dFdy(rel));   // antes de qualquer discard
     if (z >= 0.9999999 || rel.y >= 0.0 || texture(SolidDepth, uv).r <= z) discard;
     float dist = length(rel);

@@ -80,8 +80,8 @@ public final class AnimeSky {
             new Look(0.237f, 0.00f, 0x9E94C2, 0xDE99AB, 0xFF9980, 0xFFD98A, 0x8C4761, 0xCC616B, 0xFFA885),   // por do sol rosa
             new Look(0.264f, 0.35f, 0x1C194F, 0x6B387A, 0xDB4F70, 0xFC8C59, 0x4D265C, 0x993D69, 0xF7736B),   // anoitecer roxo
             new Look(0.300f, 0.65f, 0x001F78, 0x053D9E, 0x0885F2, 0x3FA6EB, 0x05388C, 0x1A5CC2, 0x8C9EE6),   // hora azul
-            new Look(0.370f, 1.00f, 0x030421, 0x041238, 0x0F3D7A, 0x174F85, 0x031736, 0x0A305C, 0x3D8FCC),   // noite
-            new Look(0.640f, 1.00f, 0x030421, 0x041238, 0x0F3D7A, 0x174F85, 0x031736, 0x0A305C, 0x3D8FCC),
+            new Look(0.370f, 1.00f, 0x030421, 0x041238, 0x0F3D7A, 0x174F85, 0x08244A, 0x1A4F82, 0x4A97CF),   // noite
+            new Look(0.640f, 1.00f, 0x030421, 0x041238, 0x0F3D7A, 0x174F85, 0x08244A, 0x1A4F82, 0x4A97CF),
             new Look(0.700f, 0.65f, 0x001F78, 0x053D9E, 0x0885F2, 0x3FA6EB, 0x05388C, 0x1A5CC2, 0x8C9EE6),   // hora azul
             new Look(0.736f, 0.20f, 0x4D4D94, 0x9E7AAD, 0xF79E99, 0xFFCC9E, 0x6B5285, 0xB87594, 0xFFBDAD),   // amanhecer lilas
             new Look(0.765f, 0.00f, 0x5C80D6, 0x9EADE0, 0xFFCCB3, 0xFFE6B3, 0x9E94C7, 0xDBBDCC, 0xFFF0D6),   // nascer do sol claro
@@ -128,7 +128,7 @@ public final class AnimeSky {
     private static final Matrix4f mirrorProj = new Matrix4f();
     private static TextureTarget mirror, solidDepth, waterDepth;
     private static boolean mirrored;
-    private static float fogStart, fogEnd;
+    private static float fogStart, fogEnd, open;
 
     @SubscribeEvent
     public static void registerShaders(RegisterShadersEvent e) throws IOException {
@@ -252,8 +252,9 @@ public final class AnimeSky {
     private static void drawWater(ClientLevel level, int depth, int solid) {
         Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
         // shortcut: vale a luz do ceu onde a camera esta (numa caverna, nada reflete); medir na propria agua se isso incomodar
-        float open = Mth.clamp(level.getBrightness(LightLayer.SKY, BlockPos.containing(cam)) / 10f, 0f, 1f);
-        if (!mirrored || open <= 0) return;
+        float target = Mth.clamp((level.getBrightness(LightLayer.SKY, BlockPos.containing(cam)) - 1) / 5f, 0f, 1f);
+        open += (target - open) * Math.min(1f, Minecraft.getInstance().getTimer().getRealtimeDeltaTicks() * 0.08f);   // aos poucos: a luz muda de bloco em bloco
+        if (!mirrored || open < 0.01f) return;
         waterShader.safeGetUniform("InvProj").set(invProj);
         waterShader.safeGetUniform("InvView").set(invView);
         waterShader.safeGetUniform("Cam").set((float) wrap(cam.x, 64), (float) wrap(cam.y, 1), (float) wrap(cam.z, 64));
