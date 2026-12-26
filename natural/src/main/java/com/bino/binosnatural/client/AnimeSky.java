@@ -113,10 +113,10 @@ public final class AnimeSky {
         float dawn = part(l.time, 0.660f, 0.720f) - part(l.time, 0.785f, 0.820f), k = 1 - dusk - night - dawn, d = 1 - dark;
         Vec3 tone = mood.dusk().scale(dusk).add(mood.dawn().scale(dawn)).add(mood.night().scale(night));
         float w = mood.own() * (1 - k);
-        return new Look(l.time, l.stars, pull(tint(l.zenith, from.sky(), mood.sky(), k * 0.85f, d), tone, w * 0.40f), pull(tint(l.middle, from.sky(), mood.sky(), k, d), tone, w * 0.50f),
-                pull(tint(l.low, from.sky().lerp(from.haze(), 0.55), mood.sky().lerp(mood.haze(), 0.55), k * 0.8f, d), tone, w * 0.60f),
+        return new Look(l.time, l.stars, pull(tint(l.zenith, from.sky(), mood.sky(), k, d), tone, w * 0.40f), pull(tint(l.middle, from.sky(), mood.sky(), k, d), tone, w * 0.50f),
+                pull(tint(l.low, from.sky().lerp(from.haze(), 0.55), mood.sky().lerp(mood.haze(), 0.55), k, d), tone, w * 0.60f),
                 pull(tint(l.haze, from.haze(), mood.haze(), k, d), tone, w * 0.55f), pull(tint(l.cloudDark, from.cloud(), mood.cloud(), k, d), tone, w * 0.45f),
-                pull(tint(l.cloudMid, from.cloud(), mood.cloud(), k, d), tone, w * 0.50f), pull(tint(l.cloudLight, from.cloud(), mood.cloud(), k * 0.30f, 1 - dark * 0.7f), tone, w * 0.35f));
+                pull(tint(l.cloudMid, from.cloud(), mood.cloud(), k, d), tone, w * 0.50f), pull(tint(l.cloudLight, from.cloud(), mood.cloud(), k * 0.45f, 1 - dark * 0.7f), tone, w * 0.35f));
     }
 
     private static float part(float t, float from, float to) { return Mth.clamp((t - from) / (to - from), 0f, 1f); }
