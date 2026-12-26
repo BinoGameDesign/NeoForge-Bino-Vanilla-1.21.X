@@ -1,0 +1,207 @@
+package com.bino.binosambient.client;
+
+import com.bino.binosambient.AmbientConfig;
+import com.bino.binosambient.BinosAmbient;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.ParticleStatus;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.tags.BiomeTags;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.util.Mth;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import net.neoforged.neoforge.client.event.RenderLevelStageEvent;
+import net.neoforged.neoforge.common.Tags;
+
+import java.util.ArrayList;
+import java.util.List;
+
+// Quem nasce, quem some e quando desenhar. Tudo tem teto, entao o peso nao cresce com o tempo de jogo.
+@EventBusSubscriber(modid = BinosAmbient.MOD_ID, value = Dist.CLIENT)
+public final class Ambience {
+    private Ambience() {}
+
+    private static final List<Flock> FLOCKS = new ArrayList<>();
+    private static final List<Critter> OTHERS = new ArrayList<>();
+    private static ClientLevel world;
+    private static int since;   // ticks neste mundo
+
+    static void add(Critter c) { OTHERS.add(c); }
+
+    static boolean night(ClientLevel level) { long t = level.getDayTime() % 24000; return t > 12900 && t < 22900; }
+
+    private static int count(Class<?> kind) { int n = 0; for (Critter c : OTHERS) if (kind.isInstance(c)) n++; return n; }
+
+    private static void clear() {
+        FLOCKS.clear();
+        OTHERS.clear();
+        Desert.clear();
+        Prints.clear();
+        since = 0;
+    }
+
+    @SubscribeEvent
+    public static void onTick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != world) { clear(); world = mc.level; }
+        if (world == null || mc.player == null || mc.isPaused() || !AmbientConfig.loaded()) return;
+        ClientLevel level = world;
+        Vec3 at = mc.gameRenderer.getMainCamera().getPosition();
+        if (AmbientConfig.prints()) Prints.tick(level, mc.player.position()); else Prints.clear();
+        if (!level.dimensionType().natural() || !level.dimensionType().hasSkyLight()) return;
+        since++;
+        Wind.tick(level);
+        long time = level.getDayTime() % 24000;
+        float rain = level.getRainLevel(1f);
+        boolean calm = rain < 0.2f;
+        ParticleStatus status = mc.options.particles().get();
+        float swarm = status == ParticleStatus.MINIMAL ? 0 : AmbientConfig.swarm() * (status == ParticleStatus.DECREASED ? 0.5f : 1);
+
+        for (Flock f : FLOCKS) {
+            f.tick(at, time, rain);
+            for (Bird b : f.birds) {
+                b.step();
+                double far = b.at().subtract(at).horizontalDistanceSqr();
+                if (far > (f.kind == Species.CRANE ? 210 * 210 : 135 * 135)) b.gone = true;
+            }
+        }
+        FLOCKS.removeIf(f -> f.birds.stream().allMatch(b -> b.gone));
+        for (Critter c : List.copyOf(OTHERS)) {   // copia: um bicho pode criar outro
+            c.step();
+            if (c.at().distanceToSqr(at) > 90 * 90) c.gone = true;
+        }
+        OTHERS.removeIf(c -> c.gone);
+
+        if (AmbientConfig.birds()) birds(mc, level, at, calm); else FLOCKS.clear();
+        if (swarm > 0) {
+            if (AmbientConfig.insects() && calm) insects(level, at, time, swarm);
+            if (AmbientConfig.fireflies() && calm) fireflies(level, at, time, swarm);
+            if (AmbientConfig.leaves() && !ModList.get().isLoaded("binoschristmas")) leaves(level, at);
+            if (AmbientConfig.desert()) Desert.tick(level, at, count(Tumbleweed.class), Math.min(1, swarm));
+        }
+        if (AmbientConfig.fish()) fish(level, at, time);
+        Soundscape.tick(mc, level, at, calm);
+    }
+
+    // ---------------------------------------------------------------- quem nasce
+    private static void birds(Minecraft mc, ClientLevel level, Vec3 at, boolean calm) {
+        boolean early = since < 200;   // acabou de entrar: o mundo ja comeca habitado
+        if (!calm || since < 20 || since % (early ? 8 : 50) != 0 || FLOCKS.size() >= Math.max(1, Math.round(3 * AmbientConfig.flocks()))) return;
+        RandomSource r = level.random;
+        double a = r.nextDouble() * Math.PI * 2, d = early ? 22 + r.nextDouble() * 30 : 52 + r.nextDouble() * 28;
+        Vec3 dir = new Vec3(Math.cos(a), 0, Math.sin(a)), p = at.add(dir.scale(d));
+        if (!Ground.loaded(level, p.x, p.z)) p = at.add(dir.scale(d = Math.min(d, 36)));
+        if (!Ground.loaded(level, p.x, p.z)) return;
+        Species kind = Species.pick(level, BlockPos.containing(p.x, Ground.top(level, p.x, p.z), p.z), r);
+        if (kind == null || (kind == Species.CRANE || kind == Species.OWL || kind.fly == Species.Fly.SOAR) && FLOCKS.stream().anyMatch(f -> f.kind == kind)) return;
+        if (kind == Species.CRANE) p = at.add(dir.scale(120));
+        double ground = kind == Species.CRANE ? Ground.top(level, at.x, at.z) : Ground.top(level, p.x, p.z);
+        Flock f = new Flock(level, kind, new Vec3(p.x, ground + kind.height, p.z), at, AmbientConfig.flocks());
+        // de longe ou pelas costas ele pode ja estar pousado; na frente do jogador so chega voando, e de longe
+        boolean hidden = d > 48 || Vec3.directionFromRotation(0, mc.gameRenderer.getMainCamera().getYRot()).dot(dir) < 0.2;
+        boolean settled = kind.rest != Species.Rest.NONE && hidden && f.settled();
+        if (!settled && !hidden) return;
+        FLOCKS.add(f);
+    }
+
+    private static void insects(ClientLevel level, Vec3 at, long time, float swarm) {
+        if (since % 10 != 0) return;
+        RandomSource r = level.random;
+        boolean day = time < 12200 || time > 23500;
+        if (day && count(Butterfly.class) < 8 * swarm) {
+            double a = r.nextDouble() * 6.28, d = 7 + r.nextDouble() * 15, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
+            BlockPos p = BlockPos.containing(x, Ground.floor(level, x, z), z);
+            Holder<Biome> b = level.getBiome(p);
+            boolean garden = b.is(Biomes.MEADOW) || b.is(Biomes.FLOWER_FOREST) || b.is(Biomes.SUNFLOWER_PLAINS) || b.is(Biomes.CHERRY_GROVE) || b.is(BiomeTags.IS_JUNGLE);
+            if (Math.abs(p.getY() - at.y) < 14 && level.getBlockState(p.below()).is(BlockTags.DIRT) && Butterfly.likes(b, p) && r.nextFloat() < (garden ? 0.9f : 0.22f))
+                add(new Butterfly(level, new Vec3(x, p.getY() + 0.8, z), Butterfly.kindFor(b, r), null));
+        }
+        if (day && time > 1000 && time < 11500 && count(Dragonfly.class) < 4 * swarm) for (int i = 0; i < 4; i++) {
+            double a = r.nextDouble() * 6.28, d = 6 + r.nextDouble() * 18, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d, w = Ground.water(level, x, z, 1);
+            if (Double.isNaN(w) || Math.abs(w - at.y) > 14 || !Butterfly.likes(level.getBiome(BlockPos.containing(x, w, z)), BlockPos.containing(x, w, z))) continue;
+            add(new Dragonfly(level, new Vec3(x, w + 0.7, z), w));
+            break;
+        }
+        if (night(level) && count(Butterfly.class) < 6 * swarm) for (int i = 0; i < 150; i++) {   // mariposas: procura uma luz por perto
+            BlockPos p = BlockPos.containing(at.x + (r.nextDouble() - 0.5) * 24, at.y + (r.nextDouble() - 0.4) * 12, at.z + (r.nextDouble() - 0.5) * 24);
+            BlockState s = level.getBlockState(p);
+            if (s.getLightEmission(level, p) < 10 || !s.getFluidState().isEmpty() || s.is(BlockTags.FIRE)) continue;
+            if (!level.canSeeSky(p.above()) && !level.canSeeSky(p.relative(net.minecraft.core.Direction.Plane.HORIZONTAL.getRandomDirection(r)))) continue;
+            long here = OTHERS.stream().filter(c -> c instanceof Butterfly b && p.equals(b.lamp)).count();
+            if (here > 2 || level.getBiome(p).value().coldEnoughToSnow(p)) continue;
+            add(new Butterfly(level, Vec3.atCenterOf(p).add(r.nextGaussian(), 0.8, r.nextGaussian()), "moth", p));
+            break;
+        }
+    }
+
+    private static void fireflies(ClientLevel level, Vec3 at, long time, float swarm) {
+        float dusk = Math.min(Mth.clamp((time - 12700) / 1000f, 0, 1), Mth.clamp((22300 - time) / 1500f, 0, 1));
+        if (dusk <= 0) return;
+        RandomSource r = level.random;
+        for (int i = 0; i < 3; i++) {
+            double x = at.x + (r.nextDouble() - 0.5) * 46, z = at.z + (r.nextDouble() - 0.5) * 46;
+            BlockPos p = BlockPos.containing(x, Ground.floor(level, x, z), z);
+            if (Math.abs(p.getY() - at.y) > 14) continue;
+            Holder<Biome> b = level.getBiome(p);
+            if (!Butterfly.likes(b, p) || b.is(BiomeTags.IS_SAVANNA)) continue;
+            boolean swamp = b.is(Tags.Biomes.IS_SWAMP), wet = level.getFluidState(p.below()).is(FluidTags.WATER);
+            if (wet ? !swamp : !level.getBlockState(p.below()).is(BlockTags.DIRT)) continue;
+            float chance = swamp ? 0.16f : b.is(BiomeTags.IS_JUNGLE) || b.is(Biomes.CHERRY_GROVE) || b.is(Biomes.FLOWER_FOREST) ? 0.08f : 0.05f;
+            if (r.nextFloat() > chance * dusk * swarm) continue;
+            int c = swamp ? 0xC6FF4E : b.is(BiomeTags.IS_JUNGLE) ? 0x9CFF6C : b.is(BiomeTags.IS_FOREST) ? 0xE2F458 : 0xFFE25C;
+            Motes.firefly(level, x, p.getY() + 0.4 + r.nextDouble() * 1.5, z, c);
+        }
+    }
+
+    private static void leaves(ClientLevel level, Vec3 at) {
+        RandomSource r = level.random;
+        for (int i = 0; i < 40; i++) {
+            BlockPos p = BlockPos.containing(at.x + (r.nextDouble() - 0.5) * 32, at.y + r.nextDouble() * 16 - 3, at.z + (r.nextDouble() - 0.5) * 32);
+            if (level.getBlockState(p).getBlock() instanceof LeavesBlock && r.nextFloat() < 0.06f + Wind.strength * 0.4f) Motes.leaf(level, p, 0, 0, false);
+        }
+    }
+
+    private static void fish(ClientLevel level, Vec3 at, long time) {
+        RandomSource r = level.random;
+        boolean feeding = time > 11500 && time < 13800 || time > 22500 || time < 1500;   // sobem para comer ao amanhecer e ao anoitecer
+        if (r.nextInt(feeding ? 50 : 130) != 0) return;
+        for (int i = 0; i < 8; i++) {
+            double a = r.nextDouble() * 6.28, d = 7 + r.nextDouble() * 26, x = at.x + Math.cos(a) * d, z = at.z + Math.sin(a) * d;
+            if (!Ground.loaded(level, x, z)) continue;
+            double w = Ground.water(level, x, z, 2);
+            if (Double.isNaN(w) || Math.abs(w - at.y) > 24) continue;
+            Holder<Biome> b = level.getBiome(BlockPos.containing(x, w, z));
+            add(new Fish(level, x, w, z, b.is(Biomes.WARM_OCEAN) || b.is(BiomeTags.IS_JUNGLE) || b.is(Biomes.MANGROVE_SWAMP) ? "tropical"
+                    : (b.is(BiomeTags.IS_RIVER) || b.is(BiomeTags.IS_TAIGA) || b.is(Tags.Biomes.IS_COLD_OVERWORLD)) && r.nextBoolean() ? "salmon" : "silver"));
+            return;
+        }
+    }
+
+    // ---------------------------------------------------------------- desenho
+    @SubscribeEvent
+    public static void onRender(RenderLevelStageEvent e) {
+        boolean bodies = e.getStage() == RenderLevelStageEvent.Stage.AFTER_ENTITIES, prints = e.getStage() == RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS;
+        Minecraft mc = Minecraft.getInstance();
+        if (!bodies && !prints || mc.level == null || mc.level != world) return;
+        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        Vec3 cam = e.getCamera().getPosition();
+        if (prints) { Prints.draw(e.getPoseStack(), buffers, cam, world); return; }
+        float pt = mc.isPaused() ? 1 : e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        for (Flock f : FLOCKS) for (Bird b : f.birds) b.draw(e.getPoseStack(), buffers, cam, e.getFrustum(), pt);
+        for (Critter c : OTHERS) c.draw(e.getPoseStack(), buffers, cam, e.getFrustum(), pt);
+        buffers.endLastBatch();
+    }
+}

@@ -1,0 +1,27 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+description='''
+O mundo em volta de voce ganha vida: passaros 3D em bandos que pousam, cantam e fogem, borboletas, libelulas, mariposas, vaga-lumes, peixes que pulam, arbustos secos rolando no deserto, pegadas na areia e na lama, e cantos gravados na natureza. So no cliente, com ou sem shaderpack.
+The world around you comes alive: 3D bird flocks that perch, sing and flee, butterflies, dragonflies, moths, fireflies, leaping fish, tumbleweeds, footprints in sand and mud, and real nature recordings. Client side only, with or without shader packs.
+'''
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

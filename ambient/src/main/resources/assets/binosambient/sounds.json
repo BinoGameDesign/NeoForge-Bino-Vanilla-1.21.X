@@ -1,0 +1,309 @@
+{
+  "sparrow": {
+    "subtitle": "subtitles.binosambient.sparrow",
+    "sounds": [
+      {
+        "name": "binosambient:sparrow1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow4",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow5",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:sparrow6",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "robin": {
+    "subtitle": "subtitles.binosambient.robin",
+    "sounds": [
+      {
+        "name": "binosambient:robin1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:robin2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:robin3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:robin4",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "chickadee": {
+    "subtitle": "subtitles.binosambient.chickadee",
+    "sounds": [
+      {
+        "name": "binosambient:chickadee1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:chickadee4",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "jay": {
+    "subtitle": "subtitles.binosambient.jay",
+    "sounds": [
+      {
+        "name": "binosambient:jay1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:jay2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:jay3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:jay4",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "crow": {
+    "subtitle": "subtitles.binosambient.crow",
+    "sounds": [
+      {
+        "name": "binosambient:crow1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow3",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow4",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow5",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:crow6",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "gull": {
+    "subtitle": "subtitles.binosambient.gull",
+    "sounds": [
+      {
+        "name": "binosambient:gull1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull3",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull4",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull5",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:gull6",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "owl": {
+    "subtitle": "subtitles.binosambient.owl",
+    "sounds": [
+      {
+        "name": "binosambient:owl1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:owl2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:owl3",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "crane": {
+    "subtitle": "subtitles.binosambient.crane",
+    "sounds": [
+      {
+        "name": "binosambient:crane1",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane2",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane3",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane4",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane5",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:crane6",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "thrush": {
+    "subtitle": "subtitles.binosambient.thrush",
+    "sounds": [
+      {
+        "name": "binosambient:thrush1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:thrush2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:thrush3",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:thrush4",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "eagle": {
+    "subtitle": "subtitles.binosambient.eagle",
+    "sounds": [
+      {
+        "name": "binosambient:eagle1",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:eagle2",
+        "attenuation_distance": 110
+      },
+      {
+        "name": "binosambient:eagle3",
+        "attenuation_distance": 110
+      }
+    ]
+  },
+  "woodpecker": {
+    "subtitle": "subtitles.binosambient.woodpecker",
+    "sounds": [
+      {
+        "name": "binosambient:woodpecker1",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker2",
+        "attenuation_distance": 30
+      },
+      {
+        "name": "binosambient:woodpecker3",
+        "attenuation_distance": 30
+      }
+    ]
+  },
+  "loon": {
+    "subtitle": "subtitles.binosambient.loon",
+    "sounds": [
+      {
+        "name": "binosambient:loon1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon3",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:loon4",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "wolf": {
+    "subtitle": "subtitles.binosambient.wolf",
+    "sounds": [
+      {
+        "name": "binosambient:wolf1",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "coyote": {
+    "subtitle": "subtitles.binosambient.coyote",
+    "sounds": [
+      {
+        "name": "binosambient:coyote1",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:coyote2",
+        "attenuation_distance": 52
+      },
+      {
+        "name": "binosambient:coyote3",
+        "attenuation_distance": 52
+      }
+    ]
+  },
+  "crickets": {
+    "subtitle": "subtitles.binosambient.crickets",
+    "sounds": [
+      {
+        "name": "binosambient:crickets",
+        "stream": true
+      }
+    ]
+  }
+}

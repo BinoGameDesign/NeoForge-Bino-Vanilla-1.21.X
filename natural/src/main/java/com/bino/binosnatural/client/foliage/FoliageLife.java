@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.GrassBlock;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 
@@ -22,6 +23,9 @@ import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 @EventBusSubscriber(modid = BinosNatural.MOD_ID, value = Dist.CLIENT)
 public final class FoliageLife {
     private FoliageLife() {}
+
+    /** o Ambient+ tem borboletas e vaga-lumes melhores: com ele, os daqui nao nascem */
+    private static final boolean AMBIENT = ModList.get().isLoaded("binosambient");
 
     private static final int[] WINGS = {0xF4D35E, 0xF2F2EC, 0x7FB2F0, 0xF08A4B, 0xD98BD0};
 
@@ -56,6 +60,7 @@ public final class FoliageLife {
                 else if (roll < 0.06f && (f == Flora.PLAINS || f == Flora.MEADOW)) type = NaturalParticles.FLUFF.get();
                 else if (roll < 0.20f) type = NaturalParticles.POLLEN.get();
             }
+            if (AMBIENT && (night || type == NaturalParticles.BUTTERFLY.get())) continue;
             if (type != null) level.addParticle(type, x + r.nextDouble(), y + 0.3 + r.nextDouble() * 1.2, z + r.nextDouble(), 0, 0, 0);
         }
     }
