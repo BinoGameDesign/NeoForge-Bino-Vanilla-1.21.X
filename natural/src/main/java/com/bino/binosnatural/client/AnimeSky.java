@@ -99,20 +99,33 @@ public final class AnimeSky {
         int i = 1;
         while (i < LOOKS.length - 1 && t > LOOKS[i].time) i++;
         Look a = LOOKS[i - 1], b = LOOKS[i];
-        return inBiome(a.mix(b, Mth.clamp((t - a.time) / (b.time - a.time), 0f, 1f)), Mth.cos(t * Mth.TWO_PI), 0.24f * cover * power(level));
+        return inBiome(a.mix(b, Mth.clamp((t - a.time) / (b.time - a.time), 0f, 1f)), 0.24f * cover * power(level));
     }
 
     private static BiomeMood mood = BiomeMood.PLAINS, nextMood = BiomeMood.PLAINS;
     private static long moodTick;
 
-    /** as cores do horario com a tinta do bioma (inteira de dia, fraca no por do sol e de noite), mais escuras com o sol tampado */
-    private static Look inBiome(Look l, float sunY, float dark) {
+    /** as cores do horario com as do bioma, mais escuras com o sol tampado */
+    private static Look inBiome(Look l, float dark) {
         BiomeMood from = BiomeMood.PLAINS;   // a tabela LOOKS e' o ceu da planicie
-        float k = Mth.lerp(Mth.clamp((sunY - 0.10f) / 0.35f, 0f, 1f), 0.35f, 1f), d = 1 - dark;
-        return new Look(l.time, l.stars, tint(l.zenith, from.sky(), mood.sky(), k * 0.85f, d), tint(l.middle, from.sky(), mood.sky(), k, d),
-                tint(l.low, from.sky().lerp(from.haze(), 0.55), mood.sky().lerp(mood.haze(), 0.55), k * 0.8f, d), tint(l.haze, from.haze(), mood.haze(), k, d),
-                tint(l.cloudDark, from.cloud(), mood.cloud(), k, d), tint(l.cloudMid, from.cloud(), mood.cloud(), k, d),
-                tint(l.cloudLight, from.cloud(), mood.cloud(), k * 0.30f, 1 - dark * 0.7f));
+        // quanto deste horario e' dia, por do sol, noite e nascer do sol (somam 1)
+        float dusk = part(l.time, 0.170f, 0.215f) - part(l.time, 0.270f, 0.340f), night = part(l.time, 0.270f, 0.340f) - part(l.time, 0.660f, 0.720f);
+        float dawn = part(l.time, 0.660f, 0.720f) - part(l.time, 0.785f, 0.820f), k = 1 - dusk - night - dawn, d = 1 - dark;
+        Vec3 tone = mood.dusk().scale(dusk).add(mood.dawn().scale(dawn)).add(mood.night().scale(night));
+        float w = mood.own() * (1 - k);
+        return new Look(l.time, l.stars, pull(tint(l.zenith, from.sky(), mood.sky(), k * 0.85f, d), tone, w * 0.40f), pull(tint(l.middle, from.sky(), mood.sky(), k, d), tone, w * 0.50f),
+                pull(tint(l.low, from.sky().lerp(from.haze(), 0.55), mood.sky().lerp(mood.haze(), 0.55), k * 0.8f, d), tone, w * 0.60f),
+                pull(tint(l.haze, from.haze(), mood.haze(), k, d), tone, w * 0.55f), pull(tint(l.cloudDark, from.cloud(), mood.cloud(), k, d), tone, w * 0.45f),
+                pull(tint(l.cloudMid, from.cloud(), mood.cloud(), k, d), tone, w * 0.50f), pull(tint(l.cloudLight, from.cloud(), mood.cloud(), k * 0.30f, 1 - dark * 0.7f), tone, w * 0.35f));
+    }
+
+    private static float part(float t, float from, float to) { return Mth.clamp((t - from) / (to - from), 0f, 1f); }
+
+    /** puxa c para o tom, guardando a claridade dela (a noite continua escura) */
+    private static Vec3 pull(Vec3 c, Vec3 tone, float k) {
+        if (k <= 0) return c;
+        Vec3 r = c.lerp(tone.scale(bright(c) / Math.max(bright(tone), 0.01)), k);
+        return new Vec3(Math.min(r.x, 1), Math.min(r.y, 1), Math.min(r.z, 1));
     }
 
     /** soma a c a diferenca entre a cor da planicie e a do bioma, na claridade deste horario; light = quanto da luz sobra */
