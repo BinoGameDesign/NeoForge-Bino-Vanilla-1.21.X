@@ -11,6 +11,7 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.vehicle.Boat;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
@@ -92,10 +93,15 @@ public final class Currents {
     // item boiando quase nao tem atrito: sem limite, num rio comprido ele passaria de 8 blocos por segundo
     @SubscribeEvent
     public static void onTick(EntityTickEvent.Post e) {
+        if (e.getEntity() instanceof Boat boat && boat.isInWater() && boat.isControlledByLocalInstance()) {   // um pouco alem do empurrao do jogo
+            Vec3 flow = at(boat.level(), boat.blockPosition());
+            if (flow != null) boat.setDeltaMovement(boat.getDeltaMovement().add(flow.scale(0.006)));
+            return;
+        }
         if (!(e.getEntity() instanceof ItemEntity item) || !item.isInWater()) return;
         Vec3 v = item.getDeltaMovement();
         double speed = v.horizontalDistance();
-        if (speed > 0.13 && at(item.level(), item.blockPosition()) != null) item.setDeltaMovement(v.x * 0.13 / speed, v.y, v.z * 0.13 / speed);
+        if (speed > 0.18 && at(item.level(), item.blockPosition()) != null) item.setDeltaMovement(v.x * 0.18 / speed, v.y, v.z * 0.18 / speed);
     }
 
     @SubscribeEvent

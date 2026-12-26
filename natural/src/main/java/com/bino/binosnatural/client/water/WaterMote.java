@@ -59,7 +59,7 @@ final class WaterMote extends TextureSheetParticle {
             lifetime = Math.min(lifetime, age + 20);
         } else {
             Vec3 f = WaterFx.flow(bx, bz);
-            double speed = f == null ? 0 : 0.11;
+            double speed = f == null ? 0 : 0.08;
             xd += ((f == null ? 0 : f.x * speed) - xd) * 0.12;
             zd += ((f == null ? 0 : f.z * speed) - zd) * 0.12;
             y += Mth.clamp(water + 0.02 - y, -0.35, 0.35);   // desce as quedas junto com a agua
