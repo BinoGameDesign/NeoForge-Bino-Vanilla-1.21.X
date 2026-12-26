@@ -13,14 +13,14 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 // Nivel da regiao (sem a variacao de cada mob). Mesma conta no servidor e no cliente (mapa), sem depender do jogador:
-//   1) anel: distancia ate o spawn do mundo (+5 niveis a cada 500 blocos)
+//   1) anel: distancia ate o spawn do mundo (+5 niveis a cada 300 blocos)
 //   2) aspereza do bioma (-5 a +15), media dos biomas em volta (borda suave entre biomas)
 //   3) profundidade: da superficie ao fundo do mundo soma ate +4 (deep dark +5)
 // Nether: 40 + distancia/60 (ate 80). End: 75 + distancia/200 (ate 100). Dimensao Portatil: sem nivel.
 public final class RegionDifficulty {
     private RegionDifficulty() {}
 
-    public static final double BLOCKS_PER_LEVEL = 100.0;   // 500 blocos = 5 niveis
+    public static final double BLOCKS_PER_LEVEL = 60.0;   // 300 blocos = 5 niveis
     public static final int MIN = 1, MAX = 100;
 
     private static TagKey<Biome> tag(String path) {
