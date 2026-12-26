@@ -149,6 +149,9 @@ public final class Haze {
         RenderSystem.blendFuncSeparate(GlStateManager.SourceFactor.SRC_ALPHA, GlStateManager.DestFactor.ONE_MINUS_SRC_ALPHA,
                 GlStateManager.SourceFactor.ZERO, GlStateManager.DestFactor.ONE);
         RenderSystem.disableDepthTest();
+        // o Iris termina com a escrita da profundidade desligada, e so por isso o jogo, ao limpar a profundidade para
+        // desenhar a mao, nao apaga a do mundo (que o ceu do Natural+ le logo depois): devolver como estava
+        boolean mask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         RenderSystem.depthMask(false);
         RenderSystem.setShader(() -> shader);
         BufferBuilder bb = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION);
@@ -157,7 +160,7 @@ public final class Haze {
         bb.addVertex(1f, 1f, 0f);
         bb.addVertex(-1f, 1f, 0f);
         BufferUploader.drawWithShader(bb.buildOrThrow());
-        RenderSystem.depthMask(true);
+        RenderSystem.depthMask(mask);
         RenderSystem.enableDepthTest();
         RenderSystem.defaultBlendFunc();
         RenderSystem.disableBlend();
