@@ -52,6 +52,7 @@ float skyMask(vec2 screen) {
     float open = 0.0;
     for (int i = -1; i <= 1; i++)
         for (int j = -1; j <= 1; j++)
-            open += step(0.9999999, texture(SceneDepth, screen + vec2(i, j) * px).r);
-    return Fade * smoothstep(0.45, 1.0, open / 9.0);
+            open += step(0.9999999, texture(SceneDepth, screen + vec2(i, j) * px).r) / 9.0;
+    // pixel de ceu na beirada de um bloco: quase todo ceu novo, senao sobra um contorno com o ceu do shaderpack
+    return Fade * (texture(SceneDepth, screen).r >= 0.9999999 ? smoothstep(0.05, 0.55, open) : smoothstep(0.45, 1.0, open));
 }

@@ -107,7 +107,14 @@ void main() {
     // com shaderpack, o terreno: some na mesma cor do horizonte (senao fica uma faixa entre ele e o ceu) e escurece com o sol tampado
     vec4 ground = vec4(0.0);
     if (UseDepth > 0.5 && mask < 1.0) {
-        vec4 w = InvProj * vec4(vec3(uv, texture(SceneDepth, uv).r) * 2.0 - 1.0, 1.0);
+        // o mais perto em volta: na beirada de um bloco, o proprio pixel pode ser ceu, e a distancia infinita virava um contorno de nevoa
+        vec2 px = 1.0 / vec2(textureSize(SceneDepth, 0));
+        float z = 1.0;
+        for (int i = -1; i <= 1; i++)
+            for (int j = -1; j <= 1; j++)
+                z = min(z, texture(SceneDepth, uv + vec2(i, j) * px).r);
+        if (texture(SceneDepth, uv).r < 0.9999999) z = texture(SceneDepth, uv).r;
+        vec4 w = InvProj * vec4(vec3(uv, z) * 2.0 - 1.0, 1.0);
         vec3 rel = (InvView * vec4(w.xyz / w.w, 1.0)).xyz;
         float fog = smoothstep(FogRange.x, FogRange.y, max(length(rel.xz), abs(rel.y))) * FogOn * Fade;
         ground = vec4(Haze * fog, fog + (1.0 - fog) * Shade);
