@@ -23,7 +23,7 @@ public final class Mesher {
         long[] keys = new long[tc * tc];
         for (int layer = 0; layer < LAYERS; layer++) {
             boolean any = false;
-            for (int face = 0; face < 2; face++) {
+            for (int face = 0; face < (s.level < 3 ? 2 : 1); face++) {   // de longe ninguem ve a face de baixo
                 boolean found = false;
                 for (int i = 0; i < keys.length; i++) {
                     long[] c = s.cols[(z0 + i / tc) * Section.SIZE + x0 + i % tc];

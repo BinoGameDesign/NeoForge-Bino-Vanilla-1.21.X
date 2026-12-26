@@ -11,12 +11,14 @@ import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.inventory.InventoryMenu;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.phys.Vec3;
 
@@ -185,7 +187,7 @@ final class LodWorld implements AutoCloseable {
             float goal = Math.min(50, limit * 0.8f);
             tired = fps < goal * 0.7f;
             if (!DistantConfig.auto()) relief = 1;
-            else if (fps < goal) relief = Math.max(0.5f, relief * 0.88f);
+            else if (fps < goal) relief = Math.max(0.65f, relief * 0.88f);
             else if (fps > goal * 1.2f) relief = Math.min(1, relief * 1.06f);
         }
         if (tick % 1200 == 0) submit(SAVE, store::save);
@@ -211,7 +213,7 @@ final class LodWorld implements AutoCloseable {
                 for (int i = -1; i <= 1 && all; i++) for (int j = -1; j <= 1 && all; j++) all = loaded[(z + i) * w + x + j];
                 if (!all) continue;
                 int px = cx - r - 1 + x, pz = cz - r - 1 + z;
-                if (Math.hypot(gap(eye.x, px * 16, 16), gap(eye.z, pz * 16, 16)) >= reach) continue;
+                if (Math.hypot(gap(eye.x, px * 16, 16), gap(eye.z, pz * 16, 16)) >= reach || !built(mc, px, pz)) continue;
                 long key = ChunkPos.asLong(px, pz), since = covered.getOrDefault(key, tick);
                 now.put(key, since);
                 if (tick - since == SETTLE || !covered.containsKey(key)) same = false;
@@ -222,7 +224,19 @@ final class LodWorld implements AutoCloseable {
         if (!same) coveredVersion++;
     }
 
-    private static final int SETTLE = 15;   // ticks para o jogo montar o chunk antes de esconder o distante
+    private static final int SETTLE = 4;   // ticks entre a primeira secao pronta e o resto do chunk
+
+    /** o jogo (ou o Sodium) ja montou alguma secao da superficie deste chunk? Antes disso, esconder o distante abre um buraco.
+     *  Basta uma: as que ficam atras de um morro nunca sao montadas */
+    private boolean built(Minecraft mc, int cx, int cz) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 5; i++) {
+            int x = cx * 16 + (i == 4 ? 8 : 3 + (i & 1) * 9), z = cz * 16 + (i == 4 ? 8 : 3 + (i >> 1) * 9);
+            at.set(x, level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) - 1, z);
+            if (at.getY() < level.getMinBuildHeight() || mc.levelRenderer.isSectionCompiled(at)) return true;   // coluna vazia: nada para montar
+        }
+        return false;
+    }
 
     private boolean covered(int cx, int cz) {
         long since = covered.getOrDefault(ChunkPos.asLong(cx, cz), Long.MAX_VALUE);

@@ -51,6 +51,8 @@ public final class Haze {
     private static ShaderInstance shader;
     private static int fbo = -1;
     private static boolean pending;
+    private static final Matrix4f view = new Matrix4f(), projection = new Matrix4f();   // com shaderpack: guardados ate o fim do quadro
+    private static boolean last;
     private static float red, green, blue, near, far, squeeze;
 
     @SubscribeEvent
@@ -100,11 +102,20 @@ public final class Haze {
         boolean pack = Link.pack();
         if (e.getStage() != (pack ? RenderLevelStageEvent.Stage.AFTER_LEVEL : RenderLevelStageEvent.Stage.AFTER_TRANSLUCENT_BLOCKS)) return;
         pending = false;
-        draw(Minecraft.getInstance().level, e.getCamera(), e.getModelViewMatrix(), e.getProjectionMatrix(), e.getPartialTick().getGameTimeDeltaPartialTick(false));
-        if (!pack) {   // nuvens, chuva e particulas, desenhadas depois, seguem com a neblina do jogo
-            RenderSystem.setShaderFogStart(near);
-            RenderSystem.setShaderFogEnd(far);
-        }
+        view.set(e.getModelViewMatrix());
+        projection.set(e.getProjectionMatrix());
+        last = pack;
+        if (pack) return;
+        draw();
+        // nuvens, chuva e particulas, desenhadas depois, seguem com a neblina do jogo
+        RenderSystem.setShaderFogStart(near);
+        RenderSystem.setShaderFogEnd(far);
+    }
+
+    /** fim do quadro (GameRendererMixin). Com shaderpack, o Natural+ poe o reflexo do ceu na agua so aqui: a nevoa vem depois dele */
+    public static void afterLevel() {
+        if (last && Minecraft.getInstance().level != null) draw();
+        last = false;
     }
 
     /** ate onde o olho enxerga agora, em blocos */
@@ -119,8 +130,11 @@ public final class Haze {
 
     // shortcut: nos graficos "Fabulosos" a agua ainda nao esta na profundidade principal e recebe a nevoa do fundo dela;
     // tratar se alguem jogar assim
-    private static void draw(ClientLevel level, Camera camera, Matrix4f view, Matrix4f projection, float pt) {
-        Vec3 cam = camera.getPosition();
+    private static void draw() {
+        Minecraft mc = Minecraft.getInstance();
+        ClientLevel level = mc.level;
+        Vec3 cam = mc.gameRenderer.getMainCamera().getPosition();
+        float pt = mc.getTimer().getGameTimeDeltaPartialTick(false);
         float range = DistantConfig.blocks(), day = level.getSunAngle(pt);
         Vec3 air = level.effects().skyType() == net.minecraft.client.renderer.DimensionSpecialEffects.SkyType.NORMAL
                 ? level.getSkyColor(cam, pt) : new Vec3(red, green, blue);
@@ -138,7 +152,7 @@ public final class Haze {
         shader.safeGetUniform("SunDir").set(-Mth.sin(day), Mth.cos(day), 0f);
         shader.safeGetUniform("Glow").set(dusk == null ? 0 : dusk[0], dusk == null ? 0 : dusk[1], dusk == null ? 0 : dusk[2], glow);
 
-        RenderTarget main = Minecraft.getInstance().getMainRenderTarget();
+        RenderTarget main = mc.getMainRenderTarget();
         shader.setSampler("SceneDepth", main.getDepthTextureId());
         // alvo so com a cor: ler a profundidade do mesmo alvo em que se desenha nao e' permitido
         if (fbo < 0) fbo = GlStateManager.glGenFramebuffers();

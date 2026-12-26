@@ -1,7 +1,9 @@
 package com.bino.binosdistant.lod;
 
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.level.biome.Biome;
@@ -18,7 +20,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 // Como e' o chao e a mata de cada bioma, para estimar o terreno que ninguem visitou ainda.
 // trees = parte das casas de 7 x 7 blocos que tem uma arvore; height e radius = tamanho da copa; pointed = pinheiro
-record Ground(int top, int under, int leaf, float trees, int height, float radius, boolean pointed) {
+record Ground(int top, int under, int leaf, float trees, int height, float radius, boolean pointed, int trunk) {
     private static final Map<ResourceKey<Biome>, Ground> TABLE = new HashMap<>();
     private static final Map<Holder<Biome>, Ground> SEEN = new ConcurrentHashMap<>();
     private static final int STONE = Materials.STONE;
@@ -74,10 +76,11 @@ record Ground(int top, int under, int leaf, float trees, int height, float radiu
 
     private static int id(Block b) { return Materials.id(b.defaultBlockState()); }
 
-    private static Ground bare(Block top, Block under) { return new Ground(id(top), id(under), 0, 0, 0, 0, false); }
+    private static Ground bare(Block top, Block under) { return new Ground(id(top), id(under), 0, 0, 0, 0, false, 0); }
 
     private Ground forest(Block leaf, float trees, int height, float radius, boolean pointed) {
-        return new Ground(top, under, id(leaf), trees, height, radius, pointed);
+        String wood = leaf == Blocks.RED_MUSHROOM_BLOCK ? "mushroom_stem" : BuiltInRegistries.BLOCK.getKey(leaf).getPath().replace("_leaves", "_log");
+        return new Ground(top, under, id(leaf), trees, height, radius, pointed, id(BuiltInRegistries.BLOCK.get(ResourceLocation.withDefaultNamespace(wood))));
     }
 
     @SafeVarargs

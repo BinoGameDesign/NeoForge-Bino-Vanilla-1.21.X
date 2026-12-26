@@ -17,7 +17,7 @@ import java.util.Map;
 public final class Section {
     public static final int SIZE = 64, MAX_LEVEL = 6;
     static final byte UNKNOWN = 0, GUESS = 1, REAL = 2;   // REAL = blocos de verdade; GUESS = estimado pela semente do mundo
-    private static final int FORMAT = 1;
+    private static final int FORMAT = 2;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
 
     public final int level, x, z;
     final long[][] cols = new long[SIZE * SIZE][];
@@ -60,7 +60,7 @@ public final class Section {
         if (rep.length == 0) return set(i, rep, best);
         int r = 0, g = 0, b = 0, n = 0, mat = Span.material(rep[0]);
         for (long[] c : ok)
-            if (c.length > 0 && Span.material(c[0]) == mat) {
+            if (c.length > 0 && (mat == Materials.WATER) == Span.water(c[0])) {   // grama com poucas arvores fica um pouco mais escura
                 int rgb = Span.rgb(c[0]);
                 r += rgb >> 16; g += rgb >> 8 & 255; b += rgb & 255; n++;
             }
@@ -83,7 +83,7 @@ public final class Section {
             col[i + 1] = Span.withTop(b, cut);
         }
         // de longe a copa encosta no chao: senao a floresta vira uma placa no ar
-        if (cell >= 8 && col.length > 1 && Ground.leaves(Span.material(col[0]))) {
+        if (cell >= 4 && col.length > 1 && Ground.leaves(Span.material(col[0]))) {
             int floor = col.length - 1;
             while (floor > 1 && Span.top(col[floor]) == Span.bottom(col[floor - 1])) floor--;
             if (Span.top(col[floor]) <= Span.bottom(col[0]) && !Span.water(col[floor])) {

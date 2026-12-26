@@ -8,7 +8,7 @@ public final class DistantConfig {
 
     /** sharp = quantas vezes o proprio tamanho um pedaco precisa estar longe para ser desenhado sem dividir */
     public enum Quality {
-        BAIXA(0.8f), MEDIA(1.1f), ALTA(1.5f), ABSURDA(2.6f);
+        BAIXA(1), MEDIA(1.6f), ALTA(2.4f), ABSURDA(4);
         public final float sharp;
         Quality(float sharp) { this.sharp = sharp; }
     }

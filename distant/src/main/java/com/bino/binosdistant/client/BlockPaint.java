@@ -77,7 +77,7 @@ final class BlockPaint implements Paint {
             }
         if (n == 0) return 1L << 40 | 255L << 24 | 0x808080;
         // folhas tem buracos: de perto o escuro de dentro aparece entre elas
-        float dim = s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock ? 0.82f : 1;
+        float dim = s.getBlock() instanceof net.minecraft.world.level.block.LeavesBlock ? 0.92f : 1;
         return 1L << 40 | (long) (tint & 255) << 24 | (long) (r * dim / n) << 16 | (long) (g * dim / n) << 8 | (long) (b * dim / n);
     }
 

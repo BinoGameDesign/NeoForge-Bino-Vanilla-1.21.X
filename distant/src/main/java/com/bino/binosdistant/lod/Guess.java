@@ -88,22 +88,52 @@ public final class Guess {
         long surface = Span.of(h, Math.max(minY, h - 2), paint.color(top, biome, x, h, z), top, 0);
         long under = Span.of(h - 2, minY, paint.color(g.under(), biome, x, h - 5, z), g.under(), 0);
         long[] ground = h - 2 > minY ? new long[]{surface, under} : new long[]{surface};
-        int leaf = cliff || g.trees() == 0 ? Integer.MIN_VALUE : canopy(g, x, z);
-        if (leaf == Integer.MIN_VALUE) return Section.fit(ground, cell);
-        long[] col = new long[ground.length + 1];
-        System.arraycopy(ground, 0, col, 1, ground.length);
-        col[0] = Span.of(h + leaf, h + (g.pointed() ? 2 : Math.max(2, Math.min(leaf - 2, g.height() - 4))), paint.color(g.leaf(), biome, x, h + leaf, z), g.leaf(), 0);
+        if (cliff || g.trees() == 0) return Section.fit(ground, cell);
+        // quanto da celula tem copa: olhar so o meio dela fazia de uma arvore solta um cubo do tamanho da celula
+        int side = Mth.clamp(cell / 2, 1, 4), hits = 0, leaf = 0;
+        for (int i = 0; i < side * side; i++) {
+            int c = canopy(g, x + (2 * (i % side) + 1 - side) * cell / (2 * side), z + (2 * (i / side) + 1 - side) * cell / (2 * side));
+            if (c == NO_TREE) continue;
+            hits++;
+            leaf += c;
+        }
+        int leafRgb = paint.color(g.leaf(), biome, x, h + g.height(), z);
+        if (hits * 8 < side * side * 3) {   // pouca copa: so escurece o chao
+            if (hits > 0) ground[0] = Span.withRgb(ground[0], mix(Span.rgb(ground[0]), leafRgb, hits / (float) (side * side)));
+            return Section.fit(ground, cell);
+        }
+        leaf /= hits;
+        boolean trunk = cell <= 2 && trunk(x, z, cell);
+        long[] col = new long[ground.length + (trunk ? 2 : 1)];
+        System.arraycopy(ground, 0, col, col.length - ground.length, ground.length);
+        col[0] = Span.of(h + leaf, h + (g.pointed() ? 2 : Math.max(2, Math.min(leaf - 2, g.height() - 4))), leafRgb, g.leaf(), 0);
+        if (trunk) col[1] = Span.of(Span.bottom(col[0]), h, paint.color(g.trunk(), biome, x, h, z), g.trunk(), 0);
         return Section.fit(col, cell);
     }
 
-    /** altura da copa acima do chao neste ponto, ou MIN_VALUE. As arvores ficam nos mesmos lugares em todos os niveis */
+    private static int mix(int a, int b, float k) {
+        return (int) Mth.lerp(k, a >> 16, b >> 16) << 16 | (int) Mth.lerp(k, a >> 8 & 255, b >> 8 & 255) << 8 | (int) Mth.lerp(k, a & 255, b & 255);
+    }
+
+    private static final int NO_TREE = Integer.MIN_VALUE;
+
+    private static float trunkX(int i, int r) { return i * 7 + 1 + (r >> 10 & 7) * 0.7f; }
+    private static float trunkZ(int j, int r) { return j * 7 + 1 + (r >> 13 & 7) * 0.7f; }
+
+    /** ha um tronco nesta celula? So perguntar onde ha copa. O tronco nunca sai da casa de 7 x 7 da arvore */
+    private static boolean trunk(int x, int z, int cell) {
+        int i = Math.floorDiv(x, 7), j = Math.floorDiv(z, 7), r = hash(i, j);
+        return Math.floorDiv((int) trunkX(i, r), cell) == Math.floorDiv(x, cell) && Math.floorDiv((int) trunkZ(j, r), cell) == Math.floorDiv(z, cell);
+    }
+
+    /** altura da copa acima do chao neste ponto, ou NO_TREE. As arvores ficam nos mesmos lugares em todos os niveis */
     private static int canopy(Ground g, int x, int z) {
-        int cx = Math.floorDiv(x, 7), cz = Math.floorDiv(z, 7), best = Integer.MIN_VALUE;
+        int cx = Math.floorDiv(x, 7), cz = Math.floorDiv(z, 7), best = NO_TREE;
         for (int i = cx - 1; i <= cx + 1; i++)
             for (int j = cz - 1; j <= cz + 1; j++) {
                 int r = hash(i, j);
                 if ((r & 1023) >= g.trees() * 1024) continue;
-                float px = i * 7 + 1 + (r >> 10 & 7) * 0.7f, pz = j * 7 + 1 + (r >> 13 & 7) * 0.7f, size = 0.8f + (r >> 16 & 15) / 37f;
+                float px = trunkX(i, r), pz = trunkZ(j, r), size = 0.8f + (r >> 16 & 15) / 37f;
                 float d = Mth.sqrt((x - px) * (x - px) + (z - pz) * (z - pz)) / (g.radius() * size);
                 if (d >= 1) continue;
                 float h = g.height() * size;
