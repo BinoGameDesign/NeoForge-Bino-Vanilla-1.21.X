@@ -73,7 +73,67 @@
       ]
     },
     {
+      "name": "Zenith",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Middle",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "Low",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
       "name": "Haze",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CloudDark",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CloudMid",
+      "type": "float",
+      "count": 3,
+      "values": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "name": "CloudLight",
       "type": "float",
       "count": 3,
       "values": [
@@ -93,7 +153,7 @@
       ]
     },
     {
-      "name": "Day",
+      "name": "Stars",
       "type": "float",
       "count": 1,
       "values": [
@@ -101,7 +161,15 @@
       ]
     },
     {
-      "name": "Dusk",
+      "name": "MoonPhase",
+      "type": "float",
+      "count": 1,
+      "values": [
+        0.0
+      ]
+    },
+    {
+      "name": "Time",
       "type": "float",
       "count": 1,
       "values": [

@@ -48,7 +48,7 @@ public final class NaturalConfig {
         c.pop();
         c.push("ceu");
         SKY = c.comment("Ceu de anime: azul forte e nuvens pintadas (some na chuva)").translation("binosnatural.config.sky").define("ceuDeAnime", true);
-        SKY_SHADERS = c.comment("Ceu de anime tambem com shaderpack (Iris), so de dia. Desligue para ver o ceu do shaderpack.")
+        SKY_SHADERS = c.comment("Ceu de anime tambem com shaderpack (Iris). Desligue para ver o ceu do shaderpack.")
                 .translation("binosnatural.config.sky_shaders").define("ceuComShader", true);
         c.pop();
         CLIENT_SPEC = c.build();
