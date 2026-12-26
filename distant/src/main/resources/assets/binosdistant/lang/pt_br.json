@@ -1,0 +1,23 @@
+{
+  "binosdistant.configuration.title": "Distant+",
+  "binosdistant.configuration.terreno": "Terreno distante",
+  "binosdistant.configuration.nevoa": "Névoa da visão humana",
+  "binosdistant.config.on": "Distant+ ligado",
+  "binosdistant.config.on.tooltip": "Ligado, a distância extra do Vanilla+ fica desligada.",
+  "binosdistant.config.distance": "Distância",
+  "binosdistant.config.distance.tooltip": "Até onde enxergar, em chunks. 256 = 4 km, 512 = 8 km.",
+  "binosdistant.config.quality": "Detalhe do terreno distante",
+  "binosdistant.config.quality.tooltip": "Quanto maior, mais longe o terreno continua detalhado. ABSURDA pede uma placa de vídeo forte.",
+  "binosdistant.config.auto": "Qualidade automática",
+  "binosdistant.config.auto.tooltip": "Quando o FPS cai, o terreno distante fica mais simples sozinho.",
+  "binosdistant.config.generate": "Terreno não visitado",
+  "binosdistant.config.generate.tooltip": "Em um jogador, mostra pela semente o terreno que ninguém visitou. Não cria chunks. Construções geradas, como vilas, só aparecem depois de visitadas.",
+  "binosdistant.config.threads": "Núcleos do processador",
+  "binosdistant.config.threads.tooltip": "Quantos usar em segundo plano. 0 = automático. Vale ao entrar no mundo.",
+  "binosdistant.config.haze": "Névoa",
+  "binosdistant.config.haze.tooltip": "O que está longe azula e some no ar. Com shaderpack, funciona quando o céu do Natural+ está ligado; sem ele, a névoa é a do shaderpack.",
+  "binosdistant.config.clarity": "Ar limpo",
+  "binosdistant.config.clarity.tooltip": "Maior = enxerga mais longe.",
+  "binosdistant.config.pack_far": "Distância no shaderpack",
+  "binosdistant.config.pack_far.tooltip": "Avisa o shaderpack que o mundo vai até o fim do Distant+. Desligado, a névoa do shaderpack tapa o terreno distante."
+}

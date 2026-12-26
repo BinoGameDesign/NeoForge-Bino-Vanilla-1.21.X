@@ -193,6 +193,12 @@ public final class AnimeSky {
                 && (NaturalConfig.skyWithShaders() || !IrisDepth.irisShaders());
     }
 
+    /** onde a nevoa do bioma termina, em blocos; 0 = este ceu esta desligado. O Distant+ le por reflexao: nao mudar o nome */
+    public static float hazeEnd() {
+        ClientLevel level = Minecraft.getInstance().level;
+        return level != null && on(level) ? mood.end() : 0;
+    }
+
     /** a camera ve o ceu? (nao dentro da agua, da lava ou da neve fofa, nem com cegueira) */
     private static boolean clear(Camera cam) {
         return cam.getFluidInCamera() == FogType.NONE

@@ -12,6 +12,7 @@ evaluationDependsOn(':combat')
 evaluationDependsOn(':cinema')
 evaluationDependsOn(':christmas')
 evaluationDependsOn(':natural')
+evaluationDependsOn(':distant')
 
 tasks.named('wrapper', Wrapper).configure {
     // Define wrapper values here so as to not have to always do so when updating gradlew.properties.
@@ -148,6 +149,9 @@ neoForge {
         "binosnatural" {
             sourceSet(project(':natural').sourceSets.main)
         }
+        "binosdistant" {
+            sourceSet(project(':distant').sourceSets.main)
+        }
     }
 }
 
@@ -171,6 +175,7 @@ dependencies {
     runtimeOnly project(':christmas')
     // Bino's Vanilla+ Natural+ (opcional: so roda junto no runClient)
     runtimeOnly project(':natural')
+    runtimeOnly project(':distant')
     // só para testar no jogo de desenvolvimento (runClient). Não vira dependência do mod
     runtimeOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"
     runtimeOnly "maven.modrinth:iris:1.8.12+1.21.1-neoforge"

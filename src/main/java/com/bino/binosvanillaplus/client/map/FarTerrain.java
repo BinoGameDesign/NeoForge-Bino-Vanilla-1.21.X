@@ -42,7 +42,7 @@ public class FarTerrain {
     private static long lastCheck = -1;
     private static boolean takenOver = false;
 
-    // so o Distant Horizons instalado desliga a distancia extra (os dois desenhariam a mesma coisa)
+    // o Distant Horizons instalado ou o Distant+ ligado desligam a distancia extra (os dois desenhariam a mesma coisa)
     static boolean externalTakesOver() {
         refresh();
         return takenOver;
@@ -56,11 +56,18 @@ public class FarTerrain {
         return irisPack;
     }
 
+    /** o Distant+ esta instalado e ligado? (o mod nao depende dele) */
+    private static boolean distantPlus() {
+        if (!net.neoforged.fml.ModList.get().isLoaded("binosdistant")) return false;
+        try { return (Boolean) Class.forName("com.bino.binosdistant.DistantConfig").getMethod("on").invoke(null); }
+        catch (ReflectiveOperationException e) { return true; }   // instalado, mas mudou por dentro: melhor um so desenhando
+    }
+
     private static void refresh() {
         long now = net.minecraft.Util.getMillis();
         if (now - lastCheck < 1000) return;
         lastCheck = now;
-        takenOver = net.neoforged.fml.ModList.get().isLoaded("distanthorizons");
+        takenOver = net.neoforged.fml.ModList.get().isLoaded("distanthorizons") || distantPlus();
         boolean pack = false;
         try {   // API do Iris por reflexao (o mod nao depende do Iris)
             Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi");

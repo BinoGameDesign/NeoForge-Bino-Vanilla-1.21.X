@@ -1,0 +1,23 @@
+{
+  "binosdistant.configuration.title": "Distant+",
+  "binosdistant.configuration.terreno": "Distant terrain",
+  "binosdistant.configuration.nevoa": "Human vision haze",
+  "binosdistant.config.on": "Distant+ enabled",
+  "binosdistant.config.on.tooltip": "While enabled, the Vanilla+ extra distance is turned off.",
+  "binosdistant.config.distance": "Distance",
+  "binosdistant.config.distance.tooltip": "How far you can see, in chunks. 256 = 4 km, 512 = 8 km.",
+  "binosdistant.config.quality": "Distant terrain detail",
+  "binosdistant.config.quality.tooltip": "Higher keeps terrain detailed farther away. ABSURDA (absurd) needs a strong graphics card.",
+  "binosdistant.config.auto": "Automatic quality",
+  "binosdistant.config.auto.tooltip": "When FPS drops, distant terrain gets simpler on its own.",
+  "binosdistant.config.generate": "Unvisited terrain",
+  "binosdistant.config.generate.tooltip": "In singleplayer, shows terrain nobody has visited, based on the seed. Does not create chunks. Structures such as villages only show up after a visit.",
+  "binosdistant.config.threads": "Processor cores",
+  "binosdistant.config.threads.tooltip": "How many to use in the background. 0 = automatic. Applies when you join a world.",
+  "binosdistant.config.haze": "Haze",
+  "binosdistant.config.haze.tooltip": "Far things turn bluish and fade into the air. With a shader pack it works while the Natural+ sky is on; otherwise the pack's own fog is used.",
+  "binosdistant.config.clarity": "Clear air",
+  "binosdistant.config.clarity.tooltip": "Higher = see farther.",
+  "binosdistant.config.pack_far": "Distance in the shader pack",
+  "binosdistant.config.pack_far.tooltip": "Tells the shader pack that the world reaches as far as Distant+. When off, the pack's fog covers the distant terrain."
+}

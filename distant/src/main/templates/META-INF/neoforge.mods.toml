@@ -1,0 +1,30 @@
+modLoader="javafml"
+loaderVersion="${loader_version_range}"
+license="${mod_license}"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+description='''
+Enxergue ate 8 km. O detalhe do terreno distante segue o que o olho humano consegue distinguir, e a nevoa imita o ar de verdade: longe fica azulado, vales ficam mais fechados que montanhas, chuva e manha encurtam a vista. Usa as cores do Natural+ quando ele esta instalado. Funciona com ou sem shaderpack.
+See up to 8 km. Distant terrain detail follows what the human eye can resolve, and the haze behaves like real air: distance turns bluish, valleys are hazier than peaks, rain and mornings shorten the view. Uses the Natural+ colors when installed. Works with or without shader packs.
+'''
+
+[[mixins]]
+config="${mod_id}.mixins.json"
+
+[[dependencies.${mod_id}]]
+    modId="neoforge"
+    type="required"
+    versionRange="[${neo_version},)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    type="required"
+    versionRange="${minecraft_version_range}"
+    ordering="NONE"
+    side="BOTH"

@@ -1,0 +1,121 @@
+package com.bino.binosdistant.lod;
+
+import net.minecraft.SharedConstants;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.registries.VanillaRegistries;
+import net.minecraft.server.Bootstrap;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSource;
+import net.minecraft.world.level.biome.MultiNoiseBiomeSourceParameterLists;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseGeneratorSettings;
+import net.minecraft.world.level.levelgen.RandomState;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.Set;
+
+// Confere as contas sem abrir o jogo: gradlew :distant:selfCheck
+public final class SelfCheck {
+    public static void main(String[] args) throws Exception {
+        net.neoforged.fml.loading.LoadingModList.of(java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.List.of(), java.util.Map.of());   // sem mods
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+        int grass = Materials.id(Blocks.GRASS_BLOCK.defaultBlockState());
+
+        for (int top : new int[]{-2032, -64, 0, 63, 319, 2031}) {
+            long s = Span.of(top, -2032, 0xABCDEF, 4095, 15);
+            check(Span.top(s) == top && Span.bottom(s) == -2032 && Span.rgb(s) == 0xABCDEF && Span.material(s) == 4095 && Span.light(s) == 15, "Span " + top);
+        }
+        Set<Long> keys = new HashSet<>();
+        for (int l = 0; l <= 6; l++) for (int x = -3; x < 3; x++) for (int z = -3; z < 3; z++) keys.add(Section.key(l, x, z));
+        check(keys.size() == 7 * 36, "Section.key repete");
+
+        // um chunk em coordenada negativa: guarda, reduz ate o nivel 6, grava e le de volta
+        Path dir = Files.createTempDirectory("distant");
+        Set<Long> changed = new HashSet<>();
+        LodStore store = new LodStore(dir, Level.OVERWORLD, changed::add);
+        long[][] chunk = new long[256][];
+        for (int i = 0; i < 256; i++) chunk[i] = new long[]{Span.of(70, 68, 0x55AA33, grass, 0), Span.of(68, -64, 0x808080, Materials.STONE, 0)};
+        store.putChunk(-1, -5, chunk);
+        check(changed.size() == 7, "niveis avisados: " + changed.size());
+        check(store.hasChunk(-1, -5) && !store.hasChunk(0, -5), "hasChunk");
+        store.close();
+        store = new LodStore(dir, Level.OVERWORLD, k -> { throw new AssertionError("mudou sem mudar"); });
+        for (int l = 0; l <= 6; l++) {
+            Section s = store.get(l, -16 >> 6 + l, -80 >> 6 + l);
+            int i = (-80 >> l & 63) * 64 + (-16 >> l & 63);
+            check(s.kind[i] == Section.REAL && Span.top(s.cols[i][0]) == 70 && Span.material(s.cols[i][0]) == grass, "disco, nivel " + l);
+        }
+        store.putChunk(-1, -5, chunk);   // igual: nao pode avisar nada
+        store.close();
+
+        // faces: planicie lisa vira uma face por quadro; um degrau ganha uma parede para cada lado que cai
+        Section flat = new Section(0, 0, 0);
+        for (int i = 0; i < 4096; i++) flat.set(i, chunk[0], Section.REAL);
+        check(faces(flat, 1, 1, Mesher.UP) == 1 && walls(flat, 1, 1) == 0, "plano: " + faces(flat, 1, 1, Mesher.UP) + " " + walls(flat, 1, 1));
+        check(walls(flat, 0, 0) > 0, "saia na borda");
+        flat.set(24 * 64 + 24, new long[]{Span.of(75, -64, 0x808080, Materials.STONE, 0)}, Section.REAL);
+        check(walls(flat, 1, 1) == 4, "degrau: " + walls(flat, 1, 1));
+
+        // estimativa: mundo normal, tempo por pedaco
+        HolderLookup.Provider r = VanillaRegistries.createLookup();
+        ChunkGenerator gen = new NoiseBasedChunkGenerator(MultiNoiseBiomeSource.createFromPreset(
+                r.lookupOrThrow(Registries.MULTI_NOISE_BIOME_SOURCE_PARAMETER_LIST).getOrThrow(MultiNoiseBiomeSourceParameterLists.OVERWORLD)),
+                r.lookupOrThrow(Registries.NOISE_SETTINGS).getOrThrow(NoiseGeneratorSettings.OVERWORLD));
+        RandomState random = RandomState.create(r.asGetterLookup(), NoiseGeneratorSettings.OVERWORLD, 26);
+        Guess guess = new Guess(gen, random, LevelHeightAccessor.create(-64, 384), (m, b, x, y, z) -> m * 7919 & 0xFFFFFF);
+        // a altura rapida tem que bater com a do jogo
+        Heights fast = new Heights(random, ((NoiseBasedChunkGenerator) gen).generatorSettings().value().noiseSettings());
+        int same = 0, near = 0;
+        for (int i = 0; i < 400; i++) {
+            int x = (i % 20 - 10) * 292, z = (i / 20 - 10) * 292;
+            int d = Math.abs(fast.applyAsInt(x, z) - gen.getBaseHeight(x, z, net.minecraft.world.level.levelgen.Heightmap.Types.OCEAN_FLOOR_WG, LevelHeightAccessor.create(-64, 384), random));
+            if (d == 0) same++;
+            if (d <= 2) near++;
+        }
+        System.out.printf("altura rapida: %d%% igual, %d%% ate 2 blocos%n", same / 4, near / 4);
+        check(near >= 380, "a altura rapida nao bate com a do jogo");
+        guess.columns(4, 9, 9, new byte[4096]);   // aquece
+        for (int l = 0; l <= 6; l++) {
+            long t = System.nanoTime();
+            long[][] cols = guess.columns(l, 1, -2, new byte[4096]);
+            long ms = (System.nanoTime() - t) / 1_000_000;
+            Section s = new Section(l, 1, -2);
+            int low = 999, high = -999;
+            for (int i = 0; i < 4096; i++) {
+                check(cols[i] != null && cols[i].length > 0, "coluna vazia");
+                for (int k = 1; k < cols[i].length; k++) check(Span.top(cols[i][k]) <= Span.bottom(cols[i][k - 1]), "trechos fora de ordem");
+                for (long c : cols[i]) check(Span.top(c) > Span.bottom(c), "trecho vazio " + Span.top(c) + " " + Span.bottom(c));
+                low = Math.min(low, Span.top(cols[i][0]));
+                high = Math.max(high, Span.top(cols[i][0]));
+                s.set(i, cols[i], Section.GUESS);
+            }
+            int[] n = {0};
+            int side = 64 / Mesher.tileCells(l);
+            long t2 = System.nanoTime();
+            for (int q = 0; q < side * side; q++) Mesher.tile(s, q % side, q / side, -64, (a, b, c, d, e, f, g, h) -> n[0]++, (a, b, c, d, e, f, g, h) -> n[0]++);
+            System.out.printf("nivel %d: estimativa %d ms, faces %d em %d ms, alturas %d a %d%n", l, ms, n[0], (System.nanoTime() - t2) / 1_000_000, low, high);
+        }
+        System.out.println("SelfCheck OK");
+    }
+
+    private static int faces(Section s, int tx, int tz, int side) {
+        int[] n = {0};
+        Mesher.tile(s, tx, tz, -64, (d, a, b, c, e, f, g, h) -> { if (d == side) n[0]++; }, (d, a, b, c, e, f, g, h) -> {});
+        return n[0];
+    }
+
+    private static int walls(Section s, int tx, int tz) {
+        int n = 0;
+        for (int d = Mesher.NORTH; d <= Mesher.EAST; d++) n += faces(s, tx, tz, d);
+        return n;
+    }
+
+    private static void check(boolean ok, String what) { if (!ok) throw new AssertionError(what); }
+}

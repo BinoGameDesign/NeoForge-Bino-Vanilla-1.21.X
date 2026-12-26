@@ -20,3 +20,4 @@ include 'cinema'
 include 'christmas'   // Christmas+ (binoschristmas): mod de natal
 include 'natural'     // Natural+ (binosnatural): natureza viva: folhagem, ceu, riachos e rios com correnteza
 include 'ocean'       // Ocean+ (binosocean): o mar com ondas, tirado do Natural+ em 26/12. Gera o proprio .jar; nao roda junto no runClient
+include 'distant'     // Distant+ (binosdistant): terreno distante e a nevoa da visao humana
