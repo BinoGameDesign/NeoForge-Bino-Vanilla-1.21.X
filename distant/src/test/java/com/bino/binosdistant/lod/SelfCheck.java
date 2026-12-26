@@ -99,6 +99,15 @@ public final class SelfCheck {
         long[] meadow = new ColumnScan((m, b, x, y, z) -> m, -64, false).column(y -> (y == 70 ? Blocks.SHORT_GRASS : Blocks.GRASS_BLOCK).defaultBlockState(), y -> null, 71, 0, 0);
         check(Span.material(meadow[0]) == Ground.GRASS && Span.top(meadow[0]) == 71 && Span.top(meadow[1]) == 70, "capim lido do chunk");
 
+        // copa distante: solta no campo, abaixa; no meio da mata lisa, fica igual
+        long[] crown = {Span.of(82, 70, 0x336622, Materials.id(Blocks.BIRCH_LEAVES.defaultBlockState()), 0), Span.of(70, -64, 0x808080, Materials.STONE, 0)};
+        Section lone = new Section(3, 0, 0), wood = new Section(3, 0, 0);
+        for (int i = 0; i < 4096; i++) {
+            lone.set(i, i == 2000 ? crown : chunk[0], Section.REAL);
+            wood.set(i, crown, Section.REAL);
+        }
+        check(Span.top(Mesher.light(lone).cols[2000][0]) == 74 && Span.top(Mesher.light(wood).cols[2000][0]) == 82 && Span.top(lone.cols[2000][0]) == 82, "copa distante");
+
         // luz: longe do degrau nada muda, colado nele escurece
         Section lit = Mesher.light(flat);
         check(Span.rgb(lit.cols[2000][0]) == 0x55AA33 && Span.rgb(lit.cols[24 * 64 + 25][0]) < 0x55AA33, "luz");

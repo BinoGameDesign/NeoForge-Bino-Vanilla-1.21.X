@@ -34,6 +34,7 @@ public final class Mesher {
                 if (cols[i] != s.cols[i]) out.plants[i] = s.cols[i][0];
             }
         }
+        if (s.level > 1) cols = canopy(cols);
         for (int i = 0; i < cols.length; i++) {
             long[] c = cols[i];
             if (c == null || c.length == 0 || Span.water(c[0])) {
@@ -53,6 +54,26 @@ public final class Mesher {
             for (int k = 0; k < c.length; k++) lit[k] = Span.withRgb(c[k], dim(Span.rgb(c[k]), k == 0 ? light : light * 0.7f));   // debaixo de uma copa e' sombra
             if (out.plants != null && out.plants[i] != 0) out.plants[i] = Span.withRgb(out.plants[i], dim(Span.rgb(out.plants[i]), light));
             out.cols[i] = lit;
+        }
+        return out;
+    }
+
+    /** de longe cada copa ocupa uma celula inteira e parecia um cubo solto: a altura dela vira a media com as vizinhas */
+    private static long[][] canopy(long[][] cols) {
+        long[][] out = cols.clone();
+        int n = Section.SIZE;
+        for (int i = 0; i < cols.length; i++) {
+            long[] c = cols[i];
+            if (c == null || c.length == 0 || !Ground.leaves(Span.material(c[0]))) continue;
+            int top = Span.top(c[0]), sum = top * 4;
+            for (int k = 0; k < 9; k++) {
+                if (k == 4) continue;
+                long[] o = cols[Math.clamp(i / n + k / 3 - 1, 0, n - 1) * n + Math.clamp(i % n + k % 3 - 1, 0, n - 1)];
+                int t = o == null || o.length == 0 ? top : Span.top(o[0]);
+                sum += Math.abs(t - top) > 24 ? top : t;   // beira de penhasco: nao puxa a copa para baixo
+            }
+            out[i] = c.clone();
+            out[i][0] = Span.withTop(c[0], Math.max(Span.bottom(c[0]) + 1, Math.round(sum / 12f)));
         }
         return out;
     }
