@@ -85,7 +85,7 @@ public final class SelfCheck {
                 for (int d : new int[]{1, -1, StreamPlan.SIDE, -StreamPlan.SIDE}) {
                     int w = p.water[c + d];
                     if (w == StreamPlan.NONE || ground[c] < h.sea) continue;
-                    if (p.still[c + d]) held = Math.max(held, w - ground[c]); else raise = Math.max(raise, w + 1 - ground[c]);
+                    if (p.still[c + d]) held = Math.max(held, w - ground[c]); else raise = Math.max(raise, w - ground[c]);
                 }
                 wall[Math.min(11, raise)]++;
                 dam[Math.min(11, held)]++;

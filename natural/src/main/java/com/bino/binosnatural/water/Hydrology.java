@@ -403,12 +403,14 @@ public final class Hydrology {
     int[] between(Cell a, Cell b) {
         int[] out = new int[3];
         int last = a.water;
-        double dx = b.node.x - a.node.x, dz = b.node.z - a.node.z, side = (Math.min(4, a.half()) + 1.5) / Math.max(1, Math.sqrt(dx * dx + dz * dz));
+        double dx = b.node.x - a.node.x, dz = b.node.z - a.node.z, side = (a.half() + 1.5) / Math.max(1, Math.sqrt(dx * dx + dz * dz));
         for (int i = 0; i < 3; i++) {
             double t = (i + 1) / 4.0;
             double x = Mth.lerp(t, a.node.x, b.node.x), z = Mth.lerp(t, a.node.z, b.node.z);
             // na encosta vale o lado mais baixo do leito: a agua entra no morro em vez de ficar pendurada nele
-            int g = Mth.floor(Math.min(ground(x, z), Math.min(ground(x - dz * side, z + dx * side), ground(x + dz * side, z - dx * side))));
+            double low = ground(x, z);
+            for (double k = -side; k <= side; k += side / 2) low = Math.min(low, ground(x - dz * k, z + dx * k));
+            int g = Mth.floor(low);
             out[i] = last = Math.min(last, Math.max(g - 1, b.water));
         }
         return out;

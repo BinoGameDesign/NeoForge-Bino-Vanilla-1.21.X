@@ -107,6 +107,12 @@ public final class Currents {
     @SubscribeEvent
     public static void onStop(ServerStoppedEvent e) { Hydrology.clear(); }
 
+    /** a agua que passa por cima de um riacho nao sai para a margem */
+    public static boolean spills(Level level, BlockPos from, Direction to) {
+        int y = surface(level, from.getX(), from.getZ());
+        return y != FlowField.NONE && from.getY() > y && surface(level, from.getX() + to.getStepX(), from.getZ() + to.getStepZ()) == FlowField.NONE;
+    }
+
     /** um barco no meio de uma queda: ate 3 blocos de agua acima dele, sobe boiando em vez de afundar */
     public static boolean smallFall(Level level, BlockPos p) {
         if (!NaturalConfig.boatsClimb()) return false;

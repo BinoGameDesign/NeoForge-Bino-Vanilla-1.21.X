@@ -88,7 +88,7 @@ final class StreamPlan {
                 if (over < 4 && level > w[4]) level = Math.max(w[4], Math.min(level, Mth.floor(h.ground(bxw, bzw)) + (over > 0 ? 0 : 1)));
                 if (over > 0) {
                     ceiling[i] = Math.min(ceiling[i], level + 1 + (int) (over * 0.45 + over * over * 0.03));
-                    if (over < 4) floor[i] = Math.max(floor[i], level + 1 - (int) over);
+                    if (over < 4) floor[i] = Math.max(floor[i], level - (int) over);
                     shore[i] = Math.min(shore[i], over);
                     continue;
                 }

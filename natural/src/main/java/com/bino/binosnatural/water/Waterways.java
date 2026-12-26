@@ -195,8 +195,7 @@ public final class Waterways extends Feature<NoneFeatureConfiguration> {
                 int j = StreamPlan.at(x + d.getStepX(), z + d.getStepZ()), w = plan.water[j];
                 if (w == StreamPlan.NONE) continue;
                 wet = true;
-                int need = plan.still[j] ? w : w + 1;
-                if (need - want <= GAP) want = Math.max(want, need);
+                if (w - want <= GAP) want = Math.max(want, w);   // no nivel da agua, sem mureta (o que passa por cima, OverflowMixin segura)
             }
             if (g < h.sea && want <= h.sea + 1) return;   // fundo do mar ou de um rio: a propria agua segura
             if (want == g && !wet) return;
