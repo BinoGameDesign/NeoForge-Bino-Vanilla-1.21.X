@@ -3,7 +3,6 @@ package com.bino.binosnatural.water;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.data.registries.VanillaRegistries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.level.ChunkPos;
@@ -27,7 +26,7 @@ public final class SelfCheck {
         net.neoforged.fml.loading.LoadingModList.of(List.of(), List.of(), List.of(), List.of(), Map.of());   // sem mods
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
-        HolderLookup.Provider r = VanillaRegistries.createLookup();
+        HolderLookup.Provider r = ReliefCheck.registries(args.length == 0);   // no relevo do Natural+; com um argumento qualquer, no do jogo
         // sem mundo aberto as tags vem vazias: poe a de rio e a de oceano
         var bind = net.minecraft.core.Holder.Reference.class.getDeclaredMethod("bindTags", java.util.Collection.class);
         bind.setAccessible(true);

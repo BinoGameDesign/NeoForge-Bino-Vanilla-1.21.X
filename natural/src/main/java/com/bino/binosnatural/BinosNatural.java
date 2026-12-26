@@ -14,7 +14,7 @@ import org.slf4j.Logger;
 
 // Bino's Vanilla+ Natural+ (02/12): natureza viva. Funciona sozinho; precisa estar no servidor e no cliente
 // (os riachos nascem no servidor e a correnteza vai para o cliente). O mar saiu daqui para o Ocean+ em 26/12.
-//  client/foliage = grama 3D   client/AnimeSky = ceu   water = riachos, lagos e correnteza   winter = inverno
+//  client/foliage = grama 3D   client/AnimeSky = ceu   water = riachos, lagos e correnteza   winter = inverno   Relief = relevo por bioma
 @Mod(BinosNatural.MOD_ID)
 public class BinosNatural {
     public static final String MOD_ID = "binosnatural";
@@ -24,6 +24,7 @@ public class BinosNatural {
         NaturalParticles.PARTICLES.register(modEventBus);
         Waterways.FEATURES.register(modEventBus);
         Currents.ATTACHMENTS.register(modEventBus);
+        modEventBus.addListener(Relief::addPack);
         modEventBus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(BankStyle.KEY, BankStyle.CODEC));
         modEventBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").playToClient(Currents.Packet.TYPE, Currents.Packet.CODEC,
                 (p, ctx) -> com.bino.binosnatural.client.water.WaterFx.receive(p)));

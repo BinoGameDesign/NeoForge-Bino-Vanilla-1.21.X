@@ -113,6 +113,15 @@ tasks.register('selfCheck', JavaExec) {
             fileTree('build/moddev/artifacts') { include '*client-extra*.jar' }   // os textos do jogo
     mainClass = 'com.bino.binosnatural.water.SelfCheck'
     jvmArgs '-ea'
+    systemProperty 'relevo', file('src/main/resources/relevo').absolutePath
     workingDir = temporaryDir   // o jogo cria uma pasta logs
+}
+// compara o relevo do jogo com o do Natural+ sem abrir o jogo:  gradlew :natural:reliefCheck
+tasks.register('reliefCheck', JavaExec) {
+    group = 'verification'
+    classpath = tasks.named('selfCheck').get().classpath
+    mainClass = 'com.bino.binosnatural.water.ReliefCheck'
+    systemProperty 'relevo', file('src/main/resources/relevo').absolutePath
+    workingDir = temporaryDir
 }
 tasks.named('test') { failOnNoDiscoveredTests = false }   // o SelfCheck nao e' um teste do JUnit

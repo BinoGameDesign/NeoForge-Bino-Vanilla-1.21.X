@@ -6,7 +6,8 @@
     "mixins": [
         "CurrentMixin",
         "OverflowMixin",
-        "BoatClimbMixin"
+        "BoatClimbMixin",
+        "OldWorldReliefMixin"
     ],
     "client": [
         "client.GameRendererSkyMixin",
