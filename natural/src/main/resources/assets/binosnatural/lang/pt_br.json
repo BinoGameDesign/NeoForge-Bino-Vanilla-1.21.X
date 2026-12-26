@@ -21,5 +21,9 @@
   "binosnatural.config.foliage_particles": "Pólen, borboletas e vaga-lumes",
   "binosnatural.config.foliage_extras": "Flores, trevos e juncos de cada bioma",
   "binosnatural.config.foliage_shadows": "Sombra da grama (com shaderpack)",
-  "binosnatural.config.foliage_auto": "Qualidade automática (FPS baixo)"
+  "binosnatural.config.foliage_auto": "Qualidade automática (FPS baixo)",
+  "binosnatural.configuration.ceu": "Céu",
+  "binosnatural.config.sky": "Céu de anime",
+  "binosnatural.config.sky_shaders": "Céu de anime com shaderpack (Iris)",
+  "binosnatural.config.sky_horizon": "Mar e campos pintados no horizonte"
 }

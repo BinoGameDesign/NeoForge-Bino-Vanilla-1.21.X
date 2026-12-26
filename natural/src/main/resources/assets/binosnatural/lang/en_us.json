@@ -21,5 +21,9 @@
   "binosnatural.config.foliage_particles": "Pollen, butterflies and fireflies",
   "binosnatural.config.foliage_extras": "Flowers, clovers and reeds of each biome",
   "binosnatural.config.foliage_shadows": "Grass shadows (with shader packs)",
-  "binosnatural.config.foliage_auto": "Automatic quality (low FPS)"
+  "binosnatural.config.foliage_auto": "Automatic quality (low FPS)",
+  "binosnatural.configuration.ceu": "Sky",
+  "binosnatural.config.sky": "Anime sky",
+  "binosnatural.config.sky_shaders": "Anime sky with shader packs (Iris)",
+  "binosnatural.config.sky_horizon": "Painted sea and fields on the horizon"
 }

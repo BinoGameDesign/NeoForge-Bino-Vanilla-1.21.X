@@ -1,5 +1,6 @@
 package com.bino.binosnatural.mixin.client;
 
+import com.bino.binosnatural.client.AnimeSky;
 import com.bino.binosnatural.client.OceanClient;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.renderer.GameRenderer;
@@ -13,6 +14,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class GameRendererOceanMixin {
     @Inject(method = "renderLevel", at = @At("RETURN"))
     private void binosnatural$ocean(DeltaTracker delta, CallbackInfo ci) {
+        AnimeSky.afterLevel();   // antes do mar: o mar fica por cima do ceu
         OceanClient.afterLevel();
     }
 }

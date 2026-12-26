@@ -13,7 +13,9 @@
         "client.BoatTiltMixin",
         "client.GameRendererOceanMixin",
         "client.LevelRendererFoliageMixin",
-        "client.ExplosionFoliageMixin"
+        "client.ExplosionFoliageMixin",
+        "client.SkyColorMixin",
+        "client.CloudsOffMixin"
     ],
     "injectors": {
         "defaultRequire": 0

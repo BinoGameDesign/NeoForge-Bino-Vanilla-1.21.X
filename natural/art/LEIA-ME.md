@@ -18,3 +18,14 @@ A textura é colada lado a lado no mar inteiro. Se a borda esquerda não continu
 - **Krita:** aperte **W** (modo "Wrap Around"): você pinta e vê a textura repetida em volta.
 - **Aseprite:** View > Tiled Mode > Tiled in Both Axes.
 - **Photoshop:** Filtro > Outros > Deslocamento (metade da largura e da altura, "Dar a volta"), conserte a cruz do meio e desloque de volta.
+
+# Artes do céu de anime
+
+Ficam direto em `natural/src/main/resources/assets/binosnatural/textures/environment/`. Pinte por cima e salve no mesmo lugar.
+
+| Arquivo | Tamanho | Onde aparece | Como editar |
+|---|---|---|---|
+| `sky_cumulus.png` | 4096×384 | Nuvens grandes em volta do horizonte (360 graus) | Embaixo da imagem = horizonte. A borda esquerda precisa continuar na direita. |
+| `sky_clouds.png` | 2048×2048 | Nuvens por cima da cabeça | **Tem que repetir nas quatro bordas.** |
+
+As duas são em cinza com transparência: branco = luz, escuro = sombra. A cor de cada hora do dia vem do shader `natural_sky`. `python3 tools/natural/gen_sky.py --force` gera as originais de novo e apaga o que foi pintado.
