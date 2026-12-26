@@ -1,0 +1,19 @@
+{
+  "biomes": "#minecraft:is_beach",
+  "priority": 10,
+  "bed": [
+    "minecraft:sand",
+    "minecraft:sand",
+    "minecraft:gravel"
+  ],
+  "edge": [
+    "minecraft:sand"
+  ],
+  "edge_cover": 1.0,
+  "cane": 0.02,
+  "seagrass": 0.12,
+  "steep": [
+    "minecraft:sandstone",
+    "minecraft:stone"
+  ]
+}

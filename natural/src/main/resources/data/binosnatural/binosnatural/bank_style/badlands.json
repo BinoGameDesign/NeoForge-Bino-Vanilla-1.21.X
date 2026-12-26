@@ -1,0 +1,25 @@
+{
+  "biomes": "#minecraft:is_badlands",
+  "priority": 10,
+  "bed": [
+    "minecraft:red_sand",
+    "minecraft:red_sand",
+    "minecraft:terracotta"
+  ],
+  "edge": [
+    "minecraft:red_sand",
+    "minecraft:red_sand",
+    "minecraft:terracotta"
+  ],
+  "edge_cover": 0.8,
+  "plants": [
+    "minecraft:dead_bush"
+  ],
+  "plant_density": 0.05,
+  "cane": 0.06,
+  "steep": [
+    "minecraft:red_sandstone",
+    "minecraft:terracotta",
+    "minecraft:orange_terracotta"
+  ]
+}

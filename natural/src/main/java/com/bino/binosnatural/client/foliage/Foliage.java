@@ -3,7 +3,7 @@ package com.bino.binosnatural.client.foliage;
 import com.bino.binosnatural.NaturalConfig.FoliageOptions;
 import com.bino.binosnatural.BinosNatural;
 import com.bino.binosnatural.NaturalConfig;
-import com.bino.binosnatural.client.OceanClient;
+import com.bino.binosnatural.client.IrisDepth;
 import com.mojang.blaze3d.shaders.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
@@ -200,7 +200,7 @@ public final class Foliage {
             if (mc.level != world) { reset(); quality = 1; world = mc.level; }
             if (world == null || mc.player == null) return;
             if (!opts.on()) return;
-            boolean p = OceanClient.irisShaders();
+            boolean p = IrisDepth.irisShaders();
             if (p != pack) {
                 pack = p;
                 if (TAKEN.isEmpty()) reset();

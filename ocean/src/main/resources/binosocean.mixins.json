@@ -1,0 +1,19 @@
+{
+    "required": true,
+    "minVersion": "0.8",
+    "package": "com.bino.binosocean.mixin",
+    "compatibilityLevel": "JAVA_21",
+    "mixins": [
+        "BoatMixin"
+    ],
+    "client": [
+        "client.LiquidTopMixin",
+        "client.SodiumFluidTopMixin",
+        "client.CameraWaveMixin",
+        "client.BoatTiltMixin",
+        "client.GameRendererOceanMixin"
+    ],
+    "injectors": {
+        "defaultRequire": 0
+    }
+}

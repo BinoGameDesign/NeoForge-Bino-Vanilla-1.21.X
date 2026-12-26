@@ -1,0 +1,30 @@
+{
+  "biomes": "#minecraft:is_taiga",
+  "priority": 10,
+  "bed": [
+    "minecraft:gravel",
+    "minecraft:gravel",
+    "minecraft:stone",
+    "minecraft:coarse_dirt"
+  ],
+  "edge": [
+    "minecraft:gravel",
+    "minecraft:coarse_dirt",
+    "minecraft:podzol",
+    "minecraft:mossy_cobblestone"
+  ],
+  "edge_cover": 0.5,
+  "plants": [
+    "minecraft:fern",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "minecraft:short_grass"
+  ],
+  "plant_density": 0.4,
+  "seagrass": 0.08,
+  "steep": [
+    "minecraft:stone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:cobblestone"
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "biomes": "#minecraft:is_hill",
+  "priority": 12,
+  "bed": [
+    "minecraft:gravel",
+    "minecraft:stone",
+    "minecraft:cobblestone"
+  ],
+  "edge": [
+    "minecraft:gravel",
+    "minecraft:stone",
+    "minecraft:coarse_dirt"
+  ],
+  "edge_cover": 0.55,
+  "plants": [
+    "minecraft:short_grass",
+    "minecraft:fern"
+  ],
+  "plant_density": 0.25,
+  "seagrass": 0.05
+}

@@ -1,0 +1,14 @@
+{
+  "biomes": "#c:is_stony_shores",
+  "priority": 25,
+  "bed": [
+    "minecraft:stone",
+    "minecraft:gravel",
+    "minecraft:andesite"
+  ],
+  "edge": [
+    "minecraft:stone",
+    "minecraft:gravel"
+  ],
+  "edge_cover": 0.7
+}

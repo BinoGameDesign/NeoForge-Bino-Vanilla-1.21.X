@@ -1,16 +1,20 @@
 package com.bino.binosnatural;
 
+import com.bino.binosnatural.water.BankStyle;
+import com.bino.binosnatural.water.Currents;
+import com.bino.binosnatural.water.Waterways;
 import com.mojang.logging.LogUtils;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.registries.DataPackRegistryEvent;
 import org.slf4j.Logger;
 
 // Bino's Vanilla+ Natural+ (02/12): natureza viva. Funciona sozinho; precisa estar no servidor e no cliente
-// (as ondas mexem nos barcos e em quem boia, e os dois lados calculam a mesma onda).
-//  Etapa 1: o mar (ocean/Waves = a "formula do mar"; client/OceanRenderer = o desenho; ocean/OceanPhysics = quem boia).
-//  Proximas etapas (ver claude/natural-mod.md): costa e areia molhada, rastros, embaixo d'agua, sons, rios novos.
+// (os riachos nascem no servidor e a correnteza vai para o cliente). O mar saiu daqui para o Ocean+ em 26/12.
+//  client/foliage = grama 3D   client/AnimeSky = ceu   water = riachos, lagos e correnteza   winter = inverno
 @Mod(BinosNatural.MOD_ID)
 public class BinosNatural {
     public static final String MOD_ID = "binosnatural";
@@ -18,6 +22,11 @@ public class BinosNatural {
 
     public BinosNatural(IEventBus modEventBus, ModContainer modContainer) {
         NaturalParticles.PARTICLES.register(modEventBus);
+        Waterways.FEATURES.register(modEventBus);
+        Currents.ATTACHMENTS.register(modEventBus);
+        modEventBus.addListener((DataPackRegistryEvent.NewRegistry e) -> e.dataPackRegistry(BankStyle.KEY, BankStyle.CODEC));
+        modEventBus.addListener((RegisterPayloadHandlersEvent e) -> e.registrar("1").playToClient(Currents.Packet.TYPE, Currents.Packet.CODEC,
+                (p, ctx) -> com.bino.binosnatural.client.water.WaterFx.receive(p)));
         com.bino.binosnatural.winter.Winter.register(modEventBus);   // inverno (copia do Christmas+ por tools/winter/sync_winter.py)
         modContainer.registerConfig(ModConfig.Type.COMMON, NaturalConfig.COMMON_SPEC);
         modContainer.registerConfig(ModConfig.Type.CLIENT, NaturalConfig.CLIENT_SPEC);

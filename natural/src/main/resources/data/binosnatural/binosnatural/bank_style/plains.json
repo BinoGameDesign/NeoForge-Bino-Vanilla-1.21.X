@@ -1,0 +1,31 @@
+{
+  "biomes": "#minecraft:is_overworld",
+  "priority": 0,
+  "bed": [
+    "minecraft:gravel",
+    "minecraft:gravel",
+    "minecraft:dirt",
+    "minecraft:clay",
+    "minecraft:sand",
+    "minecraft:gravel"
+  ],
+  "edge": [
+    "minecraft:gravel",
+    "minecraft:coarse_dirt",
+    "minecraft:sand"
+  ],
+  "edge_cover": 0.4,
+  "plants": [
+    "minecraft:short_grass",
+    "minecraft:short_grass",
+    "minecraft:short_grass",
+    "minecraft:tall_grass",
+    "minecraft:fern",
+    "minecraft:dandelion",
+    "minecraft:poppy",
+    "minecraft:azure_bluet"
+  ],
+  "plant_density": 0.45,
+  "cane": 0.08,
+  "seagrass": 0.18
+}

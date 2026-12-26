@@ -1,0 +1,32 @@
+{
+  "biomes": "#minecraft:is_jungle",
+  "priority": 10,
+  "bed": [
+    "minecraft:mud",
+    "minecraft:dirt",
+    "minecraft:gravel",
+    "minecraft:clay"
+  ],
+  "edge": [
+    "minecraft:mud",
+    "minecraft:moss_block",
+    "minecraft:coarse_dirt"
+  ],
+  "edge_cover": 0.55,
+  "plants": [
+    "minecraft:fern",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "minecraft:short_grass",
+    "minecraft:tall_grass"
+  ],
+  "plant_density": 0.6,
+  "cane": 0.12,
+  "seagrass": 0.3,
+  "lily_pads": 0.04,
+  "steep": [
+    "minecraft:mossy_cobblestone",
+    "minecraft:stone",
+    "minecraft:cobblestone"
+  ]
+}

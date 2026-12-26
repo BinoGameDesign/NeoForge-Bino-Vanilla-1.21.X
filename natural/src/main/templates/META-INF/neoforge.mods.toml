@@ -8,8 +8,8 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''
-Natureza viva. Grama 3D com plantas de cada bioma, que balanca no vento e deita quando alguem passa; folhas mais cheias; borboletas de dia e vaga-lumes a noite.
-Living nature. 3D grass with plants for each biome that sways in the wind and bends when walked through; bushier leaves; butterflies by day and fireflies by night.
+Natureza viva. Riachos e lagos que seguem o relevo e rios com correnteza ate o mar. Grama 3D com plantas de cada bioma, que balanca no vento e deita quando alguem passa; folhas mais cheias; borboletas de dia e vaga-lumes a noite.
+Living nature. Streams and lakes that follow the terrain, rivers that flow to the sea. 3D grass with plants for each biome that sways in the wind and bends when walked through; bushier leaves; butterflies by day and fireflies by night.
 '''
 
 [[mixins]]

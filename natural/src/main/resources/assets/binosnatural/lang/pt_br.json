@@ -1,12 +1,5 @@
 {
   "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
-  "binosnatural.configuration.mar": "Mar",
-  "binosnatural.config.waves": "Ondas no mar",
-  "binosnatural.config.wave_scale": "Tamanho das ondas",
-  "binosnatural.config.physics": "Boiar nas ondas",
-  "binosnatural.config.storm_eject": "Tempestade pode derrubar do barco",
-  "binosnatural.config.ocean_render": "Desenhar o mar novo",
-  "binosnatural.config.ocean_shaders": "Também com shaderpack (Iris)",
   "subtitles.binosnatural.winter.wind": "Vento assobia",
   "subtitles.binosnatural.winter.teeth": "Dentes batendo",
   "binosnatural.configuration.folhagem": "Folhagem",
@@ -24,5 +17,18 @@
   "binosnatural.config.foliage_auto": "Qualidade automática (FPS baixo)",
   "binosnatural.configuration.ceu": "Céu",
   "binosnatural.config.sky": "Céu de anime",
-  "binosnatural.config.sky_shaders": "Céu de anime com shaderpack (Iris)"
+  "binosnatural.config.sky_shaders": "Céu de anime com shaderpack (Iris)",
+  "binosnatural.configuration.agua": "Água",
+  "binosnatural.config.streams": "Riachos (mundo novo)",
+  "binosnatural.config.stream_density": "Quantidade de riachos",
+  "binosnatural.config.stream_width": "Largura dos riachos",
+  "binosnatural.config.lakes": "Lagos em alturas diferentes",
+  "binosnatural.config.rivers": "Rios correm para o oceano",
+  "binosnatural.config.bank_plants": "Plantas nas margens",
+  "binosnatural.config.overflow": "Água corre por cima de água",
+  "binosnatural.config.boats": "Barco sobe quedas pequenas",
+  "binosnatural.config.water_spray": "Respingos e espuma",
+  "binosnatural.config.water_debris": "Folhas e galhos na água",
+  "binosnatural.config.water_vanilla": "Respingos em toda queda de água",
+  "binosnatural.config.water_range": "Alcance dos respingos (blocos)"
 }

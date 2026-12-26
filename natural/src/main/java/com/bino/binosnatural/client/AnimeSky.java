@@ -49,7 +49,7 @@ import java.util.Random;
 // poucos o dia inteiro (tabela LOOKS, tirada das referencias do Bino).
 //  - Sem shaderpack: desenha logo depois do ceu do jogo, antes do terreno (e do terreno distante do Vanilla+).
 //  - Com shaderpack: desenha no fim do quadro, so onde a profundidade do Iris diz que nao ha nada (como o mar).
-//  - A agua reflete este ceu: o mar pelo natural_ocean, a agua do jogo e a do shaderpack pelo natural_water_sky.
+//  - A agua reflete este ceu: o mar do Ocean+ pelo natural_ocean, a agua do jogo e a do shaderpack pelo natural_water_sky.
 //  - Uma nuvem da frente pode tampar o sol: a luz cai um pouco e raios vazam por entre as nuvens (natural_sun_rays).
 //  - Cada bioma tinge o ceu, as nuvens e a nevoa e muda a distancia dela (BiomeMood).
 //  - Some aos poucos na chuva: ai aparece o ceu fechado do jogo.
@@ -190,7 +190,7 @@ public final class AnimeSky {
 
     private static boolean on(ClientLevel level) {
         return shader != null && cloudShader != null && waterShader != null && rayShader != null && NaturalConfig.sky() && level.dimension() == Level.OVERWORLD
-                && (NaturalConfig.skyWithShaders() || !OceanClient.irisShaders());
+                && (NaturalConfig.skyWithShaders() || !IrisDepth.irisShaders());
     }
 
     /** a camera ve o ceu? (nao dentro da agua, da lava ou da neve fofa, nem com cegueira) */
@@ -245,7 +245,7 @@ public final class AnimeSky {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_SKY) return;
         pending = mirrored = false;
         rayDepth = -1;
-        boolean on = level != null && on(level), iris = OceanClient.irisShaders();
+        boolean on = level != null && on(level), iris = IrisDepth.irisShaders();
         hideClouds = on && !iris;
         if (!on) cover = 0;
         if (!on || !clear(e.getCamera())) return;
@@ -272,7 +272,7 @@ public final class AnimeSky {
         }
     }
 
-    /** fim do desenho do mundo (GameRendererOceanMixin): com shaderpack, o ceu entra por cima da imagem pronta */
+    /** fim do desenho do mundo (GameRendererSkyMixin): com shaderpack, o ceu entra por cima da imagem pronta */
     public static void afterLevel() {
         Minecraft mc = Minecraft.getInstance();
         if (!pending || mc.level == null) return;
@@ -358,8 +358,8 @@ public final class AnimeSky {
         mirrored = true;
     }
 
-    /** o mar (OceanRenderer) le o ceu refletido daqui */
-    static void mirrorUniforms(ShaderInstance s) {
+    /** o mar do Ocean+ (SkyLink) le o ceu refletido daqui, por reflexao: nao mudar o nome nem os parametros */
+    public static void mirrorUniforms(ShaderInstance s) {
         s.safeGetUniform("MirrorOn").set(mirrored ? 1f : 0f);
         s.safeGetUniform("MirrorProj").set(mirrorProj);
         s.setSampler("SkyMirror", mirrored ? mirror.getColorTextureId() : id(CLOUDS));
@@ -456,7 +456,7 @@ public final class AnimeSky {
 
     /** sem shaderpack: a luz do dia cai um pouco com o sol tampado (SkyColorMixin). Com shaderpack, o natural_sky escurece a imagem. */
     public static float dimDay(ClientLevel level, float light) {
-        return cover > 0 && on(level) && !OceanClient.irisShaders() ? light * (1 - 0.42f * cover * power(level)) : light;
+        return cover > 0 && on(level) && !IrisDepth.irisShaders() ? light * (1 - 0.42f * cover * power(level)) : light;
     }
 
     private static void draw(ClientLevel level, int depth) {

@@ -1,0 +1,24 @@
+{
+  "biomes": "#c:is_desert",
+  "priority": 10,
+  "bed": [
+    "minecraft:sand",
+    "minecraft:sand",
+    "minecraft:sandstone",
+    "minecraft:gravel"
+  ],
+  "edge": [
+    "minecraft:sand"
+  ],
+  "edge_cover": 1.0,
+  "plants": [
+    "minecraft:dead_bush"
+  ],
+  "plant_density": 0.04,
+  "cane": 0.14,
+  "seagrass": 0.05,
+  "steep": [
+    "minecraft:sandstone",
+    "minecraft:smooth_sandstone"
+  ]
+}

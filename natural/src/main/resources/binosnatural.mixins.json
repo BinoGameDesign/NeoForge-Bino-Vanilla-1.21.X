@@ -4,14 +4,12 @@
     "package": "com.bino.binosnatural.mixin",
     "compatibilityLevel": "JAVA_21",
     "mixins": [
-        "BoatMixin"
+        "CurrentMixin",
+        "OverflowMixin",
+        "BoatClimbMixin"
     ],
     "client": [
-        "client.LiquidTopMixin",
-        "client.SodiumFluidTopMixin",
-        "client.CameraWaveMixin",
-        "client.BoatTiltMixin",
-        "client.GameRendererOceanMixin",
+        "client.GameRendererSkyMixin",
         "client.LevelRendererFoliageMixin",
         "client.ExplosionFoliageMixin",
         "client.SkyColorMixin",

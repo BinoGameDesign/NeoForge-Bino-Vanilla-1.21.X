@@ -5,11 +5,11 @@ import com.bino.binosnatural.BinosNatural;
 import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 
-// A profundidade do mundo que o Iris (shaderpack) guarda, lida sem depender do Iris (02/12 v3). Com ela o mar e'
-// desenhado por cima da imagem pronta do shaderpack e some atras do terreno, do barco e da mao.
-//  main()   = profundidade de tudo (depthtex0)     noHand() = antes da mao (depthtex2)
-// Se o Iris mudar por dentro e nada for achado, devolve -1 (o mar novo fica desligado com shaderpack).
-final class IrisDepth {
+// A profundidade do mundo que o Iris (shaderpack) guarda, lida sem depender do Iris (02/12 v3). Com ela o ceu e'
+// desenhado por cima da imagem pronta do shaderpack e some atras do terreno.
+//  main()   = profundidade de tudo (depthtex0)
+// Se o Iris mudar por dentro e nada for achado, devolve -1 (o ceu de anime fica desligado com shaderpack).
+public final class IrisDepth {
     private IrisDepth() {}
 
     private static Object lastPipe;
@@ -17,10 +17,8 @@ final class IrisDepth {
     private static boolean warned;
 
     static int main() { return id("getDepthTexture"); }
-    static int noHand() { return id("getDepthTextureNoHand"); }
-    /** depthtex1: sem os translucidos (sem a agua do jogo, que fica embaixo do mar novo com shaderpack) */
+    /** depthtex1: sem os translucidos (sem a agua) */
     static int noTranslucents() { return id("getDepthTextureNoTranslucents"); }
-    static boolean available() { return main() >= 0 || noHand() >= 0; }
 
     private static int id(String method) {
         try {
@@ -69,6 +67,24 @@ final class IrisDepth {
     private static void warn(Throwable t) {
         if (warned) return;
         warned = true;
-        BinosNatural.LOGGER.warn("Natural+: nao achei a profundidade do Iris; o mar novo fica desligado com shaderpack", t);
+        BinosNatural.LOGGER.warn("Natural+: nao achei a profundidade do Iris; o ceu de anime fica desligado com shaderpack", t);
+    }
+
+    // ---- shaderpack ligado? (Iris, sem depender dele)
+    private static boolean irisChecked;
+    private static Object irisApi;
+    private static Method irisInUse;
+
+    public static boolean irisShaders() {
+        if (!irisChecked) {
+            irisChecked = true;
+            try {
+                Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi");
+                irisApi = c.getMethod("getInstance").invoke(null);
+                irisInUse = c.getMethod("isShaderPackInUse");
+            } catch (Throwable ignored) { irisInUse = null; }
+        }
+        if (irisInUse == null) return false;
+        try { return (Boolean) irisInUse.invoke(irisApi); } catch (Throwable t) { return false; }
     }
 }

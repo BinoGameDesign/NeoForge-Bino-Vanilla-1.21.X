@@ -18,4 +18,5 @@ include 'movement'
 include 'combat'
 include 'cinema'
 include 'christmas'   // Christmas+ (binoschristmas): mod de natal
-include 'natural'     // Natural+ (binosnatural): natureza viva (religado em 24/12, com o mar desligado nas opcoes)
+include 'natural'     // Natural+ (binosnatural): natureza viva: folhagem, ceu, riachos e rios com correnteza
+include 'ocean'       // Ocean+ (binosocean): o mar com ondas, tirado do Natural+ em 26/12. Gera o proprio .jar; nao roda junto no runClient

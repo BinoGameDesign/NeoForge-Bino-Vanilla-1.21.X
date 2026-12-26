@@ -2,14 +2,14 @@ package com.bino.binosnatural;
 
 import net.neoforged.neoforge.common.ModConfigSpec;
 
-// Opcoes do Natural+. COMMON (servidor e cliente precisam concordar): ondas e fisica. CLIENT: o desenho.
+// Opcoes do Natural+. COMMON (servidor e cliente precisam concordar): riachos e correnteza. CLIENT: o desenho.
 public final class NaturalConfig {
     private NaturalConfig() {}
 
     public static final ModConfigSpec COMMON_SPEC, CLIENT_SPEC;
-    private static final ModConfigSpec.BooleanValue WAVES, PHYSICS, STORM_EJECT;
-    private static final ModConfigSpec.BooleanValue OCEAN_RENDER, OCEAN_SHADERS;
-    private static final ModConfigSpec.DoubleValue WAVE_SCALE;
+    private static final ModConfigSpec.BooleanValue STREAMS, LAKES, RIVERS, OVERFLOW, BOATS, SPRAY, DEBRIS, VANILLA_SPRAY;
+    private static final ModConfigSpec.DoubleValue STREAM_DENSITY, STREAM_WIDTH, BANK_PLANTS;
+    private static final ModConfigSpec.IntValue SPRAY_RANGE;
     private static final ModConfigSpec.BooleanValue FOLIAGE, PLANTS, TRAIL, LIFE, EXTRAS, SHADOWS, AUTO;
     private static final ModConfigSpec.BooleanValue SKY, SKY_SHADERS;
     private static final ModConfigSpec.DoubleValue DENSITY, HEIGHT, WIND;
@@ -17,20 +17,24 @@ public final class NaturalConfig {
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
-        b.push("mar");
-        WAVES = b.comment("Ondas no mar (mudam com o clima: calmo, chuva, tempestade)").translation("binosnatural.config.waves").define("ondasLigadas", false);   // (24/12) o mar esta guardado: desligado ate ficar pronto
-        WAVE_SCALE = b.comment("Tamanho das ondas (1 = normal)").translation("binosnatural.config.wave_scale").defineInRange("tamanhoDasOndas", 1.0, 0.2, 2.0);
-        PHYSICS = b.comment("Barcos, jogadores, itens e mobs boiam nas ondas").translation("binosnatural.config.physics").define("boiar", true);
-        STORM_EJECT = b.comment("Na tempestade, ondas grandes podem jogar quem esta no barco na agua").translation("binosnatural.config.storm_eject").define("tempestadeDerruba", true);
+        b.push("agua");
+        STREAMS = b.comment("Riachos que descem o relevo ate o mar, um rio ou um lago (so em chunks novos)").translation("binosnatural.config.streams").define("riachos", true);
+        STREAM_DENSITY = b.comment("Quantidade de riachos (1 = normal). Mude antes de criar o mundo").translation("binosnatural.config.stream_density").defineInRange("quantidade", 1.0, 0.1, 4.0);
+        STREAM_WIDTH = b.comment("Largura dos riachos (1 = normal)").translation("binosnatural.config.stream_width").defineInRange("largura", 1.0, 0.5, 2.5);
+        LAKES = b.comment("Lagos e lagoas em alturas diferentes, no caminho e no fim dos riachos").translation("binosnatural.config.lakes").define("lagos", true);
+        RIVERS = b.comment("Os rios do jogo correm para o oceano (so em chunks novos)").translation("binosnatural.config.rivers").define("riosCorrem", true);
+        BANK_PLANTS = b.comment("Plantas nas margens e no fundo dos riachos (1 = normal, 0 = nenhuma)").translation("binosnatural.config.bank_plants").defineInRange("plantasNaMargem", 1.0, 0.0, 3.0);
+        OVERFLOW = b.comment("A agua corrente continua por cima de agua parada, em vez de parar na primeira fonte").translation("binosnatural.config.overflow").define("aguaPorCimaDeAgua", true);
+        BOATS = b.comment("O barco sobe quedas de ate 3 blocos em vez de afundar nelas").translation("binosnatural.config.boats").define("barcoSobeQueda", true);
         b.pop();
         COMMON_SPEC = b.build();
 
         ModConfigSpec.Builder c = new ModConfigSpec.Builder();
-        c.push("mar");
-        OCEAN_RENDER = c.comment("Desenhar o mar novo")
-                .translation("binosnatural.config.ocean_render").define("desenharMar", true);
-        OCEAN_SHADERS = c.comment("Desenhar o mar novo tambem com shaderpack (Iris). Desligue se o mar ficar estranho com o seu shaderpack.")
-                .translation("binosnatural.config.ocean_shaders").define("marComShader", true);
+        c.push("agua");
+        SPRAY = c.comment("Respingos e espuma nas quedas e curvas").translation("binosnatural.config.water_spray").define("respingos", true);
+        DEBRIS = c.comment("Folhas e galhos descendo com a correnteza").translation("binosnatural.config.water_debris").define("folhasNaAgua", true);
+        VANILLA_SPRAY = c.comment("Respingos tambem em quedas de agua fora dos riachos").translation("binosnatural.config.water_vanilla").define("respingosEmTodaAgua", true);
+        SPRAY_RANGE = c.comment("Ate quantos blocos os respingos aparecem").translation("binosnatural.config.water_range").defineInRange("alcanceDosRespingos", 64, 16, 128);
         c.pop();
         c.push("folhagem");
         FOLIAGE = c.comment("Grama e plantas 3D em cima do chao").translation("binosnatural.config.foliage").define("folhagem", true);
@@ -58,16 +62,24 @@ public final class NaturalConfig {
         try { return spec.isLoaded() ? v.get() : def; } catch (Throwable t) { return def; }
     }
 
-    public static boolean waves() { return get(COMMON_SPEC, WAVES, false); }
-    public static boolean physics() { return get(COMMON_SPEC, PHYSICS, true); }
-    public static boolean stormEject() { return get(COMMON_SPEC, STORM_EJECT, true); }
-    public static boolean oceanRender() { return get(CLIENT_SPEC, OCEAN_RENDER, true); }
-    public static boolean oceanWithShaders() { return get(CLIENT_SPEC, OCEAN_SHADERS, true); }
+    private static double get(ModConfigSpec.DoubleValue v) {
+        try { return COMMON_SPEC.isLoaded() ? v.get() : 1; } catch (Throwable t) { return 1; }
+    }
+
+    public static boolean streams() { return get(COMMON_SPEC, STREAMS, true); }
+    public static boolean lakes() { return get(COMMON_SPEC, LAKES, true); }
+    public static boolean riversFlow() { return get(COMMON_SPEC, RIVERS, true); }
+    public static boolean overflow() { return get(COMMON_SPEC, OVERFLOW, true); }
+    public static boolean boatsClimb() { return get(COMMON_SPEC, BOATS, true); }
+    public static double streamDensity() { return get(STREAM_DENSITY); }
+    public static double streamWidth() { return get(STREAM_WIDTH); }
+    public static double bankPlants() { return get(BANK_PLANTS); }
+    public static boolean spray() { return get(CLIENT_SPEC, SPRAY, false); }
+    public static boolean debris() { return get(CLIENT_SPEC, DEBRIS, false); }
+    public static boolean vanillaSpray() { return get(CLIENT_SPEC, VANILLA_SPRAY, false); }
+    public static int sprayRange() { return SPRAY_RANGE.get(); }
     public static boolean sky() { return get(CLIENT_SPEC, SKY, false); }
     public static boolean skyWithShaders() { return get(CLIENT_SPEC, SKY_SHADERS, true); }
-    public static double waveScale() {
-        try { return COMMON_SPEC.isLoaded() ? WAVE_SCALE.get() : 1.0; } catch (Throwable t) { return 1.0; }
-    }
 
     /** opcoes da folhagem, todas juntas (desligada antes de o arquivo de opcoes carregar) */
     public static FoliageOptions foliage() {

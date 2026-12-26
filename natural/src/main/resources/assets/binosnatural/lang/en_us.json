@@ -1,12 +1,5 @@
 {
   "binosnatural.configuration.title": "Bino's Vanilla+ Natural+",
-  "binosnatural.configuration.mar": "Sea",
-  "binosnatural.config.waves": "Ocean waves",
-  "binosnatural.config.wave_scale": "Wave size",
-  "binosnatural.config.physics": "Float on the waves",
-  "binosnatural.config.storm_eject": "Storms can throw you off the boat",
-  "binosnatural.config.ocean_render": "Draw the new sea",
-  "binosnatural.config.ocean_shaders": "Also with shader packs (Iris)",
   "subtitles.binosnatural.winter.wind": "Wind howls",
   "subtitles.binosnatural.winter.teeth": "Teeth chatter",
   "binosnatural.configuration.folhagem": "Foliage",
@@ -24,5 +17,18 @@
   "binosnatural.config.foliage_auto": "Automatic quality (low FPS)",
   "binosnatural.configuration.ceu": "Sky",
   "binosnatural.config.sky": "Anime sky",
-  "binosnatural.config.sky_shaders": "Anime sky with shader packs (Iris)"
+  "binosnatural.config.sky_shaders": "Anime sky with shader packs (Iris)",
+  "binosnatural.configuration.agua": "Water",
+  "binosnatural.config.streams": "Streams (new worlds)",
+  "binosnatural.config.stream_density": "Amount of streams",
+  "binosnatural.config.stream_width": "Stream width",
+  "binosnatural.config.lakes": "Lakes at different heights",
+  "binosnatural.config.rivers": "Rivers flow to the ocean",
+  "binosnatural.config.bank_plants": "Bank plants",
+  "binosnatural.config.overflow": "Water flows over water",
+  "binosnatural.config.boats": "Boats climb small falls",
+  "binosnatural.config.water_spray": "Spray and foam",
+  "binosnatural.config.water_debris": "Leaves and twigs on the water",
+  "binosnatural.config.water_vanilla": "Spray on every waterfall",
+  "binosnatural.config.water_range": "Spray distance (blocks)"
 }

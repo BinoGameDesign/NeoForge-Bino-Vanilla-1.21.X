@@ -1,0 +1,10 @@
+{
+  "binosocean.configuration.title": "Bino's Vanilla+ Ocean+",
+  "binosocean.configuration.mar": "Sea",
+  "binosocean.config.waves": "Ocean waves",
+  "binosocean.config.wave_scale": "Wave size",
+  "binosocean.config.physics": "Float on the waves",
+  "binosocean.config.storm_eject": "Storms can throw you off the boat",
+  "binosocean.config.ocean_render": "Draw the new sea",
+  "binosocean.config.ocean_shaders": "Also with shader packs (Iris)"
+}

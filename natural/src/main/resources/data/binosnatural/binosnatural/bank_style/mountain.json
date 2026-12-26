@@ -1,0 +1,27 @@
+{
+  "biomes": "#minecraft:is_mountain",
+  "priority": 15,
+  "bed": [
+    "minecraft:stone",
+    "minecraft:gravel",
+    "minecraft:andesite",
+    "minecraft:cobblestone"
+  ],
+  "edge": [
+    "minecraft:stone",
+    "minecraft:gravel",
+    "minecraft:andesite"
+  ],
+  "edge_cover": 0.65,
+  "plants": [
+    "minecraft:short_grass",
+    "minecraft:fern"
+  ],
+  "plant_density": 0.15,
+  "seagrass": 0.02,
+  "steep": [
+    "minecraft:stone",
+    "minecraft:andesite",
+    "minecraft:cobblestone"
+  ]
+}

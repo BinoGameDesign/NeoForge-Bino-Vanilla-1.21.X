@@ -1,0 +1,20 @@
+{
+  "biomes": "#c:is_snowy",
+  "priority": 14,
+  "bed": [
+    "minecraft:gravel",
+    "minecraft:stone",
+    "minecraft:gravel"
+  ],
+  "edge": [
+    "minecraft:gravel",
+    "minecraft:coarse_dirt",
+    "minecraft:stone"
+  ],
+  "edge_cover": 0.35,
+  "plants": [
+    "minecraft:short_grass",
+    "minecraft:fern"
+  ],
+  "plant_density": 0.12
+}

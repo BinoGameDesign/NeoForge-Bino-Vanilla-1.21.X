@@ -1,0 +1,31 @@
+{
+  "biomes": "#c:is_swamp",
+  "priority": 20,
+  "bed": [
+    "minecraft:mud",
+    "minecraft:mud",
+    "minecraft:clay",
+    "minecraft:dirt"
+  ],
+  "edge": [
+    "minecraft:mud",
+    "minecraft:mud",
+    "minecraft:coarse_dirt"
+  ],
+  "edge_cover": 0.6,
+  "plants": [
+    "minecraft:short_grass",
+    "minecraft:short_grass",
+    "minecraft:fern",
+    "minecraft:blue_orchid",
+    "minecraft:tall_grass"
+  ],
+  "plant_density": 0.55,
+  "cane": 0.1,
+  "seagrass": 0.35,
+  "lily_pads": 0.12,
+  "steep": [
+    "minecraft:mud",
+    "minecraft:dirt"
+  ]
+}

@@ -1,0 +1,33 @@
+{
+  "biomes": "#minecraft:is_forest",
+  "priority": 5,
+  "bed": [
+    "minecraft:gravel",
+    "minecraft:dirt",
+    "minecraft:gravel",
+    "minecraft:mossy_cobblestone"
+  ],
+  "edge": [
+    "minecraft:coarse_dirt",
+    "minecraft:gravel",
+    "minecraft:moss_block",
+    "minecraft:podzol"
+  ],
+  "edge_cover": 0.5,
+  "plants": [
+    "minecraft:short_grass",
+    "minecraft:short_grass",
+    "minecraft:fern",
+    "minecraft:fern",
+    "minecraft:large_fern",
+    "minecraft:lily_of_the_valley"
+  ],
+  "plant_density": 0.45,
+  "cane": 0.04,
+  "seagrass": 0.15,
+  "steep": [
+    "minecraft:stone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:cobblestone"
+  ]
+}
