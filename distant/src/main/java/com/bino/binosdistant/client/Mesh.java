@@ -34,9 +34,11 @@ final class Mesh implements AutoCloseable {
         private final BlockPaint paint;
         private final boolean textured;
         private final float over;
+        private final int level;
         private float low = Float.MAX_VALUE, high = -Float.MAX_VALUE;
 
         Part(int tiles, boolean pack, Object2IntMap<?> ids, TextureAtlasSprite white, BlockPaint paint, boolean textured, int level) {
+            this.level = level;
             over = 0.005f * (1 << level);
             start = new int[tiles + 1];
             this.pack = pack;
@@ -54,7 +56,8 @@ final class Mesh implements AutoCloseable {
             boolean flat = side == Mesher.UP || side == Mesher.DOWN;
             BlockPaint.Look look = paint.look(mat, flat);
             int rgb = Span.rgb(s), r = rgb >> 16, g = rgb >> 8 & 255, b = rgb & 255;
-            boolean image = textured && look.full() || Span.water(s);
+            boolean hollow = textured && level == 0 && !look.full();   // folhas: textura furada, com um fundo escuro atras para nao ver o ceu
+            boolean image = textured && look.full() || hollow || Span.water(s);
             if (image) {   // a textura ja traz a cor dela: o vertice leva so o tom que falta
                 r = look.own() ? Math.min(255, r * 255 / look.r()) : 235;
                 g = look.own() ? Math.min(255, g * 255 / look.g()) : 235;
@@ -68,14 +71,38 @@ final class Mesh implements AutoCloseable {
                 face(side, x0, y0, z0, x1, y1, z1, c, light, u0, u1, v0, v1);
                 return;
             }
+            if (hollow) {
+                float in = -0.15f, ix = NORMAL[side][0] * in, iy = NORMAL[side][1] * in, iz = NORMAL[side][2] * in, d = 0.55f * k;
+                int back = 255 << 24 | (int) ((rgb >> 16) * d) << 16 | (int) ((rgb >> 8 & 255) * d) << 8 | (int) ((rgb & 255) * d);
+                face(side, x0 + ix, y0 + iy, z0 + iz, x1 + ix, y1 + iy, z1 + iz, back, light, u0, u1, v0, v1);
+            }
             float v = look.v1();
             if (flat) face(side, x0, y0, z0, x1, y1, z1, c, light, look.u0(), look.u1(), look.v0(), v);
-            else {   // parede alta: repete a textura ate 4 vezes, para nao esticar
-                float tall = y1 - y0, wide = Math.max(x1 - x0, z1 - z0), rows = Math.clamp(tall / wide, 1f, 4f);
+            else {   // parede alta: repete a textura, para nao esticar
+                float tall = y1 - y0, wide = Math.max(x1 - x0, z1 - z0), rows = Math.clamp(tall / wide, 1f, 12f);
                 int n = (int) rows;
                 if (tall < wide) v = look.v0() + (v - look.v0()) * tall / wide;
                 for (int i = 0; i < n; i++) face(side, x0, y1 - tall * (i + 1) / n, z0, x1, y1 - tall * i / n, z1, c, light, look.u0(), look.u1(), look.v0(), v);
             }
+        }
+
+        /** um plano na diagonal, visto dos dois lados: a esta distancia parece igual ao X do jogo */
+        @Override
+        public void plant(int x, int y, int z, long s) {
+            if (bb == null) bb = new BufferBuilder(bytes = new ByteBufferBuilder(1 << 16), VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+            int mat = Span.material(s);
+            if (pack && mat != last) Link.block(bb, Materials.state(last = mat), ids);
+            BlockPaint.Look look = paint.look(mat, true);
+            int rgb = Span.rgb(s), c = 255 << 24 | Math.min(255, (rgb >> 16) * 255 / look.r()) << 16
+                    | Math.min(255, (rgb >> 8 & 255) * 255 / look.g()) << 8 | Math.min(255, (rgb & 255) * 255 / look.b());
+            int light = LightTexture.pack(Span.light(s), 15), turn = (x * 31 ^ z * 17) >> 2 & 1;   // metade em cada diagonal
+            high = Math.max(high, y + 1);
+            for (int side = 0; side < 2; side++) for (int i = 0; i < 4; i++) {
+                boolean right = i > 1 ^ side == 1, top = i == 0 || i == 3;
+                bb.addVertex(right ? x + 0.9f : x + 0.1f, top ? y + 1 : y, right ^ turn == 1 ? z + 0.9f : z + 0.1f, c,
+                        right ? look.u1() : look.u0(), top ? look.v0() : look.v1(), OverlayTexture.NO_OVERLAY, light, 0, 1, 0);
+            }
+            quads += 2;
         }
 
         private void face(int side, float x0, float y0, float z0, float x1, float y1, float z1, int c, int light, float ua, float ub, float va, float vb) {

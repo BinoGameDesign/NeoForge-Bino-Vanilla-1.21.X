@@ -95,6 +95,12 @@ public final class Guess {
         long surface = Span.of(h, Math.max(minY, h - 2), paint.color(top, biome, x, h, z), top, 0);
         long under = Span.of(h - 2, minY, paint.color(g.under(), biome, x, h - 5, z), g.under(), 0);
         long[] ground = h - 2 > minY ? new long[]{surface, under} : new long[]{surface};
+        if (cell == 1 && top == GRASS_BLOCK && (hash(x, z) & 1023) < 330) {   // capim, como nos chunks de verdade
+            long[] wild = new long[ground.length + 1];
+            wild[0] = Span.of(h + 1, h, paint.color(Ground.GRASS, biome, x, h, z), Ground.GRASS, 0);
+            System.arraycopy(ground, 0, wild, 1, ground.length);
+            if (g.trees() == 0 || canopy(g, x, z) == NO_TREE) return wild;
+        }
         if (cliff || g.trees() == 0) return Section.fit(ground, cell);
         // quanto da celula tem copa: olhar so o meio dela fazia de uma arvore solta um cubo do tamanho da celula
         int side = Mth.clamp(cell / 2, 1, 4), hits = 0, leaf = 0;
@@ -122,6 +128,7 @@ public final class Guess {
         return (int) Mth.lerp(k, a >> 16, b >> 16) << 16 | (int) Mth.lerp(k, a >> 8 & 255, b >> 8 & 255) << 8 | (int) Mth.lerp(k, a & 255, b & 255);
     }
 
+    private static final int GRASS_BLOCK = Materials.id(net.minecraft.world.level.block.Blocks.GRASS_BLOCK.defaultBlockState());
     private static final int NO_TREE = Integer.MIN_VALUE;
 
     private static float trunkX(int i, int r) { return i * 7 + 1 + (r >> 10 & 7) * 0.7f; }

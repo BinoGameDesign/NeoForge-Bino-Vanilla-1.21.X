@@ -103,7 +103,7 @@ public final class LodRenderer {
             // a posicao da camera do quadro, e nao a que veio na chamada: e' a mesma do frustum
             Vec3 cam = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             if (!water) world.update(cam);
-            draw(water ? layer : RenderType.solid(), water, cam, view, projection);
+            draw(layer, water, cam, view, projection);
         } catch (Throwable t) { fail(t); }
     }
 

@@ -8,22 +8,34 @@ public final class Mesher {
     public static final int UP = 0, DOWN = 1, NORTH = 2, SOUTH = 3, WEST = 4, EAST = 5;
 
     /** x e z em blocos a partir do canto do pedaco; y no mundo. Nos lados norte/sul z0 == z1; leste/oeste x0 == x1 */
-    public interface Out { void quad(int side, int x0, float y0, int z0, int x1, float y1, int z1, long span); }
+    public interface Out { void quad(int side, int x0, float y0, int z0, int x1, float y1, int z1, long span);
+        /** capim ou flor na coluna (x, z) do nivel 0 */
+        default void plant(int x, int y, int z, long span) {}
+    }
 
     private Mesher() {}
 
-    /** ate aqui as faces levam a textura do bloco; dai em diante so a cor (ela nao apareceria) */
-    public static final int TEXTURED = 3;
+    /** ate aqui as faces levam a textura do bloco; dai em diante so a cor, e o granulado vem da nevoa (distant_haze.fsh) */
+    public static final int TEXTURED = 1;
 
-    /** quantas colunas uma face pode juntar: com textura, ate 4 blocos, senao ela estica */
-    private static int join(int level) { return level > TEXTURED ? Section.SIZE : Math.max(1, 4 >> level); }
+    /** quantas colunas uma face pode juntar: com textura, nenhuma, senao ela estica */
+    private static int join(int level) { return level > TEXTURED ? Section.SIZE : 1; }
 
     /** copia do pedaco com luz: o que tem vizinho mais alto em volta escurece (vaos entre copas, vales, pe de barranco) */
     public static Section light(Section s) {
         Section out = new Section(s.level, s.x, s.z);
         int cell = 1 << s.level, n = Section.SIZE;
-        for (int i = 0; i < s.cols.length; i++) {
-            long[] c = s.cols[i];
+        long[][] cols = s.cols;
+        if (s.level == 0) {
+            out.plants = new long[cols.length];
+            cols = new long[cols.length][];
+            for (int i = 0; i < cols.length; i++) {
+                cols[i] = Section.bare(s.cols[i]);
+                if (cols[i] != s.cols[i]) out.plants[i] = s.cols[i][0];
+            }
+        }
+        for (int i = 0; i < cols.length; i++) {
+            long[] c = cols[i];
             if (c == null || c.length == 0 || Span.water(c[0])) {
                 out.cols[i] = c;
                 continue;
@@ -33,12 +45,13 @@ public final class Mesher {
             for (int k = 0; k < 16; k++) {   // 8 vizinhos colados e 8 a tres colunas
                 int d = k < 8 ? 1 : 3, q = k & 7, dx = q < 3 ? -1 : q < 5 ? 0 : 1, dz = q < 3 ? q - 1 : q < 5 ? q * 2 - 7 : q - 6;
                 int nx = Math.clamp(x + dx * d, 0, n - 1), nz = Math.clamp(z + dz * d, 0, n - 1);
-                long[] o = s.cols[nz * n + nx];
+                long[] o = cols[nz * n + nx];
                 if (o != null && o.length > 0) shut += Math.clamp((Span.top(o[0]) - top) / (float) (2 * d * cell + 2), 0f, 1f);
             }
             float light = 1 - 0.45f * Math.round(shut) / 16f;
             long[] lit = c.clone();
             for (int k = 0; k < c.length; k++) lit[k] = Span.withRgb(c[k], dim(Span.rgb(c[k]), k == 0 ? light : light * 0.7f));   // debaixo de uma copa e' sombra
+            if (out.plants != null && out.plants[i] != 0) out.plants[i] = Span.withRgb(out.plants[i], dim(Span.rgb(out.plants[i]), light));
             out.cols[i] = lit;
         }
         return out;
@@ -76,6 +89,10 @@ public final class Mesher {
         }
         for (int side = NORTH; side <= EAST; side++)
             for (int row = 0; row < tc; row++) walls(s, side, x0, z0, row, tc, cell, solid);
+        if (s.plants != null) for (int z = z0; z < z0 + tc; z++) for (int x = x0; x < x0 + tc; x++) {
+            long p = s.plants[z * Section.SIZE + x];
+            if (p != 0) solid.plant(x, Span.bottom(p), z, p);
+        }
     }
 
     private static boolean topShows(long[] c, int i) {

@@ -79,13 +79,25 @@ public final class SelfCheck {
         check(Span.bottom(far[0]) == Span.top(far[1]) && Span.top(far[1]) <= 70, "copa ate o chao");
         for (long s : far) check(Span.material(s) != log, "tronco distante");
 
-        // faces: planicie lisa vira 16 faces por quadro (com textura, uma face junta ate 4 blocos); um degrau ganha uma parede para cada lado que cai
+        // faces: planicie lisa vira 256 faces por quadro (uma textura por bloco); um degrau ganha uma parede para cada lado que cai
         Section flat = new Section(0, 0, 0);
         for (int i = 0; i < 4096; i++) flat.set(i, chunk[0], Section.REAL);
-        check(faces(flat, 1, 1, Mesher.UP) == 16 && walls(flat, 1, 1) == 0, "plano: " + faces(flat, 1, 1, Mesher.UP) + " " + walls(flat, 1, 1));
+        check(faces(flat, 1, 1, Mesher.UP) == 256 && walls(flat, 1, 1) == 0, "plano: " + faces(flat, 1, 1, Mesher.UP) + " " + walls(flat, 1, 1));
         check(walls(flat, 0, 0) > 0, "saia na borda");
         flat.set(24 * 64 + 24, new long[]{Span.of(75, -64, 0x808080, Materials.STONE, 0)}, Section.REAL);
         check(walls(flat, 1, 1) == 4, "degrau: " + walls(flat, 1, 1));
+
+        // capim: uma planta, sem virar cubo, e fora dos outros niveis
+        Section wild = new Section(0, 0, 0);
+        long tuft = Span.of(71, 70, 0x55AA33, Ground.GRASS, 0);
+        for (int i = 0; i < 4096; i++) wild.set(i, i == 24 * 64 + 24 ? new long[]{tuft, chunk[0][0], chunk[0][1]} : chunk[0], Section.REAL);
+        Section shown = Mesher.light(wild);
+        check(shown.plants[24 * 64 + 24] == tuft && faces(shown, 1, 1, Mesher.UP) == 256 && walls(shown, 1, 1) == 0, "capim");
+        Section up = new Section(1, 0, 0);
+        up.reduce(12 * 64 + 12, wild, 24, 24);
+        check(Span.top(up.cols[12 * 64 + 12][0]) == 70, "capim no nivel 1");
+        long[] meadow = new ColumnScan((m, b, x, y, z) -> m, -64, false).column(y -> (y == 70 ? Blocks.SHORT_GRASS : Blocks.GRASS_BLOCK).defaultBlockState(), y -> null, 71, 0, 0);
+        check(Span.material(meadow[0]) == Ground.GRASS && Span.top(meadow[0]) == 71 && Span.top(meadow[1]) == 70, "capim lido do chunk");
 
         // luz: longe do degrau nada muda, colado nele escurece
         Section lit = Mesher.light(flat);
@@ -125,6 +137,7 @@ public final class SelfCheck {
                 high = Math.max(high, Span.top(cols[i][0]));
                 s.set(i, cols[i], Section.GUESS);
             }
+            s = Mesher.light(s);
             int[] n = {0};
             int side = 64 / Mesher.tileCells(l);
             long t2 = System.nanoTime();

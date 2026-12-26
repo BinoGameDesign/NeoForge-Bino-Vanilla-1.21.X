@@ -85,7 +85,7 @@ final class LodWorld implements AutoCloseable {
     private Long2LongOpenHashMap covered = new Long2LongOpenHashMap();   // chunk que o jogo desenha -> desde que tick
     private int coveredVersion, coverX, coverZ, coverR;
     private long tick;
-    private static final long MEMORY = 1L << 30;   // memoria de video: acima disto o detalhe nao sobe, desce
+    private static final long MEMORY = 1L << 30;   // memoria de video: acima disto o detalhe extra desce; o escolhido so desce com 50% a mais
     private static final float BEST = 1.7f;
     private float relief = 1, roof = BEST;   // qualidade automatica: 1 = a escolhida, menos = mais simples, mais = sobrou FPS
     private volatile boolean tired;    // FPS baixo: as threads de fundo descansam
@@ -196,7 +196,7 @@ final class LodWorld implements AutoCloseable {
             long memory = 0;
             for (Node n : nodes.values()) if (n.mesh != null) memory += n.mesh.bytes() * (pack ? 7L : 4) / 4;   // o Iris guarda mais dados por vertice
             if (!DistantConfig.auto()) relief = 1;
-            else if (fps < goal || memory > MEMORY) {
+            else if (fps < goal || memory > (relief > 1 ? MEMORY : MEMORY * 3 / 2)) {
                 if (relief > 1) roof = Math.max(1, relief * 0.9f);   // subiu demais: nao tentar de novo tao cedo
                 relief = Math.max(0.65f, relief * 0.88f);
             } else if (fps > Math.min(100, limit * 0.93f) && inFlight == 0 && relief < roof) relief = Math.min(roof, relief * 1.06f);

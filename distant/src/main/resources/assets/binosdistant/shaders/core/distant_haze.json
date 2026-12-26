@@ -162,6 +162,14 @@
       ]
     },
     {
+      "name": "DetailStart",
+      "type": "float",
+      "count": 1,
+      "values": [
+        1000000.0
+      ]
+    },
+    {
       "name": "ShadowStart",
       "type": "float",
       "count": 1,

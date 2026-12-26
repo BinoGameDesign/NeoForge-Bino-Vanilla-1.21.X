@@ -17,11 +17,12 @@ import java.util.Map;
 public final class Section {
     public static final int SIZE = 64, MAX_LEVEL = 6;
     static final byte UNKNOWN = 0, GUESS = 1, REAL = 2;   // REAL = blocos de verdade; GUESS = estimado pela semente do mundo
-    private static final int FORMAT = 4;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
+    private static final int FORMAT = 5;   // mudou o jeito de montar as colunas: aumentar, e o terreno gravado e' refeito
 
     public final int level, x, z;
     final long[][] cols = new long[SIZE * SIZE][];
     final byte[] kind = new byte[SIZE * SIZE];
+    long[] plants;   // so na copia de Mesher.light: o capim de cada coluna, separado do chao
     boolean dirty;
 
     Section(int level, int x, int z) {
@@ -63,7 +64,7 @@ public final class Section {
         for (int c : four) best = (byte) Math.max(best, child.kind[c]);
         if (best == UNKNOWN) return false;
         List<long[]> ok = new ArrayList<>(4);
-        for (int c : four) if (child.kind[c] == best) ok.add(child.cols[c]);
+        for (int c : four) if (child.kind[c] == best) ok.add(bare(child.cols[c]));
         ok.sort((a, b) -> Integer.compare(height(b), height(a)));
         long[] rep = ok.get(Math.min(1, ok.size() - 1));
         if (rep.length == 0) return set(i, rep, best);
@@ -77,6 +78,9 @@ public final class Section {
         col[0] = Span.withRgb(col[0], r / n << 16 | g / n << 8 | b / n);
         return set(i, fit(col, 1 << level), best);
     }
+
+    /** a coluna sem o capim de cima: ele so existe no nivel 0 */
+    static long[] bare(long[] c) { return c != null && c.length > 0 && Ground.plant(Span.material(c[0])) ? Arrays.copyOfRange(c, 1, c.length) : c; }
 
     private static int height(long[] c) { return c.length == 0 ? Integer.MIN_VALUE : Span.top(c[0]); }
 

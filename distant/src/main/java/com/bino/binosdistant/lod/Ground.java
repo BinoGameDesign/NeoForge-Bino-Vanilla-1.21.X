@@ -10,6 +10,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.neoforged.neoforge.common.Tags;
@@ -87,6 +88,9 @@ record Ground(int top, int under, int leaf, float trees, int height, float radiu
     private static void put(Ground g, ResourceKey<Biome>... biomes) { for (ResourceKey<Biome> b : biomes) TABLE.put(b, g); }
 
     static boolean leaves(BlockState s) { return s.getBlock() instanceof LeavesBlock || s.is(BlockTags.LEAVES); }
+    static final int GRASS = id(Blocks.SHORT_GRASS);
+    /** capim, flor, muda */
+    static boolean plant(int material) { return Materials.state(material).getBlock() instanceof BushBlock; }
     static boolean trunk(BlockState s) { return s.is(BlockTags.LOGS); }
     static boolean trunk(int material) { return trunk(Materials.state(material)); }
     static boolean leaves(int material) { return leaves(Materials.state(material)); }

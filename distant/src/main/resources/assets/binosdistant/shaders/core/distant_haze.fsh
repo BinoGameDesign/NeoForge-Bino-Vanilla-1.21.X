@@ -6,6 +6,7 @@ uniform float Shadow;      // forca da sombra; 0 = sem
 uniform vec3 LightDir;     // sol ou lua
 uniform vec3 Cam;
 uniform float ShadowStart;
+uniform float DetailStart; // onde acabam os chunks do jogo: dai em diante o granulado imita a textura dos blocos
 uniform mat4 InvProj;
 uniform mat4 InvView;
 uniform float Height;    // altura da camera acima do mar
@@ -38,12 +39,40 @@ float sunlight(vec3 at, float grain) {
     return clamp(open, 0.0, 1.0) * clamp(0.35 + 0.65 * slope, 0.0, 1.0);
 }
 
+float random(vec3 c) {
+    c = fract(c * vec3(0.1031, 0.1030, 0.0973));
+    c += dot(c, c.yxz + 33.33);
+    return fract((c.x + c.y) * c.z);
+}
+
+// um valor por cubo de lado c, com a borda suavizada na largura de um pixel (w)
+float cubes(vec3 at, float c, vec3 w) {
+    vec3 q = at / c - 0.5, i = floor(q), t = clamp((q - i - 0.5) * c / max(w, 0.001) + 0.5, 0.0, 1.0);
+    vec2 o = vec2(0.0, 1.0);
+    return mix(mix(mix(random(i), random(i + o.yxx), t.x), mix(random(i + o.xyx), random(i + o.yyx), t.x), t.y),
+               mix(mix(random(i + o.xxy), random(i + o.yxy), t.x), mix(random(i + o.xyy), random(i + o.yyy), t.x), t.y), t.z) - 0.5;
+}
+
+// granulado de blocos: os cubos crescem com a distancia, para sempre terem uns pixels na tela
+float detail(vec3 at, float dist, vec3 w) {
+    float k = max(log2(dist * 0.004), -2.0), c = exp2(floor(k)), f = fract(k), wide = max(w.x, max(w.y, w.z)), sum = 0.0;
+    for (int j = 0; j < 4; j++) {
+        float part = j == 0 ? 1.0 - f : j == 3 ? f : 1.0;
+        part *= smoothstep(0.4, 1.2, c / wide);   // chao visto de raspao: os cubos menores que um pixel so piscariam
+        if (part > 0.0) sum += part * cubes(at, c, w);
+        c *= 2.0;
+    }
+    return clamp(0.5 + sum * 0.8, 0.0, 1.0);
+}
+
 void main() {
     float depth = texture(SceneDepth, uv).r;
-    if (depth >= 0.9999999) discard;   // ceu
     vec4 v = InvProj * vec4(vec3(uv, depth) * 2.0 - 1.0, 1.0);
     vec3 pos = (InvView * vec4(v.xyz / v.w, 1.0)).xyz;
     float dist = length(pos);
+    vec3 wide = fwidth(pos);
+
+    if (depth >= 0.9999999) discard;   // ceu (so depois do fwidth, que precisa dos pixels vizinhos)
 
     // densidade media do ar entre o olho e o ponto (cai pela metade a cada 150 blocos de altura)
     float a = max(Height / 220.0, -0.3), b = max((Height + pos.y) / 220.0, -0.3), d = b - a;
@@ -58,7 +87,10 @@ void main() {
     float grain = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) - 0.5;
     float dark = 0.0, far = Shadow * smoothstep(ShadowStart, ShadowStart * 2.0, dist);
     if (far * (1.0 - haze) > 0.004) dark = far * (1.0 - sunlight(Cam + pos, grain));
-    // a sombra escurece o que esta la (com um resto azulado, a luz do ceu), e a nevoa cobre os dois
     vec3 fill = Air * dark * 0.12 * (1.0 - haze);
+    float rough = 0.3 * smoothstep(DetailStart * 0.85, DetailStart * 1.1, length(pos.xz)) * (1.0 - haze);
+    rough *= smoothstep(0.04 + dist * 0.0003, 0.09 + dist * 0.0006, abs(Height + pos.y + 0.11));   // a agua do mar e dos rios fica lisa
+    if (rough > 0.004) dark = 1.0 - (1.0 - dark) * (1.0 - rough * detail(Cam + pos, dist, wide));
+    // a sombra escurece o que esta la (com um resto azulado, a luz do ceu), e a nevoa cobre os dois
     fragColor = vec4(color * haze + fill + grain / 255.0, 1.0 - (1.0 - haze) * (1.0 - dark));
 }

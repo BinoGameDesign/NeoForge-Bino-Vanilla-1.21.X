@@ -161,6 +161,7 @@ public final class Haze {
         // a textura da a volta a cada 16384 blocos: guardar so o resto mantem a precisao longe da origem
         shader.safeGetUniform("Cam").set((float) Mth.positiveModulo(cam.x, 16384), (float) cam.y, (float) Mth.positiveModulo(cam.z, 16384));
         shader.safeGetUniform("ShadowStart").set(Link.pack() ? 150f : 40f);   // mais perto, a sombra e' a do shaderpack
+        shader.safeGetUniform("DetailStart").set(mc.options.getEffectiveRenderDistance() * 16f);
         shader.setSampler("Heights", heights < 0 ? main.getDepthTextureId() : heights);
         shader.safeGetUniform("Glow").set(dusk == null ? 0 : dusk[0], dusk == null ? 0 : dusk[1], dusk == null ? 0 : dusk[2], glow);
 

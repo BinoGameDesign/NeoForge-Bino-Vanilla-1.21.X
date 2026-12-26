@@ -4,6 +4,7 @@ import it.unimi.dsi.fastutil.longs.LongArrayList;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.block.BushBlock;
 import net.minecraft.world.level.block.CarpetBlock;
 import net.minecraft.world.level.block.SnowLayerBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -52,6 +53,7 @@ public final class ColumnScan {
     long[] column(Blocks blocks, java.util.function.IntFunction<Biome> biome, int top, int x, int z) {
         LongArrayList out = new LongArrayList(4);
         BlockState cover = null;       // neve fina ou tapete em cima do proximo bloco solido
+        BlockState plant = null;       // capim ou flor logo em cima do proximo bloco solido
         int glow = 0, run = 0;         // run: 0 ar, 1 agua, 2 folhas, 3 solido, 4 tronco (separado do chao: senao a coluna inteira vira madeira)
         int start = 0, first = Integer.MIN_VALUE, surface = 0, below = 0;
         for (int y = top - 1; y >= minY; y--) {
@@ -63,6 +65,10 @@ public final class ColumnScan {
                 run = now;
                 start = y + 1;
                 if (now != 0) {
+                    if (now == 3 && plant != null && cover == null && out.isEmpty()) {   // so a que esta a ceu aberto
+                        int m = Materials.id(plant);
+                        out.add(Span.of(y + 2, y + 1, paint.color(m, biome.apply(y), x, y + 1, z), m, 0));
+                    }
                     surface = below = Materials.id(now == 1 ? net.minecraft.world.level.block.Blocks.WATER.defaultBlockState() : now == 3 && cover != null ? cover : s);
                     cover = null;
                     if (first == Integer.MIN_VALUE) first = y;
@@ -72,6 +78,7 @@ public final class ColumnScan {
             glow = Math.max(glow, s.getLightEmission());   // tocha no chao: o bloco embaixo dela brilha de longe
             if (now == 0) {
                 if (s.getBlock() instanceof SnowLayerBlock || s.getBlock() instanceof CarpetBlock) cover = s;
+                plant = s.getBlock() instanceof BushBlock ? s : null;
                 continue;
             }
             int depth = start - y;
