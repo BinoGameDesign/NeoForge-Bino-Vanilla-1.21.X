@@ -1,10 +1,8 @@
 package com.bino.binosvanillaplus.client.hud;
 
 import com.bino.binosvanillaplus.BinosVanillaMod;
-import com.bino.binosvanillaplus.client.stats.ClientStats;
 import com.bino.binosvanillaplus.client.thirst.ClientTemperature;
 import com.bino.binosvanillaplus.client.thirst.ClientThirst;
-import com.bino.binosvanillaplus.client.ui.RoundRect;
 import com.bino.binoscombat.client.combat.Stamina;
 import com.bino.binosmovement.client.FirstPersonBody;
 import com.bino.binosmovement.client.HudScale;
@@ -22,7 +20,6 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.Style;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.tags.FluidTags;
 import net.minecraft.util.Mth;
@@ -48,7 +45,6 @@ import java.util.Set;
 //  ESQUERDA (cresce a partir do canto de baixo a esquerda):
 //   - busto 3D do personagem (desenhado pelo proprio renderizador do jogo: armaduras, capacete, as 3D do Mining,
 //     o vermelho do dano e mods de rosto que piscam/olham funcionam nele). A cabeca acompanha para onde voce olha.
-//   - "Lvl.N" (fonte Inter) numa caixa escura em cima do busto;
 //   - anel verde liso = estamina unica; ao lado, fome e sede em numero (0-100) com 11 desenhos cada;
 //   - coracoes (cores diferentes = o vermelho repintado), absorcao em amarelo, bolhas de ar a direita deles;
 //     montado: a vida da montaria no lugar, com cenouras;
@@ -67,7 +63,6 @@ public final class BinoHud {
             THERMO = tex("thermo"), DISK = tex("disk"), RING = tex("ring"), ARROW = tex("arrow");
     private static final ResourceLocation AIR = ResourceLocation.withDefaultNamespace("hud/air"),
             AIR_BURSTING = ResourceLocation.withDefaultNamespace("hud/air_bursting"), AIR_EMPTY = ResourceLocation.withDefaultNamespace("hud/air_empty");
-    private static final ResourceLocation INTER = ResourceLocation.fromNamespaceAndPath(BinosVanillaMod.MOD_ID, "inter");
 
     // camadas do jogo (e as antigas do Vanilla+) que saem
     private static final Set<String> REPLACED = Set.of("minecraft:hotbar", "minecraft:player_health", "minecraft:armor_level",
@@ -79,7 +74,7 @@ public final class BinoHud {
     private static final float DX = 24;   // (30/11) 48 era demais
     private static final float BUST_W = 114 + DX;                  // a barra de XP comeca aqui
     private static final float HEAD_X = 62, HEAD_Y = 72, HEAD = 73;   // (30/11) busto 10 px mais alto // centro e tamanho da cabeca
-    private static final float LVL_X = 26.5f, LVL_TOP = 143.5f, LVL_H = 28.5f, LVL_TEXT = 2.6f;
+    private static final float BUST_TOP = 115;   // altura do busto: o chat fica acima dele
     private static final float RING_X = 143 + DX, RING_Y = 57.5f, RING_R = 23.25f;
     private static final float STAT_ICON_X = 176 + DX, STAT_NUM_X = 193 + DX, FOOD_TOP = 76, THIRST_TOP = 55, NUM = 1.25f;
     private static final float HEART_X = 124 + DX, HEART_BOTTOM = 11, HEART_STEP = 19.45f, HEART_TEX = 17f / 29f, ROW_STEP = 16;
@@ -167,7 +162,7 @@ public final class BinoHud {
     public static void onChat(RenderGuiLayerEvent.Pre e) {
         if (!e.getName().equals(VanillaGuiLayers.CHAT) || e.isCanceled() || !active()) return;
         if (Minecraft.getInstance().screen instanceof ChatScreen) return;
-        float lift = (LVL_TOP + 6) * scale() - 40;
+        float lift = (BUST_TOP + 6) * scale() - 40;
         if (lift <= 0) return;
         e.getGuiGraphics().pose().pushPose();
         e.getGuiGraphics().pose().translate(0, -lift, 0);
@@ -244,7 +239,6 @@ public final class BinoHud {
         g.pose().scale(s, s, 1f);
         alpha = 1f;
         bust(g, mc, p, pt);
-        level(g, mc);
         int rows = hearts(g, p, mc, mount, aHearts, aAir);
         g.pose().pushPose();
         g.pose().translate(0, -(rows - 1) * ROW_STEP, 0);   // mais fileiras de coracoes: o resto sobe junto
@@ -479,18 +473,6 @@ public final class BinoHud {
         static void entity(EntityRenderDispatcher d, Player p, GuiGraphics g, int light) {
             RenderSystem.runAsFancy(() -> d.render(p, 0.0, 0.0, 0.0, 0.0F, 1.0F, g.pose(), g.bufferSource(), light));
         }
-    }
-
-    // ---------------------------------------------------------------- nivel
-    private static void level(GuiGraphics g, Minecraft mc) {
-        Component t = Component.literal("Lvl." + ClientStats.level()).withStyle(Style.EMPTY.withFont(INTER));
-        float tw = mc.font.width(t) * LVL_TEXT, pad = 7;
-        RoundRect.fill(g, LVL_X, -LVL_TOP, tw + pad * 2, LVL_H, 2.5f, 0x80000000);
-        g.pose().pushPose();
-        g.pose().translate(LVL_X + pad, -LVL_TOP + (LVL_H - 9 * LVL_TEXT) / 2f + 1.5f, 0);
-        g.pose().scale(LVL_TEXT, LVL_TEXT, 1f);
-        g.drawString(mc.font, t, 0, 0, 0xFFFFFFFF, false);
-        g.pose().popPose();
     }
 
     // ---------------------------------------------------------------- estamina (anel liso com os efeitos de antes)
