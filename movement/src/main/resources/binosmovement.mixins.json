@@ -5,6 +5,9 @@
     "compatibilityLevel": "JAVA_21",
     "client": [
         "client.HumanoidModelPoseMixin",
+        "client.ModelPartJointMixin",
+        "client.PlayerModelHandMixin",
+        "client.PlayerRendererHandMixin",
         "client.CameraBodyMixin",
         "client.LevelRendererBodyMixin",
         "client.ItemInHandLayerBodyMixin",

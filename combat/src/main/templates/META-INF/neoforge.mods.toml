@@ -29,7 +29,7 @@ config="${mod_id}.mixins.json"
     ordering="NONE"
     side="BOTH"
 
-# Bino's Vanilla+ Movement (motor de animacao e camera): obrigatorio
+# Movement+ (motor de animacao e camera): obrigatorio
 [[dependencies.${mod_id}]]
     modId="binosmovement"
     type="required"

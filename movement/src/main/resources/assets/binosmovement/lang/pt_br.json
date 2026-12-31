@@ -1,5 +1,5 @@
 {
-  "binosmovement.configuration.title": "Bino's Vanilla+ Movement",
+  "binosmovement.configuration.title": "Movement+",
   "binosmovement.configuration.headCamera": "Câmera acompanha o corpo",
   "binosmovement.configuration.headCamera.tooltip": "Em primeira pessoa a câmera vai junto com as animações (cambalhota gira a tela, estocada leva a câmera para a frente). A mira continua onde você mira.",
   "binosmovement.configuration.cameraIntensity": "Intensidade da câmera",
@@ -10,5 +10,6 @@
   "binosmovement.configuration.firstPersonBody.tooltip": "Em primeira pessoa, olhando para baixo, você vê o tronco e as pernas.",
   "binosmovement.configuration.faceAnimations": "Rosto vivo",
   "binosmovement.configuration.faceAnimations.tooltip": "Piscar, olhos que acompanham, sobrancelhas e boca mexendo com os pixels da sua skin. Desligue se a sua skin ficar estranha.",
+  "key.binosmovement.inspect": "Inspecionar item",
   "key.binosmovement.swap_shoulder": "Trocar ombro (terceira pessoa)"
 }

@@ -8,7 +8,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.gui.ConfigurationScreen;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 
-// so no cliente: tela de opcoes do mod (Mods > Bino's Vanilla+ Movement > Configurar)
+// so no cliente: tela de opcoes do mod (Mods > Movement+ > Configurar)
 @Mod(value = BinosMovement.MOD_ID, dist = Dist.CLIENT)
 public class BinosMovementClient {
     public BinosMovementClient(ModContainer container) {

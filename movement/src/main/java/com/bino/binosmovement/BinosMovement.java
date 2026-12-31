@@ -7,7 +7,7 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
 import org.slf4j.Logger;
 
-// Bino's Vanilla+ Movement: o motor de animacao do jogador. Funciona sozinho; o Bino's Vanilla+ Combat precisa dele.
+// Movement+: o motor de animacao do jogador. Funciona sozinho; o Bino's Vanilla+ Combat precisa dele.
 //  - animacoes do Blockbench (client/anim/BbAnims) e a vida procedural no corpo (client/anim/PlayerLife)
 //  - camera de primeira pessoa que acompanha o corpo (client/HeadCam) e o proprio corpo visivel (client/FirstPersonBody)
 //  - camera no ombro (client/ShoulderCam)

@@ -1,5 +1,5 @@
 {
-  "binosmovement.configuration.title": "Bino's Vanilla+ Movement",
+  "binosmovement.configuration.title": "Movement+",
   "binosmovement.configuration.headCamera": "Camera follows the body",
   "binosmovement.configuration.headCamera.tooltip": "In first person the camera moves with the animations (flips spin the view, thrusts push it forward). Your aim stays where you aim.",
   "binosmovement.configuration.cameraIntensity": "Camera intensity",
@@ -10,5 +10,6 @@
   "binosmovement.configuration.firstPersonBody.tooltip": "In first person you see your torso and legs when looking down.",
   "binosmovement.configuration.faceAnimations": "Living face",
   "binosmovement.configuration.faceAnimations.tooltip": "Blinking, eyes that follow, eyebrows and mouth moving with your own skin's pixels. Turn off if your skin looks odd.",
+  "key.binosmovement.inspect": "Inspect item",
   "key.binosmovement.swap_shoulder": "Swap shoulder (third person)"
 }
