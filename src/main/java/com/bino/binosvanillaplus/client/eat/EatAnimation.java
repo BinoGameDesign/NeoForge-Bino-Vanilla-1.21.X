@@ -144,9 +144,4 @@ public final class EatAnimation {
         e.setPitch(e.getPitch() + camPitch);
         e.setRoll(e.getRoll() + camRoll);
     }
-
-    // terceira pessoa: progresso 0..1 e se esta na hora de uma mordida (usado pelo mixin do HumanoidModel)
-    public static boolean eatingAnimated(net.minecraft.world.entity.LivingEntity e) {
-        return e.isUsingItem() && forItem(e.getUseItem()) != null;
-    }
 }

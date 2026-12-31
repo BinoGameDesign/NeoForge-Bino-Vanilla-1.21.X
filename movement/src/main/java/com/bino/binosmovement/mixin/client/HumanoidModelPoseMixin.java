@@ -1,9 +1,12 @@
 package com.bino.binosmovement.mixin.client;
 
 import com.bino.binosmovement.client.MovementHooks;
+import com.bino.binosmovement.client.anim.Joint;
 import com.bino.binosmovement.client.anim.Locomotion;
 import com.bino.binosmovement.client.anim.PlayerLife;
+import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
@@ -22,7 +25,8 @@ public abstract class HumanoidModelPoseMixin<T extends LivingEntity> {
         if (entity instanceof Player p) {
             HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;
             // animacoes do dia a dia do Blockbench; sem elas (ou na guarda de combate), a vida procedural
-            if (!Locomotion.pose(m, p, ageInTicks)) {
+            if (!Locomotion.pose(m, p, ageInTicks, netHeadYaw, headPitch)) {
+                Joint.clear(m.body, m.rightArm, m.leftArm, m.rightLeg, m.leftLeg);
                 // (30/11) sem a animacao do Blockbench (na agua, nadando, voando...): as posicoes que ela mexeu e que o
                 // jogo nao zera (x/z do tronco e da cabeca, x das pernas) voltam ao lugar - antes, entrando na agua,
                 // as pernas ficavam onde a ultima pose deixou e pareciam separadas do corpo
@@ -33,5 +37,11 @@ public abstract class HumanoidModelPoseMixin<T extends LivingEntity> {
             for (MovementHooks.BodyPoser poser : MovementHooks.POSERS) poser.pose(m, p);
             m.hat.copyFrom(m.head);   // a camada do cabelo/chapeu segue a cabeca (o jogo copia antes deste ponto)
         }
+    }
+
+    @Inject(method = "translateToHand", at = @At("TAIL"))
+    private void binosmovement$hand(HumanoidArm side, PoseStack ps, CallbackInfo ci) {
+        HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;
+        Joint.toHand(ps, side == HumanoidArm.RIGHT ? m.rightArm : m.leftArm);
     }
 }

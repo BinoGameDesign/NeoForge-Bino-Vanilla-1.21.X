@@ -33,6 +33,7 @@ public abstract class HumanoidModelZiplineMixin {
         // apontava para tras). No busto do visor do Vanilla+ nao (a bengala atravessava a cabeca)
         float k = com.bino.binoschristmas.client.CaneClient.inGui() ? 0f : com.bino.binoschristmas.client.CaneClient.raise(p);
         if (k > 0f) {
+            for (ModelPart arm : new ModelPart[]{rightArm, leftArm}) arm.loadPose(arm.storePose());   // solta o cotovelo do Movement+
             rightArm.xRot = Mth.lerp(k, rightArm.xRot, -1.75f + Mth.sin(age * 0.3f) * 0.04f);
             rightArm.yRot = Mth.lerp(k, rightArm.yRot, -0.1f);
             rightArm.zRot = Mth.lerp(k, rightArm.zRot, 0f);
@@ -46,6 +47,7 @@ public abstract class HumanoidModelZiplineMixin {
 
     private void binoschristmas$hangZipline(float age) {
         // (07/12) as duas maos apontam para a haste da bengala (em cima da cabeca, um tiquinho para a esquerda)
+        for (ModelPart part : new ModelPart[]{rightArm, leftArm, rightLeg, leftLeg}) part.loadPose(part.storePose());   // solta as juntas do Movement+
         rightArm.xRot = (float) -Math.PI + 0.1f;
         rightArm.yRot = 0f;
         rightArm.zRot = 0.45f;

@@ -20,6 +20,7 @@ public abstract class HumanoidModelLapidaryMixin<T extends LivingEntity> {
                                                float headPitch, CallbackInfo ci) {
         if (!(entity instanceof Player) || LapidaryRemote.tableOf(entity.getId()) == null) return;
         HumanoidModel<?> m = (HumanoidModel<?>) (Object) this;
+        for (var arm : new net.minecraft.client.model.geom.ModelPart[]{m.rightArm, m.leftArm}) arm.loadPose(arm.storePose());   // solta o cotovelo do Movement+
         double breathe = Math.sin(ageInTicks * 0.09) * 0.03;
         m.rightArm.xRot = (float) (-0.95 + breathe);
         m.rightArm.yRot = -0.22f;

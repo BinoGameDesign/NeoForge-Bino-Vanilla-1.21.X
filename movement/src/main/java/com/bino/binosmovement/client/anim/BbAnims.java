@@ -31,7 +31,8 @@ import java.util.Map;
 // tools/blockbench/importar_animacoes.py passa o .bbmodel para um JSON dentro do mod (o Combat usa
 // assets/binoscombat/combat_anims/<arma>.json; o Movement, assets/binosmovement/movement_anims/...) e aqui o jogo toca: mesmas curvas do Blockbench (linear, catmullrom, bezier, step) e mesmos ossos do modelo:
 //   root (corpo inteiro: pulo/agacha/vai a frente, inclina, rodopio), tumble (cambalhota/tombo, gira no meio do corpo),
-//   head, body, right_arm, left_arm, right_leg, left_leg, item (a arma: gira e estica a partir da mao).
+//   head, body, waist (cintura), right_arm, right_forearm (antebraco), left_arm, left_forearm, right_leg, right_shin
+//   (canela), left_leg, left_shin: as juntas (Joint) so dobram no eixo X; item (a arma: gira e estica a partir da mao).
 //
 // Eixos: o Blockbench usa Y para cima e o boneco olhando para -Z; o modelo do jogo usa Y para baixo (girado 180 graus
 // em Z). Por isso: rotacao do jogo = (-x, -y, z) do Blockbench e deslocamento do jogo = (-x, -y, z).
@@ -214,7 +215,7 @@ public final class BbAnims {
         return new Sample() {
             public float[] rot(String b) {   // corpo inteiro (root/tumble): pelo caminho curto, sem desfazer o giro de 360
                 return b.equals("root") || b.equals("tumble") ? lerpAngle(from.rot(b), to.rot(b), k)
-                        : lerp(from.rot(b), to.rot(b), b.endsWith("_leg") ? legs : k);
+                        : lerp(from.rot(b), to.rot(b), b.endsWith("_leg") || b.endsWith("_shin") ? legs : k);
             }
             public float[] pos(String b) { return lerp(from.pos(b), to.pos(b), k); }
             public float[] scale(String b) { return lerp(from.scale(b), to.scale(b), k); }
@@ -228,6 +229,17 @@ public final class BbAnims {
             public float[] rot(String b) { float[] v = a.rot(side(b)); return new float[]{v[0], -v[1], -v[2]}; }
             public float[] pos(String b) { float[] v = a.pos(side(b)); return new float[]{-v[0], v[1], v[2]}; }
             public float[] scale(String b) { return a.scale(side(b)); }
+        };
+    }
+
+    // cada lado do corpo com a sua fase (remar: um remo de cada vez)
+    public static Sample sides(Sample right, Sample left) {
+        Sample mid = mix(right, left, 0.5f);
+        return new Sample() {
+            private Sample of(String b) { return b.startsWith("right_") ? right : b.startsWith("left_") ? left : mid; }
+            public float[] rot(String b) { return of(b).rot(b); }
+            public float[] pos(String b) { return of(b).pos(b); }
+            public float[] scale(String b) { return of(b).scale(b); }
         };
     }
 
@@ -262,6 +274,9 @@ public final class BbAnims {
         part(right ? m.leftLeg : m.rightLeg, a, "left_leg", w, mir, right ? 1.9f : -1.9f, 12, 0, false);
     }
 
+    private static final Map<String, String> LOWER = Map.of("body", "waist", "right_arm", "right_forearm", "left_arm", "left_forearm",
+            "right_leg", "right_shin", "left_leg", "left_shin");
+
     public static void part(ModelPart p, Sample a, String bone, float w, boolean mir, float dx, float dy, float dz, boolean add) {
         float[] r = a.rot(bone), o = a.pos(bone);
         float jx = -r[0] * Mth.DEG_TO_RAD, jy = -r[1] * Mth.DEG_TO_RAD, jz = r[2] * Mth.DEG_TO_RAD;
@@ -275,6 +290,8 @@ public final class BbAnims {
             // posicao: x/z a partir do lugar padrao (o jogo nao refaz x/z do tronco e das pernas); y soma a do jogo (agachar)
             p.x = dx + ox * w; p.y += oy * w; p.z = dz + oz * w;
         }
+        String low = LOWER.get(bone);
+        if (low != null) Joint.of(p).binosmovement$bend(Mth.lerp(w, Joint.of(p).binosmovement$bend(), -a.rot(low)[0] * Mth.DEG_TO_RAD), bone.endsWith("_arm") ? Joint.ELBOW : Joint.KNEE);
         float[] sc = a.scale(bone);   // escala (ex.: o peito enchendo); sem chave = 1
         p.xScale = Mth.lerp(w, 1f, sc[0]); p.yScale = Mth.lerp(w, 1f, sc[1]); p.zScale = Mth.lerp(w, 1f, sc[2]);
     }
