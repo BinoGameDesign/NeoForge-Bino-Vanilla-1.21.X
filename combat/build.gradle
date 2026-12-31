@@ -1,5 +1,5 @@
 // Bino's Vanilla+ Combat: o hack and slash (combos, golpes do Blockbench, parry, postura, Issen, rajada, rolamento,
-// numeros de dano, mira nova). Precisa do Bino's Vanilla+ Movement (motor de animacao e camera).
+// numeros de dano, mira nova). Precisa do Movement+ (motor de animacao e camera).
 //   Gerar o .jar: tarefa Gradle  combat > build > build   ->  combat/build/libs/binoscombat-<versao>.jar
 plugins {
     id 'java-library'
@@ -75,7 +75,7 @@ neoForge {
 }
 
 dependencies {
-    // motor de animacao e camera (Bino's Vanilla+ Movement): obrigatorio
+    // motor de animacao e camera (Movement+): obrigatorio
     implementation project(':movement')
     // so para testar no runClient (nao vira dependencia do mod)
     runtimeOnly "maven.modrinth:sodium:mc1.21.1-0.6.13-neoforge"

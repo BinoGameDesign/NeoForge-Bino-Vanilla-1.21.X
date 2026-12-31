@@ -100,7 +100,7 @@ config="${mod_id}.mixins.json"
     ordering="AFTER"
     side="BOTH"
 
-# Bino's Vanilla+ Movement e Combat: por enquanto obrigatorios
+# Movement+ e Combat: por enquanto obrigatorios
 [[dependencies.${mod_id}]]
     modId="binosmovement"
     type="required"

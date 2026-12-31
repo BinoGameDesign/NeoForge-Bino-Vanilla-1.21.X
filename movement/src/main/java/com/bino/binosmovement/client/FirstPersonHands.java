@@ -43,12 +43,12 @@ public final class FirstPersonHands {
         if (a == null) return out;
         boolean main = side == p.getMainArm();
         float[] r = a.rot(main ? "right_arm" : "left_arm");
-        float swing = r[0] * Mth.DEG_TO_RAD;                       // + = braco a frente
+        float swing = Mth.clamp(r[0], -60f, 60f) * Mth.DEG_TO_RAD;   // (nadando/escalando o braco vai alem disso) + = braco a frente
         float open = Math.abs(r[2]) * Mth.DEG_TO_RAD;              // abrindo para fora
         float sign = side == HumanoidArm.RIGHT ? 1f : -1f;
         out[2] -= Mth.sin(swing) * SWING_FWD;
         out[1] += (1f - Mth.cos(swing)) * SWING_UP * Math.signum(swing);
-        out[3] += r[0] * SWING_TILT;
+        out[3] += Mth.clamp(r[0], -60f, 60f) * SWING_TILT;
         out[0] += sign * Mth.sin(open) * OPEN_SIDE;
         float[] rp = a.pos("root");
         out[1] += rp[1] * BbAnims.px() * BODY_SHARE;

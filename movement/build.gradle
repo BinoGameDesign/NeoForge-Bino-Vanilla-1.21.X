@@ -1,4 +1,4 @@
-// Bino's Vanilla+ Movement: o motor de animacao do jogador (animacoes do Blockbench, vida no corpo, camera que
+// Movement+: o motor de animacao do jogador (animacoes do Blockbench, vida no corpo, camera que
 // acompanha o corpo em primeira pessoa, corpo visivel, camera no ombro) e os movimentos do dia a dia.
 // Funciona sozinho. O Bino's Vanilla+ Combat precisa dele.
 //   Gerar o .jar: tarefa Gradle  movement > build > build   ->  movement/build/libs/binosmovement-<versao>.jar

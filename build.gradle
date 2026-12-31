@@ -171,7 +171,7 @@ configurations {
 dependencies {
     // Bino's Vanilla+ Mining (mod separado; por enquanto o Vanilla+ precisa dele instalado)
     implementation project(':mining')
-    // Bino's Vanilla+ Movement e Combat (mods separados; por enquanto o Vanilla+ precisa dos dois)
+    // Movement+ e Combat (mods separados; por enquanto o Vanilla+ precisa dos dois)
     implementation project(':movement')
     implementation project(':combat')
     // Bino's Vanilla+ Cinema+ (opcional: so roda junto no runClient)

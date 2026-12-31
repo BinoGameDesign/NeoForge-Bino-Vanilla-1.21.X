@@ -7,7 +7,7 @@ import net.neoforged.fml.common.Mod;
 import org.slf4j.Logger;
 
 // Bino's Vanilla+ Combat: hack and slash (combos, golpes do Blockbench, parry, postura, Issen, rajada, rolamento,
-// numeros de dano, mira nova). Precisa do Bino's Vanilla+ Movement (motor de animacao e camera).
+// numeros de dano, mira nova). Precisa do Movement+ (motor de animacao e camera).
 // Servidor: pacote combat/. Cliente: client/combat/ e client/combo/. Ganchos para o Vanilla+: CombatHooks.
 @Mod(BinosCombat.MOD_ID)
 public class BinosCombat {

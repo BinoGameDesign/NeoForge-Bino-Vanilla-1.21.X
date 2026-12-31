@@ -1,5 +1,5 @@
 {
-  "binosmovement.configuration.title": "Bino's Vanilla+ Movement",
+  "binosmovement.configuration.title": "Movement+",
   "binosmovement.configuration.headCamera": "Câmera acompanha o corpo",
   "binosmovement.configuration.headCamera.tooltip": "Em primeira pessoa a câmera vai junto com as animações (cambalhota gira a tela, estocada leva a câmera para a frente). A mira continua onde você mira.",
   "binosmovement.configuration.cameraIntensity": "Intensidade da câmera",

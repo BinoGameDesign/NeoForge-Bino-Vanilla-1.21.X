@@ -207,13 +207,36 @@ public final class BbAnims {
         };
     }
 
-    public static Sample mix(Sample from, Sample to, float k) {
+    public static Sample mix(Sample from, Sample to, float k) { return mix(from, to, k, k); }
+
+    // legs = quanto o giro das pernas entra (aterrissar andando: o corpo afunda e a passada continua)
+    public static Sample mix(Sample from, Sample to, float k, float legs) {
         return new Sample() {
             public float[] rot(String b) {   // corpo inteiro (root/tumble): pelo caminho curto, sem desfazer o giro de 360
-                return b.equals("root") || b.equals("tumble") ? lerpAngle(from.rot(b), to.rot(b), k) : lerp(from.rot(b), to.rot(b), k);
+                return b.equals("root") || b.equals("tumble") ? lerpAngle(from.rot(b), to.rot(b), k)
+                        : lerp(from.rot(b), to.rot(b), b.endsWith("_leg") ? legs : k);
             }
             public float[] pos(String b) { return lerp(from.pos(b), to.pos(b), k); }
             public float[] scale(String b) { return lerp(from.scale(b), to.scale(b), k); }
+        };
+    }
+
+    // a mesma pose do outro lado (direita <-> esquerda)
+    public static Sample mirror(Sample a) {
+        return new Sample() {
+            private String side(String b) { return b.startsWith("right_") ? "left_" + b.substring(6) : b.startsWith("left_") ? "right_" + b.substring(5) : b; }
+            public float[] rot(String b) { float[] v = a.rot(side(b)); return new float[]{v[0], -v[1], -v[2]}; }
+            public float[] pos(String b) { float[] v = a.pos(side(b)); return new float[]{-v[0], v[1], v[2]}; }
+            public float[] scale(String b) { return a.scale(side(b)); }
+        };
+    }
+
+    // inclina o corpo todo pelos pes (graus no eixo do Blockbench: x+ = para tras, z+ = para a esquerda)
+    public static Sample tilt(Sample a, float x, float z) {
+        return new Sample() {
+            public float[] rot(String b) { float[] v = a.rot(b); if (b.equals("root")) { v[0] += x; v[2] += z; } return v; }
+            public float[] pos(String b) { return a.pos(b); }
+            public float[] scale(String b) { return a.scale(b); }
         };
     }
 

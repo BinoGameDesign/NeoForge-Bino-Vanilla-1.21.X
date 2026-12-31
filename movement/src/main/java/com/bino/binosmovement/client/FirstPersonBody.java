@@ -2,6 +2,7 @@ package com.bino.binosmovement.client;
 
 import com.bino.binosmovement.BinosMovement;
 import com.bino.binosmovement.MovementConfig;
+import com.bino.binosmovement.client.anim.Locomotion;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.PlayerModel;
@@ -34,7 +35,8 @@ public final class FirstPersonBody {
     // quanto o corpo recua (blocos), para longe de onde voce olha: a camera nunca fica dentro do peito
     public static float back(Player p, float pt) {
         float pitch = Mth.clamp(p.getViewXRot(pt) / 90f, 0f, 1f);
-        return BACK + BACK_LOOKING_DOWN * pitch + (p.isCrouching() ? BACK_CROUCH : 0f);
+        return BACK + BACK_LOOKING_DOWN * pitch
+                + (Locomotion.active(p) && !MovementHooks.bodyBusy(p) ? Locomotion.neckForward(p, pt) : p.isCrouching() ? BACK_CROUCH : 0f);
     }
 
     // o tronco sempre aparece (como no First-person Model)
